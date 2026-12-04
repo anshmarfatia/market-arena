@@ -37,6 +37,7 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/orderbook.py` matching engine, price-time priority
 - `src/market_arena/asset.py` payoff, signals, benchmark
 - `src/market_arena/session.py` session loop, accounts, validation, event log
+- `src/market_arena/persist.py` save / load a session and its config as JSON
 - `src/market_arena/agents/` agent interface (`base.py`) and traders
 - `src/market_arena/metrics.py` RAD and RD
 - `scripts/` command-line entry points

@@ -45,6 +45,7 @@ python scripts/run_baseline.py --sessions 25
 | `src/market_arena/orderbook.py` | Matching engine: limit orders, cancels, price-time priority |
 | `src/market_arena/asset.py` | Payoff, private signals, benchmark price |
 | `src/market_arena/session.py` | Session loop, accounts, order validation, event log |
+| `src/market_arena/persist.py` | Save and load a session and its config as JSON under `runs/` |
 | `src/market_arena/agents/` | Agent interface and the zero-intelligence baseline |
 | `src/market_arena/metrics.py` | Mispricing metrics (RAD, RD) |
 | `scripts/run_baseline.py` | Run baseline sessions from the command line |
