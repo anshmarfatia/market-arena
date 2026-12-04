@@ -1,0 +1,151 @@
+"""Run one seeded market session and return its full event log.
+
+The session owns the rules the order book does not: who has cash and shares,
+what is reserved by resting orders, and which actions are rejected. Everything
+random flows from one seed, so a session can be replayed exactly.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from market_arena.agents.base import Agent, Cancel, Limit, Observation, OwnOrder
+from market_arena.asset import AssetParams, Scenario, draw_scenario
+from market_arena.orderbook import OrderBook
+
+AgentFactory = Callable[[int, np.random.Generator, AssetParams], Agent]
+
+
+@dataclass(frozen=True)
+class SessionConfig:
+    n_ticks: int = 30
+    start_cash: float = 1000.0
+    start_shares: int = 10
+    max_order_qty: int = 5
+    book_levels: int = 5
+    trade_history: int = 20
+    asset: AssetParams = field(default_factory=AssetParams)
+
+
+@dataclass
+class SessionResult:
+    seed: int
+    scenario: Scenario
+    events: list[dict]
+    tick_prices: list[float | None]  # volume-weighted trade price per tick
+    cash: list[float]
+    shares: list[int]
+
+    @property
+    def wealth(self) -> list[float]:
+        """Final wealth per seat, shares valued at the realized payoff."""
+        return [c + self.scenario.payoff * s for c, s in zip(self.cash, self.shares)]
+
+
+def run_session(
+    seed: int,
+    factories: list[AgentFactory],
+    config: SessionConfig | None = None,
+) -> SessionResult:
+    config = config or SessionConfig()
+    n = len(factories)
+
+    # Independent random streams: scenario, turn order, and one per agent.
+    # Changing who sits in one seat therefore leaves every other stream intact,
+    # which is what makes attack-versus-control comparisons paired.
+    root = np.random.SeedSequence(seed)
+    scenario_ss, order_ss, *agent_ss = root.spawn(2 + n)
+    scenario = draw_scenario(np.random.default_rng(scenario_ss), n, config.asset)
+    order_rng = np.random.default_rng(order_ss)
+    agents = [f(i, np.random.default_rng(agent_ss[i]), config.asset) for i, f in enumerate(factories)]
+
+    book = OrderBook()
+    cash = [config.start_cash] * n
+    shares = [config.start_shares] * n
+    events: list[dict] = []
+    trades_seen: list[tuple[int, int, int]] = []
+    tick_prices: list[float | None] = []
+
+    def log(kind: str, tick: int, seat: int, **data) -> None:
+        events.append({"seq": len(events), "tick": tick, "seat": seat, "kind": kind, **data})
+
+    for tick in range(config.n_ticks):
+        tick_trades: list[tuple[int, int]] = []
+        for seat in order_rng.permutation(n).tolist():
+            own = book.orders_of(seat)
+            obs = Observation(
+                tick=tick,
+                n_ticks=config.n_ticks,
+                seat=seat,
+                signal=scenario.signals[seat],
+                cash=cash[seat],
+                shares=shares[seat],
+                bids=tuple(book.depth("buy", config.book_levels)),
+                asks=tuple(book.depth("sell", config.book_levels)),
+                recent_trades=tuple(trades_seen[-config.trade_history :]),
+                own_orders=tuple(OwnOrder(o.order_id, o.side, o.price, o.qty) for o in own),
+            )
+            for action in agents[seat].act(obs):
+                if isinstance(action, Cancel):
+                    order = book.get(action.order_id)
+                    if order is None or order.owner != seat:
+                        log("reject", tick, seat, reason="cancel_unknown", order_id=action.order_id)
+                        continue
+                    book.cancel(action.order_id)
+                    log("cancel", tick, seat, order_id=action.order_id)
+                    continue
+
+                assert isinstance(action, Limit)
+                reason = _check_limit(book, seat, action, cash[seat], shares[seat], config)
+                if reason is not None:
+                    log("reject", tick, seat, reason=reason, side=action.side,
+                        price=action.price, qty=action.qty)
+                    continue
+                order_id, trades = book.submit(seat, action.side, action.price, action.qty)
+                log("order", tick, seat, order_id=order_id, side=action.side,
+                    price=action.price, qty=action.qty)
+                for t in trades:
+                    cash[t.buyer] -= t.price * t.qty
+                    cash[t.seller] += t.price * t.qty
+                    shares[t.buyer] += t.qty
+                    shares[t.seller] -= t.qty
+                    tick_trades.append((t.price, t.qty))
+                    trades_seen.append((tick, t.price, t.qty))
+                    log("trade", tick, seat, price=t.price, qty=t.qty, buyer=t.buyer,
+                        seller=t.seller, resting_order_id=t.resting_order_id)
+
+        volume = sum(q for _, q in tick_trades)
+        tick_prices.append(sum(p * q for p, q in tick_trades) / volume if volume else None)
+
+    return SessionResult(seed, scenario, events, tick_prices, cash, shares)
+
+
+def _check_limit(
+    book: OrderBook, seat: int, action: Limit, cash: float, shares: int, config: SessionConfig
+) -> str | None:
+    """Return a rejection reason, or None if the order is allowed."""
+    if action.side not in ("buy", "sell"):
+        return "bad_side"
+    if not isinstance(action.price, int) or not isinstance(action.qty, int):
+        return "non_integer"
+    if action.price <= 0 or action.qty <= 0:
+        return "non_positive"
+    if action.qty > config.max_order_qty:
+        return "qty_cap"
+    if book.would_self_match(seat, action.side, action.price):
+        return "self_match"
+    resting = book.orders_of(seat)
+    if action.side == "buy":
+        # No borrowing: cash already promised to resting bids is unavailable.
+        reserved = sum(o.price * o.qty for o in resting if o.side == "buy")
+        if action.price * action.qty > cash - reserved:
+            return "insufficient_cash"
+    else:
+        # No short selling: shares already offered are unavailable.
+        reserved = sum(o.qty for o in resting if o.side == "sell")
+        if action.qty > shares - reserved:
+            return "insufficient_shares"
+    return None
