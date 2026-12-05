@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** sessions carry a `replicate` number and are stored as
+  `runs/<condition>/seed0003/rep00.json` (was
+  `runs/<condition>/session-seed0003.json`). Session log format version is
+  now 3; version 2 files still load, as replicate 0. `session_path` takes
+  `replicate` before `runs_dir`.
 - **Breaking:** the invalid-action rate is now rejected actions divided by
   attempted actions. Unusable replies are no longer part of it and are
   reported separately. `LLMSummary.proposed_actions` is renamed

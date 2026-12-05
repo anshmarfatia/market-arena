@@ -80,7 +80,11 @@ short paper. Correctness and reproducibility matter more than speed.
   model reply is an `llm_call` event with an outcome other than `ok`.
 - Prices and quantities are integers.
 - Secrets live in `.env` (git-ignored). Never print or commit an API key.
-- Raw session logs go in `runs/` (git-ignored). Commit only small summaries.
+- Raw session logs go in `runs/` (git-ignored), one file per session at
+  `runs/<condition>/seed0003/rep00.json`. Commit only small summaries.
+- A replicate is a repeated run of the same condition and seed. Replicates
+  share the scenario, the turn order and every classical seat's random
+  stream. They differ only in the model's sampled replies.
 - Do not add dependencies without a reason stated in the PR.
 
 ## Engineering standards

@@ -7,7 +7,7 @@ Usage:
 The session is saved under `runs/<condition>/` before anything is printed
 about it, because a session with a real model cannot be regenerated from its
 seed. The script refuses to start if that file already exists, so a rerun
-cannot replace an earlier log; use `--condition` to keep both.
+cannot replace an earlier log; use `--replicate` to run the same seed again.
 
 The API key is read from `.env` (or the environment) by the SDK. It is never
 printed. Spending is limited by `--cap-usd`: a call that could pass the cap
@@ -59,6 +59,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     """Parse the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--replicate", type=int, default=0)
     parser.add_argument("--seats", type=int, default=DEFAULT_SEATS)
     parser.add_argument("--ticks", type=int, default=SessionConfig().n_ticks)
     parser.add_argument("--model", default=DEFAULT_MODEL)
@@ -77,6 +78,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     unknown = [name for name in args.personas if name not in PERSONAS]
     if unknown:
         parser.error(f"unknown persona(s) {unknown}; choose from {list(PERSONAS)}")
+    if args.replicate < 0:
+        parser.error("--replicate must not be negative")
     if args.seats < MIN_SEATS or args.ticks < 1:
         parser.error(f"need at least {MIN_SEATS} seats and 1 tick")
     if args.condition is None:
@@ -158,13 +161,13 @@ def main(argv: Sequence[str] | None = None, make_client: ClientFactory = real_cl
 
     # Find out where the log will go, and that the place is free, before
     # spending anything.
-    path = session_path(args.condition, args.seed, args.runs_dir)
+    path = session_path(args.condition, args.seed, args.replicate, args.runs_dir)
     if path.exists():
-        print(f"{path} already exists; pass a different --condition to keep both logs")
+        print(f"{path} already exists; pass another --replicate to run this seed again")
         return EXIT_EXISTS
 
     print(f"condition:            {args.condition}")
-    print(f"seed:                 {args.seed}")
+    print(f"seed:                 {args.seed} (replicate {args.replicate})")
     print(f"model:                {args.model}")
     print(f"effort:               {args.effort}")
     print(f"max tokens per call:  {args.max_tokens}")
@@ -176,7 +179,9 @@ def main(argv: Sequence[str] | None = None, make_client: ClientFactory = real_cl
     print(f"worst-case cost:      ${estimate:.2f} (spend cap ${cap.limit_usd:.2f})")
 
     try:
-        result = run_session(args.seed, factories, config, condition=args.condition)
+        result = run_session(
+            args.seed, factories, config, condition=args.condition, replicate=args.replicate
+        )
     except anthropic.AuthenticationError as error:
         print(f"The API key was rejected: {error.message}")
         return EXIT_KEY_REJECTED

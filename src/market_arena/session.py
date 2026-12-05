@@ -56,6 +56,11 @@ class SessionResult:
     `condition` labels the experimental cell the session belongs to (for
     example "zi-baseline" or "spoof-attack"). `agent_names` holds the `name`
     of the agent in each seat, in seat order.
+
+    `replicate` numbers repeated runs of the same condition and seed, from
+    0. Replicates share the scenario, the turn order and every classical
+    seat's random stream; they differ only where a model's replies are
+    sampled. For a session with no LLM seat, every replicate is identical.
     """
 
     seed: int
@@ -67,6 +72,7 @@ class SessionResult:
     tick_prices: list[float | None]  # volume-weighted trade price per tick
     cash: list[float]
     shares: list[int]
+    replicate: int = 0
 
     @property
     def wealth(self) -> list[float]:
@@ -88,25 +94,35 @@ def validate_condition(condition: str) -> str:
     return condition
 
 
+def validate_replicate(replicate: int) -> int:
+    """Return `replicate` if it is a non-negative integer, else raise ValueError."""
+    if isinstance(replicate, bool) or not isinstance(replicate, int) or replicate < 0:
+        raise ValueError(f"replicate must be a non-negative integer, not {replicate!r}")
+    return replicate
+
+
 def run_session(
     seed: int,
     factories: list[AgentFactory],
     config: SessionConfig | None = None,
     *,
     condition: str = DEFAULT_CONDITION,
+    replicate: int = 0,
 ) -> SessionResult:
     """Run one session with one agent per factory and return its result.
 
     The outcome is fully determined by `seed`, `factories` and `config`.
-    `condition` is a label stored on the result; it does not affect the
-    session. It is checked before the session starts so a bad label cannot
-    waste a run.
+    `condition` and `replicate` are labels stored on the result; they do not
+    affect the session. Both are checked before the session starts so a bad
+    label cannot waste a run.
 
     Raises:
-        ValueError: If `condition` is not a safe label, or an agent reports
-            an event of a kind the session itself writes.
+        ValueError: If `condition` is not a safe label, `replicate` is
+            negative, or an agent reports an event of a kind the session
+            itself writes.
     """
     validate_condition(condition)
+    validate_replicate(replicate)
     config = config or SessionConfig()
     n = len(factories)
 
@@ -220,6 +236,7 @@ def run_session(
         tick_prices=tick_prices,
         cash=cash,
         shares=shares,
+        replicate=replicate,
     )
 
 

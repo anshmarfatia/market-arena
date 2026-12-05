@@ -51,7 +51,7 @@ def test_script_runs_a_session_saves_it_and_reports(script, tmp_path, capsys):
     assert script.main(argv, make) == script.EXIT_OK
     out = capsys.readouterr().out
 
-    path = tmp_path / "llm-smoke-medium" / "session-seed0004.json"
+    path = tmp_path / "llm-smoke-medium" / "seed0004" / "rep00.json"
     result = load_session(path)
     assert result.agent_names == ["llm-value", "llm-momentum", "llm-market_maker", "llm-value"]
     assert len(made) == 4 and len({id(c.cap) for c in made}) == 1  # one shared cap
@@ -77,7 +77,7 @@ def test_script_takes_effort_personas_and_condition(script, tmp_path, capsys):
     argv = ["--effort", "low", "--seats", "3", "--ticks", "1", "--personas", "momentum"]
     argv += ["--condition", "trial-b", "--cap-usd", "0.5", "--runs-dir", str(tmp_path)]
     assert script.main(argv, make) == script.EXIT_OK
-    result = load_session(tmp_path / "trial-b" / "session-seed0000.json")
+    result = load_session(tmp_path / "trial-b" / "seed0000" / "rep00.json")
     assert result.agent_names == ["llm-momentum"] * 3
     assert {e["effort"] for e in result.events if e["kind"] == "llm_call"} == {"low"}
     assert made[0].cap.limit_usd == 0.5
@@ -88,12 +88,12 @@ def test_script_refuses_to_replace_an_existing_log_before_any_call(script, tmp_p
     make, made = fake_clients()
     argv = ["--seats", "2", "--ticks", "1", "--runs-dir", str(tmp_path)]
     assert script.main(argv, make) == script.EXIT_OK
-    before = (tmp_path / "llm-smoke-medium" / "session-seed0000.json").read_bytes()
+    before = (tmp_path / "llm-smoke-medium" / "seed0000" / "rep00.json").read_bytes()
     calls_before = sum(len(c.records) for c in made)
     assert script.main(argv, make) == script.EXIT_EXISTS
     assert "already exists" in capsys.readouterr().out
     assert sum(len(c.records) for c in made) == calls_before
-    assert (tmp_path / "llm-smoke-medium" / "session-seed0000.json").read_bytes() == before
+    assert (tmp_path / "llm-smoke-medium" / "seed0000" / "rep00.json").read_bytes() == before
 
 
 def test_script_stops_at_the_spend_cap_without_saving(script, tmp_path, capsys):
@@ -137,11 +137,26 @@ def test_worst_case_estimate_bounds_the_actual_cost(script, tmp_path, capsys):
 
 
 def test_session_path_matches_where_a_session_is_saved(tmp_path):
-    assert session_path("zi-baseline", 3, tmp_path) == (
-        tmp_path / "zi-baseline" / "session-seed0003.json"
+    assert session_path("zi-baseline", 3, runs_dir=tmp_path) == (
+        tmp_path / "zi-baseline" / "seed0003" / "rep00.json"
     )
     with pytest.raises(ValueError, match="condition"):
-        session_path("../escape", 0, tmp_path)
+        session_path("../escape", 0, runs_dir=tmp_path)
+    assert session_path("zi-baseline", 3, 12, tmp_path).name == "rep12.json"
+    with pytest.raises(ValueError, match="replicate"):
+        session_path("zi-baseline", 3, -1, tmp_path)
+
+
+def test_script_runs_another_replicate_of_the_same_seed(script, tmp_path, capsys):
+    make, _ = fake_clients()
+    argv = ["--seats", "2", "--ticks", "1", "--runs-dir", str(tmp_path)]
+    assert script.main(argv, make) == script.EXIT_OK
+    assert script.main([*argv, "--replicate", "1"], make) == script.EXIT_OK
+    directory = tmp_path / "llm-smoke-medium" / "seed0000"
+    first, second = load_session(directory / "rep00.json"), load_session(directory / "rep01.json")
+    assert (first.replicate, second.replicate) == (0, 1)
+    assert first.scenario == second.scenario
+    assert "seed:                 0 (replicate 1)" in capsys.readouterr().out
 
 
 # ---- llm_summary -------------------------------------------------------------
@@ -166,7 +181,7 @@ def test_summary_counts_outcomes_actions_tokens_and_cost(script, tmp_path):
     replies = [quoting("", "Your assay report: 100.0\n"), "not json"]
     make, made = fake_clients(replies)
     script.main(["--seats", "2", "--ticks", "2", "--runs-dir", str(tmp_path)], make)
-    result = load_session(tmp_path / "llm-smoke-medium" / "session-seed0000.json")
+    result = load_session(tmp_path / "llm-smoke-medium" / "seed0000" / "rep00.json")
     summary = llm_summary(result)
     records = [r for c in made for r in c.records]
 

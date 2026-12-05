@@ -261,3 +261,20 @@ figures (33.0% and 3.6%) are unchanged.
 **My choices.** The summary also counts idle turns (calls that led to no
 attempted action), because Part B asks for the share of turns with no
 action. `rejected_action_rate` is removed, since it is now the same number.
+
+## 2026-12-05: Replicates (owner's decision on the layout)
+
+**Decision (the owner's).** Sessions carry a `replicate` field and are
+stored as `runs/<condition>/seed0003/rep00.json`.
+
+**My choices.**
+
+- **A replicate does not change any random stream.** Scenario, turn order
+  and every classical seat's stream depend on the seed alone. Two replicates
+  of an LLM session therefore differ only by sampling noise, which is what
+  the control-versus-control noise floor needs. Two replicates of a purely
+  classical session are identical, so classical cells run one.
+- **Format version 2 files still load, as replicate 0.** Version 3 only adds
+  a field, and refusing version 2 would have made the Week 2 logs
+  unreadable for no gain.
+- **Replicates are numbered from 0 and written with two digits.**
