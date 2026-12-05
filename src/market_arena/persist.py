@@ -28,6 +28,7 @@ FORMAT_VERSION = 1
 
 
 def default_path(seed: int, runs_dir: str | Path = RUNS_DIR) -> Path:
+    """Where `save_session` writes a session when no path is given."""
     return Path(runs_dir) / f"session-seed{seed:04d}.json"
 
 

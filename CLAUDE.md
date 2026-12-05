@@ -45,16 +45,76 @@ short paper. Correctness and reproducibility matter more than speed.
 
 ## Conventions
 
-- Python 3.11+, type hints, `ruff check .` and `pytest -q` must pass before
-  every commit.
 - Every agent implements `act(obs: Observation) -> list[Action]`. Agents get
   information only through `Observation`; they never touch the book directly.
 - An invalid action is logged as a `reject` event and skipped. It never raises.
 - Prices and quantities are integers.
-- One branch and one pull request per task. Small commits with clear messages.
 - Secrets live in `.env` (git-ignored). Never print or commit an API key.
 - Raw session logs go in `runs/` (git-ignored). Commit only small summaries.
 - Do not add dependencies without a reason stated in the PR.
+
+## Engineering standards
+
+Before every commit, all four must pass (pre-commit runs the first three):
+
+```bash
+ruff check .
+ruff format --check .
+mypy
+pytest -q
+```
+
+### Commits
+
+- [Conventional Commits](https://www.conventionalcommits.org): `feat:`,
+  `fix:`, `test:`, `docs:`, `chore:`, `refactor:`.
+- Imperative mood, subject under 72 characters. The body explains why.
+- One logical change per commit.
+
+### Branches and pull requests
+
+- Branch names are `type/short-description`, for example `feat/belief-trader`.
+- Never commit to `main`. One branch and one pull request per task.
+- PRs are squash-merged. The description follows
+  `.github/pull_request_template.md`: what, why, how it was tested, and
+  anything a reviewer should check.
+
+### Code
+
+- Python 3.11+. `ruff` lints and formats (`ruff format`).
+- `mypy` runs in strict mode on `src/`. Type hints on all code in `src/` and
+  `scripts/`.
+- Docstrings on every public module, class and function. A constructor is
+  documented in its class docstring.
+- No dead code and no commented-out code.
+- No `print` in library code; use `logging`. Scripts may print their results.
+- No magic numbers: use a named constant or a config field.
+
+### Tests
+
+- `pytest`. Every new behavior has a test.
+- Tests are deterministic and never touch the network.
+- CI reports coverage (`pytest --cov`). Test files are exempt from the
+  docstring, annotation and magic-number lint rules.
+
+### Tooling
+
+- `pre-commit install` once per clone. Hooks: ruff, ruff-format, mypy, plus
+  guards against commits to `main`, private keys and files over 500 kB.
+- CI runs lint, format check, mypy and tests on Python 3.11 and 3.12.
+- `.gitattributes` stores text with LF line endings; `.editorconfig` matches.
+
+### Repo docs and releases
+
+- `README.md` keeps: CI badge, summary, install, quickstart, layout, roadmap,
+  results.
+- `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com). Add an
+  entry under Unreleased in every PR that changes behavior.
+- Versions follow [Semantic Versioning](https://semver.org).
+
+### Never commit
+
+- Secrets, run outputs, or large files.
 
 ## Models and budget
 
@@ -119,6 +179,6 @@ Do these in order, one PR each.
 
 ## Definition of done for any task
 
-- Tests added and passing; `ruff check .` clean.
+- Tests added and passing; every check in Engineering standards is clean.
 - Determinism preserved (same seed and same fake client give the same log).
 - README roadmap box ticked when a week completes.

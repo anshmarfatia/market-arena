@@ -51,6 +51,7 @@ def test_swapping_one_seat_keeps_the_scenario_and_other_streams():
     swapped[7] = lambda seat, rng, params: Silent()
     treated = run_session(3, swapped)
     assert control.scenario == treated.scenario
+
     def first_orders(r):
         return [
             (e["seat"], e["side"], e["price"])
@@ -66,8 +67,13 @@ def test_invalid_orders_are_rejected_and_logged():
         name = "greedy"
 
         def act(self, obs):
-            return [Limit("buy", 10_000, 5), Limit("sell", 50, 5), Limit("sell", 50, 5),
-                    Limit("sell", 50, 5), Limit("buy", 100, 99)]
+            return [
+                Limit("buy", 10_000, 5),
+                Limit("sell", 50, 5),
+                Limit("sell", 50, 5),
+                Limit("sell", 50, 5),
+                Limit("buy", 100, 99),
+            ]
 
     result = run_session(0, [lambda s, r, p: Greedy()] * 2, SessionConfig(n_ticks=1))
     reasons = [e["reason"] for e in result.events if e["kind"] == "reject"]

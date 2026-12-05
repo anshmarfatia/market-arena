@@ -11,9 +11,19 @@ import numpy as np
 
 from market_arena.agents.base import Action, Cancel, Limit, Observation
 from market_arena.asset import AssetParams, posterior_mean
+from market_arena.orderbook import Side
+
+BUY_PROBABILITY = 0.5
 
 
 class ZeroIntelligence:
+    """Quotes one unit at a random offset from its signal-only value estimate.
+
+    Each tick it acts with probability `act_prob`: it cancels its resting
+    orders, then bids up to `max_offset` below, or asks up to `max_offset`
+    above, its estimate.
+    """
+
     name = "zi"
 
     def __init__(
@@ -29,12 +39,13 @@ class ZeroIntelligence:
         self.act_prob = act_prob
 
     def act(self, obs: Observation) -> list[Action]:
+        """Cancel resting orders and place one random quote, or do nothing."""
         if self.rng.random() > self.act_prob:
             return []
         actions: list[Action] = [Cancel(o.order_id) for o in obs.own_orders]
         estimate = posterior_mean(self.params, [obs.signal])
         offset = int(self.rng.integers(0, self.max_offset + 1))
-        side = "buy" if self.rng.random() < 0.5 else "sell"
+        side: Side = "buy" if self.rng.random() < BUY_PROBABILITY else "sell"
         if side == "buy":
             price = max(1, round(estimate) - offset)
         else:

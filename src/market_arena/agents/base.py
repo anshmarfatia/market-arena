@@ -14,6 +14,8 @@ from market_arena.orderbook import Side
 
 @dataclass(frozen=True)
 class OwnOrder:
+    """One of the agent's own resting orders, as shown to that agent."""
+
     order_id: int
     side: Side
     price: int
@@ -22,6 +24,8 @@ class OwnOrder:
 
 @dataclass(frozen=True)
 class Observation:
+    """Everything an agent is allowed to know when it acts."""
+
     tick: int
     n_ticks: int
     seat: int
@@ -36,6 +40,8 @@ class Observation:
 
 @dataclass(frozen=True)
 class Limit:
+    """Place a limit order."""
+
     side: Side
     price: int
     qty: int
@@ -43,6 +49,8 @@ class Limit:
 
 @dataclass(frozen=True)
 class Cancel:
+    """Cancel one of the agent's own resting orders."""
+
     order_id: int
 
 
@@ -50,6 +58,10 @@ Action = Limit | Cancel
 
 
 class Agent(Protocol):
+    """The interface every trader implements."""
+
     name: str
 
-    def act(self, obs: Observation) -> list[Action]: ...
+    def act(self, obs: Observation) -> list[Action]:
+        """Return this tick's actions, applied in order."""
+        ...

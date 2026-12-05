@@ -16,6 +16,8 @@ Side = Literal["buy", "sell"]
 
 @dataclass
 class Order:
+    """A resting limit order; `qty` shrinks as it fills."""
+
     order_id: int
     owner: int
     side: Side
@@ -25,6 +27,8 @@ class Order:
 
 @dataclass(frozen=True)
 class Trade:
+    """One fill between an incoming order and a resting one."""
+
     price: int
     qty: int
     buyer: int
@@ -34,6 +38,8 @@ class Trade:
 
 
 class OrderBook:
+    """Bids and asks for one asset, matched by price then arrival time."""
+
     def __init__(self) -> None:
         self._bids: dict[int, deque[Order]] = {}
         self._asks: dict[int, deque[Order]] = {}
@@ -43,9 +49,11 @@ class OrderBook:
     # ---- queries ---------------------------------------------------------
 
     def best_bid(self) -> int | None:
+        """Highest resting buy price, or None if there are no bids."""
         return max(self._bids) if self._bids else None
 
     def best_ask(self) -> int | None:
+        """Lowest resting sell price, or None if there are no asks."""
         return min(self._asks) if self._asks else None
 
     def depth(self, side: Side, levels: int = 5) -> list[tuple[int, int]]:
@@ -55,9 +63,11 @@ class OrderBook:
         return [(p, sum(o.qty for o in book[p])) for p in prices]
 
     def orders_of(self, owner: int) -> list[Order]:
+        """The owner's resting orders, oldest first."""
         return [o for o in self._orders.values() if o.owner == owner]
 
     def get(self, order_id: int) -> Order | None:
+        """The resting order with this id, or None if it is filled, cancelled or unknown."""
         return self._orders.get(order_id)
 
     def would_self_match(self, owner: int, side: Side, price: int) -> bool:
@@ -111,6 +121,7 @@ class OrderBook:
         return order_id, trades
 
     def cancel(self, order_id: int) -> bool:
+        """Remove a resting order. Returns False if it was not resting."""
         order = self._orders.pop(order_id, None)
         if order is None:
             return False

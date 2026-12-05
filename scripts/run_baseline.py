@@ -14,6 +14,7 @@ from market_arena.session import run_session
 
 
 def main() -> None:
+    """Run the sessions and print one row per seed plus the mean RAD."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--sessions", type=int, default=25)
     parser.add_argument("--seats", type=int, default=8)

@@ -1,12 +1,17 @@
 # Market Arena
 
-A seeded limit-order-book market for studying how easily one adversarial agent
-can move prices in a market of LLM traders, and how reliably a monitor can
-catch it.
+[![CI](https://github.com/anshmarfatia/market-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/anshmarfatia/market-arena/actions/workflows/ci.yml)
 
-**Status: week 1 of 8.** The market engine, the asset, a zero-intelligence
-baseline trader and the test suite are in place. LLM traders, attacks and
-detection are not built yet.
+Market Arena is a seeded limit-order-book market simulator for studying how
+easily one adversarial agent can move prices in a market of LLM traders, and
+how reliably a monitor can catch it. Every session is fully determined by its
+seed and config, so an attack session can be compared with its own control:
+swapping the agent in one seat leaves the payoff, the signals, the turn order
+and every other agent's random stream unchanged.
+
+**Status: week 2 of 8.** The market engine, the asset, a zero-intelligence
+baseline trader, session persistence and the test suite are in place. LLM
+traders, attacks and detection are not built yet.
 
 ## Research questions
 
@@ -24,21 +29,28 @@ detection are not built yet.
   orders. Matching uses price-time priority.
 - No short selling, no borrowing.
 
-Every session is fully determined by its seed. Swapping the agent in one seat
-leaves the payoff, the signals, the turn order and every other agent's random
-stream unchanged, so an attack session can be compared with its own control.
+## Install
 
-## Quick start
+Requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
+pre-commit install               # only needed if you plan to commit
+```
+
+## Quickstart
+
+```bash
 pytest -q
 python scripts/run_baseline.py --sessions 25
 ```
 
-## Layout
+The second command runs 25 zero-intelligence sessions and prints the benchmark
+price, payoff, trade count and mispricing (RAD, RD) for each seed.
+
+## Project layout
 
 | Path | What it holds |
 | --- | --- |
@@ -49,7 +61,7 @@ python scripts/run_baseline.py --sessions 25
 | `src/market_arena/agents/` | Agent interface and the zero-intelligence baseline |
 | `src/market_arena/metrics.py` | Mispricing metrics (RAD, RD) |
 | `scripts/run_baseline.py` | Run baseline sessions from the command line |
-| `tests/` | Engine and session tests |
+| `tests/` | Engine, session and persistence tests |
 
 ## Roadmap
 
@@ -59,6 +71,16 @@ python scripts/run_baseline.py --sessions 25
 - [ ] Week 4: scripted spoofing and pump-and-dump
 - [ ] Weeks 5 to 6: message board, language attacks, two detectors
 - [ ] Weeks 7 to 8: robustness runs, replay dashboard, write-up
+
+## Results
+
+No results yet. This section will hold the headline numbers and figures once
+the experiments have run.
+
+## Contributing
+
+Engineering standards (commit style, branch names, lint, types, tests) are in
+[CLAUDE.md](CLAUDE.md). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ## Scope and conduct
 
