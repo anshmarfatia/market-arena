@@ -85,6 +85,9 @@ pytest -q
 - The PR title becomes the commit subject on `main`, so it must be a
   Conventional Commits subject of at most 72 characters including the
   ` (#123)` suffix GitHub appends. The `PR title` CI check enforces this.
+- Claude Code squash-merges its own PRs once every CI check is green, then
+  checks out `main` and pulls. The owner does not merge by hand. A PR with a
+  failing or pending check is never merged; fix it or report it instead.
 
 ### Code
 
