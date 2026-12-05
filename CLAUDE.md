@@ -120,6 +120,29 @@ pytest -q
 
 - Secrets, run outputs, or large files.
 
+## Frozen baseline parameters
+
+The belief-learning trader's defaults are frozen as of 2026-12-04. Every
+baseline cell uses them, so changing one invalidates comparisons with
+sessions already run. `test_default_parameters_are_frozen` guards them.
+
+| Parameter | Value | Meaning |
+| --- | --- | --- |
+| `market_weight` | 0.5 | Fraction of the way from the private view to the recent trade price |
+| `trade_window` | 5 | Most recent trades averaged (volume-weighted) |
+| `imbalance_shift` | 2.0 | Price units added at full bid-side imbalance |
+| `half_spread` | 2 | Price units from the estimate to each quote |
+| `quote_qty` | 1 | Shares per quote |
+
+- Do not change these defaults. A sensitivity sweep passes explicit values
+  (for example `run_baseline.py --imbalance-shift 4`) and runs under its own
+  condition label, never as the baseline.
+- Imbalance is `(B - A) / (B + A)` over the visible book: B and A are summed
+  quantities across the top `book_levels` (5) price levels per side, every
+  share weighted equally, the agent's own orders excluded.
+- Known limitations, kept on purpose: the trader has no memory across ticks
+  and always quotes both sides.
+
 ## Models and budget
 
 - Default trader model: Claude Haiku 5.5 (`claude-haiku-5-5`).
