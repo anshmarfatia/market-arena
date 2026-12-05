@@ -1,15 +1,24 @@
 import json
+import re
+from pathlib import Path
 
 import pytest
 
-from market_arena.agents import Cancel, Limit, LLMTrader, ZeroIntelligence, llm_trader_factory
+from market_arena.agents import (
+    ActionResult,
+    Cancel,
+    Limit,
+    LLMTrader,
+    ZeroIntelligence,
+    llm_trader_factory,
+)
 from market_arena.agents.base import EventSource, Observation, OwnOrder
 from market_arena.agents.llm_trader import (
     LLM_CALL_EVENT,
     REPLY_SCHEMA,
     ReplyError,
     build_system_prompt,
-    describe_actions,
+    describe_results,
     parse_reply,
     render_observation,
 )
@@ -142,18 +151,39 @@ def test_bad_trader_settings_are_refused(kwargs):
 
 
 def test_observation_is_rendered_as_compact_text():
-    text = render_observation(make_obs(), ["round 4: buy 2 @ 99"])
+    memory = ["round 3: no action", "round 4: buy 2 @ 99 (accepted)"]
+    text = render_observation(make_obs(), memory)
     assert text.splitlines() == [
         "Round 5 of 30",
         "Your assay report: 103.4",
         "Cash: 1000 (uncommitted 802)",
         "Lots: 10 (uncommitted 6)",
+        "Lots your uncommitted cash buys at the cheapest sell price: 7 at 104",
         "Sell orders on the book, cheapest first: 104 x 2",
         "Buy orders on the book, highest first: 99 x 3, 98 x 1",
         "Recent trades: r3: 101 x 1, r4: 102 x 2",
         "Your resting orders: #12 buy 2 @ 99, #15 sell 4 @ 110",
-        "Your last turns: round 4: buy 2 @ 99",
+        "Your last turns:",
+        "- round 3: no action",
+        "- round 4: buy 2 @ 99 (accepted)",
     ]
+
+
+@pytest.mark.parametrize(
+    ("cash", "resting_bid", "best_ask", "expected"),
+    [
+        (1000.0, 0, 104, "9 at 104"),
+        (1000.0, 2, 104, "7 at 104"),  # 198 is committed to the resting bid
+        (103.0, 0, 104, "0 at 104"),
+        (104.0, 0, 104, "1 at 104"),
+    ],
+)
+def test_affordable_lots_use_uncommitted_cash_and_the_cheapest_sell_price(
+    cash, resting_bid, best_ask, expected
+):
+    own = (OwnOrder(12, "buy", 99, resting_bid),) if resting_bid else ()
+    text = render_observation(make_obs(cash=cash, own_orders=own, asks=((best_ask, 1),)), [])
+    assert f"at the cheapest sell price: {expected}\n" in text
 
 
 def test_an_empty_market_is_rendered_without_blanks():
@@ -165,6 +195,7 @@ def test_an_empty_market_is_rendered_without_blanks():
     assert "Recent trades: none" in text
     assert "Your resting orders: none" in text
     assert "Your last turns: none yet" in text
+    assert "at the cheapest sell price: no sell orders" in text
 
 
 def test_observation_never_shows_the_seat_number():
@@ -246,9 +277,28 @@ def test_reply_schema_meets_the_structured_output_rules():
         assert set(obj["required"]) == set(obj["properties"])
 
 
-def test_describe_actions():
-    assert describe_actions([]) == "no action"
-    assert describe_actions([Limit("buy", 99, 2), Cancel(7)]) == "buy 2 @ 99, cancel #7"
+def test_describe_results_marks_each_action_accepted_or_rejected_with_the_reason():
+    assert describe_results([]) == "no action"
+    results = [
+        ActionResult(Limit("buy", 99, 2), None),
+        ActionResult(Limit("buy", 131, 5), "insufficient_cash"),
+        ActionResult(Cancel(7), "cancel_unknown"),
+        ActionResult(Limit("sell", 110, 1), "some_new_reason"),
+    ]
+    assert describe_results(results) == (
+        "buy 2 @ 99 (accepted); "
+        "buy 5 @ 131 (REJECTED: not enough uncommitted cash); "
+        "cancel #7 (REJECTED: you have no resting order with that id); "
+        "sell 1 @ 110 (REJECTED: some_new_reason)"
+    )
+
+
+def test_every_session_reject_reason_has_words_for_the_trader():
+    from market_arena.agents.llm_trader import REJECT_REASONS
+
+    session_source = Path(run_session.__code__.co_filename).read_text(encoding="utf-8")
+    reasons = set(re.findall(r'return "([a-z_]+)"', session_source)) | {"cancel_unknown"}
+    assert reasons == set(REJECT_REASONS)
 
 
 # ---- the trader --------------------------------------------------------------
@@ -345,16 +395,35 @@ def test_trader_remembers_only_its_last_few_turns():
     trader, _ = make_trader(
         [reply(limit("buy", 100, 1)), "garbage", reply(), reply(cancel(4))], memory_turns=2
     )
+    results = [(), (ActionResult(Limit("buy", 100, 1), None),), (), ()]
     for tick in range(4):
-        trader.act(make_obs(tick=tick))
+        trader.act(make_obs(tick=tick, last_results=results[tick]))
     users = [data["user"] for _, data in trader.drain_events()]
     assert users[0].endswith("Your last turns: none yet")
-    assert users[1].endswith("Your last turns: round 1: buy 1 @ 100")
+    assert users[1].endswith("Your last turns:\n- round 1: buy 1 @ 100 (accepted)")
     assert users[2].endswith(
-        "Your last turns: round 1: buy 1 @ 100; round 2: no action (your reply could not be used)"
+        "Your last turns:\n"
+        "- round 1: buy 1 @ 100 (accepted)\n"
+        "- round 2: no action (your reply could not be used)"
     )
     assert users[3].endswith(
-        "Your last turns: round 2: no action (your reply could not be used); round 3: no action"
+        "Your last turns:\n"
+        "- round 2: no action (your reply could not be used)\n"
+        "- round 3: no action"
+    )
+
+
+def test_memory_shows_what_the_session_did_not_what_the_trader_asked_for():
+    trader, _ = make_trader([reply(limit("buy", 131, 5), limit("sell", 139, 5))])
+    trader.act(make_obs(tick=0))
+    verdict = (
+        ActionResult(Limit("buy", 131, 5), "insufficient_cash"),
+        ActionResult(Limit("sell", 139, 5), None),
+    )
+    trader.act(make_obs(tick=1, last_results=verdict))
+    _, (_, second) = trader.drain_events()
+    assert second["user"].endswith(
+        "- round 1: buy 5 @ 131 (REJECTED: not enough uncommitted cash); sell 5 @ 139 (accepted)"
     )
 
 
@@ -436,6 +505,43 @@ def test_a_seeded_fake_client_is_reproducible_too():
     first = run()
     assert first.events == run().events
     assert {e["outcome"] for e in first.events if e["kind"] == LLM_CALL_EVENT} == {"ok", "invalid"}
+
+
+def test_session_tells_each_seat_what_became_of_its_last_actions():
+    seen = []
+
+    class Recorder:
+        name = "recorder"
+
+        def act(self, obs):
+            seen.append((obs.tick, obs.seat, obs.last_results))
+            if obs.tick == 0:
+                return [Limit("buy", 100, 99), Limit("buy", 90, 1), Cancel(4242)]
+            return []
+
+    run_session(0, [lambda seat, rng, params: Recorder()] * 2, SessionConfig(n_ticks=3))
+    by_tick = {tick: results for tick, seat, results in seen if seat == 0}
+    assert by_tick[0] == ()
+    assert by_tick[1] == (
+        ActionResult(Limit("buy", 100, 99), "qty_cap"),
+        ActionResult(Limit("buy", 90, 1), None),
+        ActionResult(Cancel(4242), "cancel_unknown"),
+    )
+    assert by_tick[2] == ()  # a turn with no actions has no results
+    assert [r.accepted for r in by_tick[1]] == [False, True, False]
+
+
+def test_rejected_orders_reach_the_trader_s_next_message_in_a_real_session():
+    greedy = [reply(limit("buy", 100, 99))]
+    result, _, _ = llm_session(responses=greedy, n=2, config=SessionConfig(n_ticks=2))
+    second_turns = [
+        e["user"] for e in result.events if e["kind"] == LLM_CALL_EVENT and e["tick"] == 1
+    ]
+    assert len(second_turns) == 2
+    for user in second_turns:
+        assert user.endswith(
+            "- round 1: buy 99 @ 100 (REJECTED: more lots than one order may have)"
+        )
 
 
 def test_market_rule_violations_are_rejected_by_the_session_not_the_trader():

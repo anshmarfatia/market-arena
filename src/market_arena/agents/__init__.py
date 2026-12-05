@@ -2,6 +2,7 @@
 
 from market_arena.agents.base import (
     Action,
+    ActionResult,
     Agent,
     AgentEvent,
     Cancel,
@@ -16,6 +17,7 @@ from market_arena.agents.zi import ZeroIntelligence
 
 __all__ = [
     "Action",
+    "ActionResult",
     "Agent",
     "AgentEvent",
     "BeliefLearner",

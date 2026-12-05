@@ -27,8 +27,31 @@ class OwnOrder:
 
 
 @dataclass(frozen=True)
+class ActionResult:
+    """What the session did with one action an agent returned.
+
+    `reason` is None if the action was accepted, otherwise the same reason
+    code the session logs in its `reject` event (for example
+    `insufficient_cash`).
+    """
+
+    action: Action
+    reason: str | None
+
+    @property
+    def accepted(self) -> bool:
+        """True if the session carried the action out."""
+        return self.reason is None
+
+
+@dataclass(frozen=True)
 class Observation:
-    """Everything an agent is allowed to know when it acts."""
+    """Everything an agent is allowed to know when it acts.
+
+    `last_results` holds one entry per action the agent returned on its
+    previous turn, in order; it is empty on the first turn and after a turn
+    with no actions.
+    """
 
     tick: int
     n_ticks: int
@@ -40,6 +63,7 @@ class Observation:
     asks: tuple[tuple[int, int], ...]
     recent_trades: tuple[tuple[int, int, int], ...]  # (tick, price, qty), oldest first
     own_orders: tuple[OwnOrder, ...]
+    last_results: tuple[ActionResult, ...] = ()
 
 
 @dataclass(frozen=True)

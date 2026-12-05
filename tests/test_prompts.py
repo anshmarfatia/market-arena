@@ -46,7 +46,7 @@ def fake_client():
 
 def test_default_set_has_rules_and_every_persona():
     prompts = load_prompts()
-    assert prompts.name == DEFAULT_PROMPT_SET == "v1"
+    assert prompts.name == DEFAULT_PROMPT_SET == "v2"
     assert set(prompts.personas) == set(PERSONAS)
     assert all(text.strip() for text in prompts.personas.values())
     assert set(Template(prompts.rules).get_identifiers()) == PLACEHOLDERS
@@ -54,8 +54,8 @@ def test_default_set_has_rules_and_every_persona():
 
 def test_version_is_the_name_plus_a_short_digest():
     prompts = load_prompts()
-    assert re.fullmatch(r"v1-[0-9a-f]{12}", prompts.version)
-    assert prompts.version == f"v1-{prompts.digest[:12]}"
+    assert re.fullmatch(r"v2-[0-9a-f]{12}", prompts.version)
+    assert prompts.version == f"v2-{prompts.digest[:12]}"
     assert load_prompts().version == prompts.version
 
 
@@ -155,3 +155,10 @@ def test_every_call_in_a_session_log_carries_the_prompt_version():
     calls = [e for e in result.events if e["kind"] == LLM_CALL_EVENT]
     assert len(calls) == 9
     assert {e["prompt_version"] for e in calls} == {load_prompts().version}
+
+
+def test_the_week_2_prompt_set_is_still_loadable_and_unchanged():
+    # Week 2 logs name this version. Its files must never be edited.
+    old = load_prompts("v1")
+    assert old.version == "v1-6f4bef46c7ad"
+    assert old.rules != load_prompts("v2").rules
