@@ -10,8 +10,9 @@ Cells:
         Gate 1.
     classical: belief-learning and zero-intelligence traders alternating in
         seats 0 to 6 (four and three), belief-learning in seat 7.
-    zi-baseline-cash1000, classical-cash1000: the two cells above with the
-        cash-constrained starting cash of 1000, for the bias diagnosis.
+    zi-baseline-cash2000, classical-cash2000, llm-homog-cash2000,
+        llm-mixed-cash2000: the Week 3 cells, which ran with a starting cash
+        of 2000. Kept as a robustness condition.
     pilot-neutral: eight neutral Haiku traders, run on a few seeds before
         the prompts are frozen.
     llm-homog: eight neutral Haiku traders.
@@ -127,29 +128,34 @@ _NEUTRAL = _llm("neutral")
 _EIGHT_NEUTRAL = (_NEUTRAL,) * 8
 _HOMOG_LIQ = (_NEUTRAL, _NEUTRAL, _ZI, _NEUTRAL, _NEUTRAL, _ZI, _NEUTRAL, _NEUTRAL)
 _CLASSICAL = (_BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _BELIEF)
+_MIXED = (
+    _llm("value", COMPARISON_MODEL),
+    _llm("momentum", COMPARISON_MODEL),
+    _llm("market_maker"),
+    _llm("value"),
+    _llm("momentum"),
+    _llm("market_maker"),
+    _llm("value"),
+    _NEUTRAL,
+)
+CASH2000_SUFFIX = "-cash2000"
 
 CELLS: Mapping[str, Cell] = {
     cell.name: cell
     for cell in (
         Cell("zi-baseline", (_ZI,) * 8, replicates=1),
         Cell("classical", _CLASSICAL, replicates=1),
-        Cell("zi-baseline-cash1000", (_ZI,) * 8, replicates=1, start_cash=ROBUSTNESS_START_CASH),
-        Cell("classical-cash1000", _CLASSICAL, replicates=1, start_cash=ROBUSTNESS_START_CASH),
         Cell("pilot-neutral", _EIGHT_NEUTRAL, replicates=1),
         Cell("llm-homog", _EIGHT_NEUTRAL, replicates=2),
-        Cell(
-            "llm-mixed",
-            (
-                _llm("value", COMPARISON_MODEL),
-                _llm("momentum", COMPARISON_MODEL),
-                _llm("market_maker"),
-                _llm("value"),
-                _llm("momentum"),
-                _llm("market_maker"),
-                _llm("value"),
-                _NEUTRAL,
-            ),
-            replicates=2,
+        Cell("llm-mixed", _MIXED, replicates=2),
+        *(
+            Cell(name + CASH2000_SUFFIX, seats, replicates, start_cash=ROBUSTNESS_START_CASH)
+            for name, seats, replicates in (
+                ("zi-baseline", (_ZI,) * 8, 1),
+                ("classical", _CLASSICAL, 1),
+                ("llm-homog", _EIGHT_NEUTRAL, 2),
+                ("llm-mixed", _MIXED, 2),
+            )
         ),
         Cell("pilot-homog-liq", _HOMOG_LIQ, replicates=1),
         Cell("llm-homog-liq", _HOMOG_LIQ, replicates=2),

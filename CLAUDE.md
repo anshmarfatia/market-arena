@@ -223,27 +223,31 @@ sessions already run. `test_default_parameters_are_frozen` guards them.
 
 ### Session defaults
 
-The `SessionConfig` defaults are frozen as of 2026-12-05.
+The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
 `test_default_session_config_is_frozen` guards them.
 
 | Field | Value |
 | --- | --- |
 | `n_ticks` | 30 |
-| `start_cash` | 2000 |
+| `start_cash` | 1000 |
 | `start_shares` | 10 |
 | `max_order_qty` | 5 |
 | `book_levels` | 5 |
 | `trade_history` | 20 |
 | asset | `mu` 100, `sigma_v` 20, `sigma_e` 10 |
 
-- `start_cash` is 2000 so that cash is about twice the expected value of the
-  starting shares (10 shares at a prior mean of 100). At 1000 the LLM
-  traders ran out of cash in the first few ticks and the market went quiet.
-- 1000 (`ROBUSTNESS_START_CASH`) is kept as a robustness condition. It runs
-  under its own condition label (`run_baseline.py --start-cash 1000` gives
-  `zi-baseline-cash1000`), never as the baseline.
-- Sessions run before 2026-12-05 used 1000 and are not comparable with
-  later ones.
+- `start_cash` is 1000 so that cash equals the expected value of the
+  starting shares (10 shares at a prior mean of 100): a trader can buy
+  about as many lots as it can sell. At 2000 each buyer could absorb what
+  two sellers supply, and prices sat +0.02 to +0.04 above the traders'
+  own estimates (`docs/reports/week3b.md`).
+- 2000 (`ROBUSTNESS_START_CASH`) is kept as a robustness condition. The
+  Week 3 cells ran with it and are saved under `<cell>-cash2000`
+  (`zi-baseline-cash2000`, `classical-cash2000`, `llm-homog-cash2000`,
+  `llm-mixed-cash2000`). They are never the baseline and are not
+  comparable with cells at 1000.
+- The default was 1000 until Week 3, 2000 during Week 3 and 3b, and 1000
+  again from Week 3c on.
 
 ## Models and budget
 

@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import IO, Any, Literal
 
@@ -181,6 +181,28 @@ def load_condition(condition: str, runs_dir: str | Path = RUNS_DIR) -> list[Sess
     """
     directory = Path(runs_dir) / validate_condition(condition)
     return [load_session(path) for path in sorted(directory.glob("seed*/rep*.json"))]
+
+
+def relabel_condition(old: str, new: str, runs_dir: str | Path = RUNS_DIR) -> int:
+    """Copy every finished session of condition `old` to condition `new`.
+
+    Only the condition label changes. Each copy is read back and compared
+    with its source before the next one is written. The sessions under
+    `old` are left where they are. Returns the number of sessions copied.
+
+    Raises:
+        ValueError: If `old` has no finished session.
+        FileExistsError: If a session already exists at a destination.
+    """
+    sources = load_condition(old, runs_dir)
+    if not sources:
+        raise ValueError(f"no finished sessions under condition {old!r}")
+    for source in sources:
+        path = session_path(new, source.seed, source.replicate, runs_dir)
+        save_session(replace(source, condition=new), path)
+        if replace(load_session(path), condition=old) != source:
+            raise ValueError(f"{path} does not match its source")  # pragma: no cover
+    return len(sources)
 
 
 def journal_path(path: str | Path) -> Path:

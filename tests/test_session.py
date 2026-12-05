@@ -128,7 +128,7 @@ def test_default_session_config_is_frozen():
     # with sessions already run; see "Frozen baseline parameters" in CLAUDE.md.
     config = SessionConfig()
     assert config.n_ticks == 30
-    assert config.start_cash == 2000.0
+    assert config.start_cash == 1000.0
     assert config.start_shares == 10
     assert config.max_order_qty == 5
     assert config.book_levels == 5
@@ -136,7 +136,9 @@ def test_default_session_config_is_frozen():
     assert config.asset == AssetParams(mu=100.0, sigma_v=20.0, sigma_e=10.0)
 
 
-def test_start_cash_is_twice_the_expected_value_of_the_starting_shares():
+def test_start_cash_equals_the_expected_value_of_the_starting_shares():
+    # A trader can then buy about as many lots as it can sell. At twice
+    # this, buyers absorb what two sellers supply and prices sit too high.
     config = SessionConfig()
-    assert config.start_cash == 2 * config.start_shares * config.asset.mu
-    assert ROBUSTNESS_START_CASH == 1000.0
+    assert config.start_cash == config.start_shares * config.asset.mu
+    assert ROBUSTNESS_START_CASH == 2 * config.start_cash

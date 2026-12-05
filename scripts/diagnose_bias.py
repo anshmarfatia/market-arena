@@ -45,9 +45,9 @@ from market_arena.metrics import PriceSeries, llm_summary, rd
 from market_arena.persist import RUNS_DIR, load_condition
 from market_arena.session import SessionResult
 
-# Each classical cell at the frozen starting cash, and its cash-constrained twin.
-CASH_PAIRS = (("zi-baseline", "zi-baseline-cash1000"), ("classical", "classical-cash1000"))
-DEFAULT_CELLS = ("zi-baseline", "classical", "llm-homog", "llm-mixed")
+# Each classical cell at a starting cash of 2000, and at the frozen 1000.
+CASH_PAIRS = (("zi-baseline-cash2000", "zi-baseline"), ("classical-cash2000", "classical"))
+DEFAULT_CELLS = ("zi-baseline", "classical", "llm-homog-liq", "llm-mixed-liq")
 SERIES: tuple[PriceSeries, ...] = ("trade", "mid")
 SERIES_LABEL = {"trade": "trades", "mid": "mid-quotes"}
 
@@ -105,10 +105,10 @@ def cash_rows(cells: dict[str, list[SessionResult]], record: dict[str, Any]) -> 
                 seed_means(cells[rich], partial(rd, series=series)),
                 seed_means(cells[poor], partial(rd, series=series)),
             )
-            record[f"{rich}/{series}"] = asdict(difference)
+            record[f"{poor}/{series}"] = asdict(difference)
             rows.append(
                 [
-                    rich,
+                    poor,
                     SERIES_LABEL[series],
                     fmt(rd_interval(cells[poor], series)),
                     fmt(rd_interval(cells[rich], series)),

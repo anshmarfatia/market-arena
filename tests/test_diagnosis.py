@@ -207,7 +207,7 @@ def runs(tmp_path_factory):
     spec = importlib.util.spec_from_file_location("run_cell", SCRIPT.parent / "run_cell.py")
     run_cell = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(run_cell)
-    for cell in ("zi-baseline", "zi-baseline-cash1000", "classical"):
+    for cell in ("zi-baseline", "zi-baseline-cash2000", "classical"):
         run_cell.main(["--cell", cell, "--seeds", "0-5", "--runs-dir", str(root)])
     return root
 

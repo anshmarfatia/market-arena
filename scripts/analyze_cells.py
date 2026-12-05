@@ -47,8 +47,6 @@ from market_arena.session import SessionResult
 DEFAULT_CELLS = (
     "zi-baseline",
     "classical",
-    "llm-homog",
-    "llm-mixed",
     "llm-homog-liq",
     "llm-mixed-liq",
 )
