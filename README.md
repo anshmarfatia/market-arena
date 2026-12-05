@@ -61,7 +61,7 @@ python scripts/run_llm_session.py --seed 0
 
 This calls the API (about 240 calls to Claude Haiku 5.5, a few cents) and is
 limited by `--cap-usd`, 1 dollar by default. The session is saved under
-`runs/llm-smoke-medium/`. Because the API samples at a fixed temperature, a
+`runs/llm-smoke-medium/seed0000/rep00.json`. Because the API samples at a fixed temperature, a
 rerun of the same seed gives a different session.
 
 ## Project layout

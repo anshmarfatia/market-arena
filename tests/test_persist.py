@@ -79,7 +79,7 @@ def test_default_path_is_under_runs_and_the_condition(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     result = run_session(3, zi_factories(), SessionConfig(n_ticks=2), condition="zi-baseline")
     path = save_session(result)
-    assert path.as_posix() == "runs/zi-baseline/session-seed0003.json"
+    assert path.as_posix() == "runs/zi-baseline/seed0003/rep00.json"
     assert (tmp_path / path).is_file()
     assert not list((tmp_path / "runs").rglob("*.tmp"))
 
@@ -88,7 +88,7 @@ def test_default_condition_is_unlabeled(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     result = run_session(3, zi_factories(), SessionConfig(n_ticks=2))
     assert result.condition == "unlabeled"
-    assert save_session(result).as_posix() == "runs/unlabeled/session-seed0003.json"
+    assert save_session(result).as_posix() == "runs/unlabeled/seed0003/rep00.json"
 
 
 def test_same_seed_in_two_conditions_does_not_collide(tmp_path, monkeypatch):
@@ -149,3 +149,38 @@ def test_refuses_nan(tmp_path):
     with pytest.raises(ValueError):
         save_session(result, tmp_path / "s.json")
     assert not list(tmp_path.iterdir())
+
+
+def test_replicate_round_trips_and_sets_the_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = run_session(3, [lambda seat, rng, params: Silent()] * 2, replicate=7)
+    path = save_session(result)
+    assert path.as_posix() == "runs/unlabeled/seed0003/rep07.json"
+    assert load_session(path) == result
+    assert load_session(path).replicate == 7
+
+
+def test_replicates_of_one_seed_do_not_collide_and_share_the_scenario(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    factories = [lambda seat, rng, params: Silent()] * 2
+    first = run_session(3, factories, replicate=0)
+    second = run_session(3, factories, replicate=1)
+    assert save_session(first) != save_session(second)
+    assert first.scenario == second.scenario
+    assert first.events == second.events
+
+
+@pytest.mark.parametrize("bad", [-1, 1.0, True])
+def test_a_bad_replicate_is_refused_before_the_session_runs(bad):
+    with pytest.raises(ValueError, match="replicate"):
+        run_session(0, [lambda seat, rng, params: Silent()] * 2, replicate=bad)
+
+
+def test_a_version_2_file_loads_as_replicate_zero(tmp_path):
+    result = run_session(1, [lambda seat, rng, params: Silent()] * 2)
+    path = save_session(result, tmp_path / "old.json")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload["format"] = 2
+    del payload["result"]["replicate"]
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    assert load_session(path) == result

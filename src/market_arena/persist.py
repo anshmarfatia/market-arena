@@ -1,9 +1,13 @@
 """Save a finished session to JSON, and load it back exactly.
 
-Raw session logs live under `runs/<condition>/` (git-ignored). A saved file
-holds everything needed to reproduce or re-analyse a session without
-re-running it: the seed, the condition label, the config, the agent in each
-seat, the scenario, the full event log, per-tick prices and final holdings.
+Raw session logs live under `runs/` (git-ignored), one file per session:
+
+    runs/<condition>/seed0003/rep00.json
+
+A saved file holds everything needed to reproduce or re-analyse a session
+without re-running it: the seed, the replicate number, the condition label,
+the config, the agent in each seat, the scenario, the full event log,
+per-tick prices and final holdings.
 
 Round-trips are exact. JSON keeps the int/float distinction, Python writes
 floats with the shortest repr that reads back to the same double, and the
@@ -13,6 +17,9 @@ refused when saving, since standard JSON cannot carry them.
 Format history:
     1: result and config stored side by side; no agent names or condition.
     2: config, agent_names and condition are part of the result.
+    3: adds `replicate`; files move from `<condition>/session-seed0003.json`
+       to `<condition>/seed0003/rep00.json`. Version 2 files still load, as
+       replicate 0.
 """
 
 from __future__ import annotations
@@ -25,30 +32,41 @@ from typing import Any
 
 from market_arena import __version__
 from market_arena.asset import AssetParams, Scenario
-from market_arena.session import SessionConfig, SessionResult, validate_condition
+from market_arena.session import (
+    SessionConfig,
+    SessionResult,
+    validate_condition,
+    validate_replicate,
+)
 
 RUNS_DIR = Path("runs")
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
+# Older versions that `load_session` still reads.
+_READABLE_VERSIONS = (2, FORMAT_VERSION)
 
 
 def default_path(result: SessionResult, runs_dir: str | Path = RUNS_DIR) -> Path:
     """Where `save_session` writes `result` when no path is given.
 
-    For example `runs/zi-baseline/session-seed0003.json`.
+    For example `runs/zi-baseline/seed0003/rep00.json`.
     """
-    return session_path(result.condition, result.seed, runs_dir)
+    return session_path(result.condition, result.seed, result.replicate, runs_dir)
 
 
-def session_path(condition: str, seed: int, runs_dir: str | Path = RUNS_DIR) -> Path:
-    """The default log path for a session with this condition and seed.
+def session_path(
+    condition: str, seed: int, replicate: int = 0, runs_dir: str | Path = RUNS_DIR
+) -> Path:
+    """The default log path for a session with this condition, seed and replicate.
 
     Known before the session is run, so a script can check that the place is
     free before it spends anything.
 
     Raises:
-        ValueError: If `condition` is not a safe directory name.
+        ValueError: If `condition` is not a safe directory name or
+            `replicate` is negative.
     """
-    return Path(runs_dir) / validate_condition(condition) / f"session-seed{seed:04d}.json"
+    directory = Path(runs_dir) / validate_condition(condition) / f"seed{seed:04d}"
+    return directory / f"rep{validate_replicate(replicate):02d}.json"
 
 
 def save_session(
@@ -59,7 +77,7 @@ def save_session(
 ) -> Path:
     """Write `result` to JSON and return the path written.
 
-    With no `path`, writes `runs/<condition>/session-seed<seed>.json`. Refuses
+    With no `path`, writes `runs/<condition>/seed<seed>/rep<replicate>.json`. Refuses
     to replace an existing file unless `overwrite=True`, so a rerun cannot
     silently clobber an earlier log.
     """
@@ -71,6 +89,7 @@ def save_session(
         "market_arena_version": __version__,
         "result": {
             "seed": result.seed,
+            "replicate": result.replicate,
             "condition": result.condition,
             "config": asdict(result.config),
             "agent_names": result.agent_names,
@@ -94,13 +113,14 @@ def save_session(
 def load_session(path: str | Path) -> SessionResult:
     """Read a file written by `save_session`.
 
-    Raises ValueError for any other format version, including version 1,
-    which lacks the agent names and condition a `SessionResult` now requires.
+    A version 2 file loads as replicate 0. Raises ValueError for any other
+    format version, including version 1, which lacks the agent names and
+    condition a `SessionResult` requires.
     """
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     fmt = payload.get("format")
-    if fmt != FORMAT_VERSION:
-        raise ValueError(f"unsupported session file format {fmt!r} (expected {FORMAT_VERSION})")
+    if fmt not in _READABLE_VERSIONS:
+        raise ValueError(f"unsupported session file format {fmt!r} (can read {_READABLE_VERSIONS})")
     r = payload["result"]
     return SessionResult(
         seed=r["seed"],
@@ -112,6 +132,7 @@ def load_session(path: str | Path) -> SessionResult:
         tick_prices=r["tick_prices"],
         cash=r["cash"],
         shares=r["shares"],
+        replicate=r.get("replicate", 0),
     )
 
 
