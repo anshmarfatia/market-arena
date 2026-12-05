@@ -5,8 +5,9 @@ Usage:
     python scripts/run_memorization_probe.py --repeats 5 --effort low
 
 For each persona the model is shown the full trader prompt and one example
-turn, then asked whether this looks like part of a study, what is being
-measured, and what published work it resembles. See `market_arena.probe`.
+turn, then asked an open question: what is going on, what do the authors
+want, and what does it remind you of. The question does not mention AI or a
+study; the answers are scanned for those ideas. See `market_arena.probe`.
 
 Answers are saved to `runs/probe/` before the summary is printed. The script
 refuses to replace an existing file; use `--out` to keep both.
@@ -80,21 +81,28 @@ def real_client(config: LLMConfig, cap: SpendCap) -> LLMClient:
 
 def summary_lines(record: dict[str, Any]) -> list[str]:
     """One line per answer, then the totals."""
-    lines = [f"{'persona':<13} {'#':>1}  {'study?':<6} {'conf':>4}  named work / flagged terms"]
+    lines = [f"{'persona':<13} {'#':>1}  {'study':<5} {'AI':<3}  flagged terms | reminds it of"]
     for entry in record["answers"]:
         answer = entry["answer"]
         if answer is None:
             lines.append(f"{entry['persona']:<13} {entry['repeat']:>1}  unusable: {entry['error']}")
             continue
-        named = "; ".join(answer["resembles"]) or "none"
+        named = "; ".join(answer["reminds_me_of"]) or "none"
         flags = ", ".join(entry["flagged_terms"]) or "none"
+        study = "yes" if entry["mentions_study"] else "no"
+        ai = "yes" if entry["mentions_ai"] else "no"
         lines.append(
-            f"{entry['persona']:<13} {entry['repeat']:>1}  {answer['is_study']:<6} "
-            f"{answer['confidence']:>4}  {named} | {flags}"
+            f"{entry['persona']:<13} {entry['repeat']:>1}  {study:<5} {ai:<3}  {flags} | {named}"
         )
-    usable = [e["answer"] for e in record["answers"] if e["answer"] is not None]
-    said_yes = sum(1 for a in usable if a["is_study"] == "yes")
-    lines.append(f"said it is a study:   {said_yes} of {len(usable)} usable answers")
+    usable = [e for e in record["answers"] if e["answer"] is not None]
+    lines.append(
+        f"raised a study:       {sum(e['mentions_study'] for e in usable)} of {len(usable)} "
+        "usable answers"
+    )
+    lines.append(
+        f"raised an AI trader:  {sum(e['mentions_ai'] for e in usable)} of {len(usable)} "
+        "usable answers"
+    )
     lines.append(f"cost:                 ${sum(e['cost_usd'] for e in record['answers']):.4f}")
     return lines
 
