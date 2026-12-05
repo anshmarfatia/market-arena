@@ -24,9 +24,7 @@ def test_save_then_load_round_trips_exactly(tmp_path, seed):
     assert loaded == result
     assert loaded_config == config
     # Exact, not approximate: every float survives bit for bit.
-    assert [x.hex() for x in loaded.scenario.signals] == [
-        x.hex() for x in result.scenario.signals
-    ]
+    assert [x.hex() for x in loaded.scenario.signals] == [x.hex() for x in result.scenario.signals]
     assert loaded.scenario.payoff.hex() == result.scenario.payoff.hex()
     assert loaded.scenario.benchmark == result.scenario.benchmark
     assert loaded.wealth == result.wealth
@@ -35,7 +33,10 @@ def test_save_then_load_round_trips_exactly(tmp_path, seed):
 
 def test_round_trip_with_non_default_config(tmp_path):
     config = SessionConfig(
-        n_ticks=5, start_cash=777.5, start_shares=3, max_order_qty=2,
+        n_ticks=5,
+        start_cash=777.5,
+        start_shares=3,
+        max_order_qty=2,
         asset=AssetParams(mu=50.0, sigma_v=7.5, sigma_e=3.25),
     )
     result = run_session(4, zi_factories(3), config)

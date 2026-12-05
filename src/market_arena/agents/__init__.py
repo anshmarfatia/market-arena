@@ -1,3 +1,5 @@
+"""Agent interface and the traders that implement it."""
+
 from market_arena.agents.base import Action, Agent, Cancel, Limit, Observation, OwnOrder
 from market_arena.agents.zi import ZeroIntelligence
 

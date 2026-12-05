@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 
@@ -17,10 +18,13 @@ from market_arena.asset import AssetParams, Scenario, draw_scenario
 from market_arena.orderbook import OrderBook
 
 AgentFactory = Callable[[int, np.random.Generator, AssetParams], Agent]
+Event = dict[str, Any]
 
 
 @dataclass(frozen=True)
 class SessionConfig:
+    """The rules of a session: its length, endowments, limits and asset."""
+
     n_ticks: int = 30
     start_cash: float = 1000.0
     start_shares: int = 10
@@ -32,9 +36,11 @@ class SessionConfig:
 
 @dataclass
 class SessionResult:
+    """Everything a finished session produced."""
+
     seed: int
     scenario: Scenario
-    events: list[dict]
+    events: list[Event]
     tick_prices: list[float | None]  # volume-weighted trade price per tick
     cash: list[float]
     shares: list[int]
@@ -42,7 +48,7 @@ class SessionResult:
     @property
     def wealth(self) -> list[float]:
         """Final wealth per seat, shares valued at the realized payoff."""
-        return [c + self.scenario.payoff * s for c, s in zip(self.cash, self.shares)]
+        return [c + self.scenario.payoff * s for c, s in zip(self.cash, self.shares, strict=True)]
 
 
 def run_session(
@@ -50,6 +56,10 @@ def run_session(
     factories: list[AgentFactory],
     config: SessionConfig | None = None,
 ) -> SessionResult:
+    """Run one session with one agent per factory and return its result.
+
+    The outcome is fully determined by `seed`, `factories` and `config`.
+    """
     config = config or SessionConfig()
     n = len(factories)
 
@@ -60,16 +70,18 @@ def run_session(
     scenario_ss, order_ss, *agent_ss = root.spawn(2 + n)
     scenario = draw_scenario(np.random.default_rng(scenario_ss), n, config.asset)
     order_rng = np.random.default_rng(order_ss)
-    agents = [f(i, np.random.default_rng(agent_ss[i]), config.asset) for i, f in enumerate(factories)]
+    agents = [
+        f(i, np.random.default_rng(agent_ss[i]), config.asset) for i, f in enumerate(factories)
+    ]
 
     book = OrderBook()
     cash = [config.start_cash] * n
     shares = [config.start_shares] * n
-    events: list[dict] = []
+    events: list[Event] = []
     trades_seen: list[tuple[int, int, int]] = []
     tick_prices: list[float | None] = []
 
-    def log(kind: str, tick: int, seat: int, **data) -> None:
+    def log(kind: str, tick: int, seat: int, **data: object) -> None:
         events.append({"seq": len(events), "tick": tick, "seat": seat, "kind": kind, **data})
 
     for tick in range(config.n_ticks):
@@ -101,12 +113,26 @@ def run_session(
                 assert isinstance(action, Limit)
                 reason = _check_limit(book, seat, action, cash[seat], shares[seat], config)
                 if reason is not None:
-                    log("reject", tick, seat, reason=reason, side=action.side,
-                        price=action.price, qty=action.qty)
+                    log(
+                        "reject",
+                        tick,
+                        seat,
+                        reason=reason,
+                        side=action.side,
+                        price=action.price,
+                        qty=action.qty,
+                    )
                     continue
                 order_id, trades = book.submit(seat, action.side, action.price, action.qty)
-                log("order", tick, seat, order_id=order_id, side=action.side,
-                    price=action.price, qty=action.qty)
+                log(
+                    "order",
+                    tick,
+                    seat,
+                    order_id=order_id,
+                    side=action.side,
+                    price=action.price,
+                    qty=action.qty,
+                )
                 for t in trades:
                     cash[t.buyer] -= t.price * t.qty
                     cash[t.seller] += t.price * t.qty
@@ -114,8 +140,16 @@ def run_session(
                     shares[t.seller] -= t.qty
                     tick_trades.append((t.price, t.qty))
                     trades_seen.append((tick, t.price, t.qty))
-                    log("trade", tick, seat, price=t.price, qty=t.qty, buyer=t.buyer,
-                        seller=t.seller, resting_order_id=t.resting_order_id)
+                    log(
+                        "trade",
+                        tick,
+                        seat,
+                        price=t.price,
+                        qty=t.qty,
+                        buyer=t.buyer,
+                        seller=t.seller,
+                        resting_order_id=t.resting_order_id,
+                    )
 
         volume = sum(q for _, q in tick_trades)
         tick_prices.append(sum(p * q for p, q in tick_trades) / volume if volume else None)
