@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `market_arena.llm`: `AnthropicClient`, a thin wrapper over the Anthropic
+  SDK with a cached system prompt, retries on rate limits and transient
+  errors only, a per-call record of tokens, latency and cost, and a hard
+  per-run `SpendCap`; and `FakeClient`, a deterministic offline stand-in.
+- `llm/prices.toml`: the price table used for cost estimates.
+- Test guard that removes Anthropic credentials from the environment and
+  blocks network sockets in every test.
 - `BeliefLearner` (`agents/belief.py`): a classical baseline trader whose
   value estimate moves with recent trade prices and order-book imbalance.
 - `scripts/run_baseline.py --agent {zi,belief}` and `--imbalance-shift` for
