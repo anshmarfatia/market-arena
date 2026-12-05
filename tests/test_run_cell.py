@@ -95,14 +95,16 @@ def test_an_llm_cell_needs_a_cap(script, tmp_path):
         script.main(["--cell", "pilot-neutral", "--seeds", "0", "--runs-dir", str(tmp_path)], fake)
 
 
-def test_the_cap_stops_the_cell_and_leaves_sessions_incomplete(script, tmp_path, capsys):
-    args = ["--cell", "pilot-neutral", "--seeds", "0-3", "--workers", "2", "--cap-usd", "0.02",
+def test_the_cap_stops_the_cell_and_no_later_session_starts(script, tmp_path, capsys):
+    # One worker, so the order is fixed: the cap covers the first session
+    # and runs out during the second.
+    args = ["--cell", "pilot-neutral", "--seeds", "0-3", "--workers", "1", "--cap-usd", "0.02",
             "--runs-dir", str(tmp_path)]  # fmt: skip
     assert script.main(args, fake) == script.EXIT_CAP_REACHED
     out = capsys.readouterr().out
-    assert "stopped at the spend cap" in out and "sessions are not finished" in out
+    assert "stopped at the spend cap" in out and "3 of 4 sessions are not finished" in out
     statuses = [session_status(session_path("pilot-neutral", s, 0, tmp_path)) for s in range(4)]
-    assert "complete" not in statuses and "incomplete" in statuses
+    assert statuses == ["complete", "incomplete", "missing", "missing"]
     spent = float(out.split("spent by this command: $")[1].split(" ")[0])
     assert 0 < spent <= 0.02
 
