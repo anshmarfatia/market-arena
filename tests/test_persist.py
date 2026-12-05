@@ -9,7 +9,9 @@ from market_arena.persist import (
     FORMAT_VERSION,
     SessionJournal,
     journal_path,
+    load_condition,
     load_session,
+    relabel_condition,
     run_and_save,
     save_session,
     session_path,
@@ -293,3 +295,26 @@ def test_journal_refuses_to_append_to_an_existing_file(tmp_path):
     ]
     with pytest.raises(FileExistsError):
         SessionJournal(path, {"seed": 0})
+
+
+def test_relabel_copies_a_condition_and_changes_only_the_label(tmp_path):
+    for seed, replicate in ((0, 0), (0, 1), (3, 0)):
+        result = run_session(seed, zi_factories(), condition="old", replicate=replicate)
+        save_session(result, session_path("old", seed, replicate, tmp_path))
+    assert relabel_condition("old", "old-cash2000", tmp_path) == 3
+    before, after = load_condition("old", tmp_path), load_condition("old-cash2000", tmp_path)
+    assert [r.condition for r in after] == ["old-cash2000"] * 3
+    for source, copy in zip(before, after, strict=True):
+        copy.condition = "old"
+        assert copy == source
+
+
+def test_relabel_refuses_an_empty_source_and_an_occupied_destination(tmp_path):
+    with pytest.raises(ValueError, match="no finished sessions"):
+        relabel_condition("missing", "new", tmp_path)
+    save_session(
+        run_session(0, zi_factories(), condition="old"), session_path("old", 0, 0, tmp_path)
+    )
+    relabel_condition("old", "new", tmp_path)
+    with pytest.raises(FileExistsError):
+        relabel_condition("old", "new", tmp_path)

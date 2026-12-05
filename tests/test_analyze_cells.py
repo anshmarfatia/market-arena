@@ -56,7 +56,10 @@ def runs(tmp_path_factory):
 
 def test_tables_cover_mispricing_llm_rates_noise_floor_and_gate_1(analyze, runs, capsys):
     out_file = runs / "summary.json"
-    status = analyze.main(["--seeds", "0-2", "--runs-dir", str(runs), "--json", str(out_file)])
+    cells = ["--cells", "zi-baseline", "classical", "llm-homog", "llm-mixed"]
+    status = analyze.main(
+        [*cells, "--seeds", "0-2", "--runs-dir", str(runs), "--json", str(out_file)]
+    )
     assert status == analyze.EXIT_OK
     captured = capsys.readouterr()
     out = captured.out
@@ -86,9 +89,10 @@ def test_tables_cover_mispricing_llm_rates_noise_floor_and_gate_1(analyze, runs,
 
 
 def test_the_same_logs_give_the_same_tables(analyze, runs, capsys):
-    analyze.main(["--seeds", "0-2", "--runs-dir", str(runs)])
+    args = ["--cells", "zi-baseline", "llm-homog", "--seeds", "0-2", "--runs-dir", str(runs)]
+    analyze.main(args)
     first = capsys.readouterr().out
-    analyze.main(["--seeds", "0-2", "--runs-dir", str(runs)])
+    analyze.main(args)
     assert capsys.readouterr().out == first
 
 

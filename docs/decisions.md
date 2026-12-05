@@ -713,3 +713,45 @@ and the amended Gate 1 has no verdict.
   needs the diagnosis and the pilot on record. It contains no gate
   verdict.
 - Spend: $0.27 of the $40 cap.
+
+## 2026-12-05: Starting cash goes back to 1000 (owner's decision, Week 3c)
+
+**Decision:** `SessionConfig.start_cash` is 1000 again.
+
+**Why:** 2000 produced an upward price bias of +0.02 to +0.04 through the
+short-sale and cash asymmetry (week3b diagnosis): a buyer could absorb
+twice what a seller could supply, so prices settled above most traders'
+estimates. At 1000 the `classical` cell has zero bias (RD 0.000). The
+Week 3 cells at 2000 are kept as a robustness condition.
+
+**What I did with the saved sessions (my choices):**
+
+- A condition label must name one configuration, and `zi-baseline` now
+  means cash 1000. So the Week 3 sessions were copied to new labels with
+  only the label changed: `zi-baseline-cash2000`, `classical-cash2000`,
+  `llm-homog-cash2000`, `llm-mixed-cash2000`, `pilot-neutral-cash2000`
+  and `pilot-homog-liq-passive-cash2000` (the week3b pilot, whose
+  liquidity traders did not cross the spread).
+  `persist.relabel_condition` reads each copy back and compares it with
+  its source.
+- Nothing was deleted. The original files were moved, unchanged, to
+  `runs/_archive-original-labels/` (git-ignored like the rest of
+  `runs/`). The name starts with an underscore, so it is not a valid
+  condition and no analysis can load it by accident.
+- `zi-baseline` and `classical` were rerun at 1000 on seeds 0 to 24. They
+  are identical, event for event, to the week3b sessions
+  `zi-baseline-cash1000` and `classical-cash1000`, which are now in the
+  archive; those two cells are removed.
+- The four `-cash2000` cells stay in `cells.CELLS` so the Week 3 tables
+  can be reproduced: `analyze_cells.py --cells zi-baseline-cash2000
+  llm-homog-cash2000 llm-mixed-cash2000 --reference zi-baseline-cash2000`.
+- `ROBUSTNESS_START_CASH` is now 2000. `run_baseline.py --start-cash 2000`
+  labels its output `zi-baseline-cash2000`.
+- The trader prompts are unchanged (`v2-89050f5c8e71`). Starting cash is
+  a value filled into the frozen rules text, not part of the files.
+- The numbers in `docs/reports/week3.md` and `week3b.md` use the old
+  labels for these cells. The reports are left as written.
+- CLAUDE.md said that at 1000 "the LLM traders ran out of cash in the
+  first few ticks and the market went quiet". That was seen in Week 2
+  with the `v1` prompts and no liquidity traders. The Week 3c pilots test
+  it again.

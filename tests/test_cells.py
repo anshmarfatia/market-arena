@@ -47,8 +47,10 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
     assert set(CELLS) == {
         "zi-baseline",
         "classical",
-        "zi-baseline-cash1000",
-        "classical-cash1000",
+        "zi-baseline-cash2000",
+        "classical-cash2000",
+        "llm-homog-cash2000",
+        "llm-mixed-cash2000",
         "pilot-neutral",
         "llm-homog",
         "llm-mixed",
@@ -60,14 +62,14 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         assert cell.name == name and len(cell.seats) == 8
 
 
-def test_cash_constrained_cells_differ_from_their_baselines_only_in_starting_cash():
-    for name in ("zi-baseline", "classical"):
-        baseline, constrained = CELLS[name], CELLS[f"{name}-cash1000"]
-        assert constrained.seats == baseline.seats
+def test_cash_2000_cells_differ_from_their_baselines_only_in_starting_cash():
+    for name in ("zi-baseline", "classical", "llm-homog", "llm-mixed"):
+        baseline, rich = CELLS[name], CELLS[f"{name}-cash2000"]
+        assert rich.seats == baseline.seats and rich.replicates == baseline.replicates
         assert baseline.session_config() == SessionConfig()
-        assert constrained.session_config() == SessionConfig(start_cash=ROBUSTNESS_START_CASH)
+        assert rich.session_config() == SessionConfig(start_cash=ROBUSTNESS_START_CASH)
     assert all(
-        cell.start_cash is None for name, cell in CELLS.items() if not name.endswith("cash1000")
+        cell.start_cash is None for name, cell in CELLS.items() if not name.endswith("cash2000")
     )
 
 

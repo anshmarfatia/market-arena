@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `persist.relabel_condition`: copy a condition's finished sessions to a
+  new label, verifying each copy.
 - `docs/reports/week3b.md`, `week3b_summary.json` and
   `week3b_diagnosis.json`: both price measures side by side, the diagnosis
   of the upward bias, and the liquidity pilot that stopped the run.
@@ -115,6 +117,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`SessionConfig.start_cash` is 1000 again** (was 2000 during Week 3).
+  2000 biased prices upward through the short-sale and cash asymmetry.
+  `ROBUSTNESS_START_CASH` is now 2000. Sessions run at 2000 are not
+  comparable with later ones; the Week 3 cells are kept as
+  `zi-baseline-cash2000`, `classical-cash2000`, `llm-homog-cash2000` and
+  `llm-mixed-cash2000`. The cells `zi-baseline-cash1000` and
+  `classical-cash1000` are removed (they are now `zi-baseline` and
+  `classical`).
+- `scripts/analyze_cells.py` and `scripts/diagnose_bias.py` default to the
+  cells at the frozen starting cash.
 - The trader prompts are frozen at `v2-89050f5c8e71`
   (`prompts.FROZEN_PROMPT_VERSION`) after the five-seed pilot. A test fails
   if the files of `v2` change.

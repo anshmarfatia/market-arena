@@ -50,9 +50,11 @@ def test_a_classical_cell_runs_saves_and_needs_no_cap(script, tmp_path, capsys):
 
 
 def test_a_cell_runs_with_its_own_starting_cash(script, tmp_path):
-    script.main(["--cell", "zi-baseline-cash1000", "--seeds", "0", "--runs-dir", str(tmp_path)])
-    saved = load_session(session_path("zi-baseline-cash1000", 0, 0, tmp_path))
-    assert saved.config.start_cash == 1000.0 and saved.condition == "zi-baseline-cash1000"
+    script.main(["--cell", "zi-baseline-cash2000", "--seeds", "0", "--runs-dir", str(tmp_path)])
+    saved = load_session(session_path("zi-baseline-cash2000", 0, 0, tmp_path))
+    assert saved.config.start_cash == 2000.0 and saved.condition == "zi-baseline-cash2000"
+    script.main(["--cell", "zi-baseline", "--seeds", "0", "--runs-dir", str(tmp_path)])
+    assert load_session(session_path("zi-baseline", 0, 0, tmp_path)).config.start_cash == 1000.0
 
 
 def test_classical_sessions_are_the_same_whatever_the_number_of_workers(script, tmp_path):
