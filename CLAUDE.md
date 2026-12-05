@@ -80,6 +80,9 @@ pytest -q
 - PRs are squash-merged. The description follows
   `.github/pull_request_template.md`: what, why, how it was tested, and
   anything a reviewer should check.
+- The PR title becomes the commit subject on `main`, so it must be a
+  Conventional Commits subject of at most 72 characters including the
+  ` (#123)` suffix GitHub appends. The `PR title` CI check enforces this.
 
 ### Code
 

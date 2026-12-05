@@ -1,0 +1,18 @@
+name: PR title
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  conventional-title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the title is a Conventional Commits subject
+        # The title is untrusted input: pass it through the environment,
+        # never interpolate it into the script.
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bash .github/scripts/check_pr_title.sh "$PR_TITLE" "$PR_NUMBER"
