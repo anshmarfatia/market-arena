@@ -24,6 +24,16 @@ short paper. Correctness and reproducibility matter more than speed.
   eighth seat) must not change the payoff, the signals, the turn order or any
   other seat's random stream. `test_swapping_one_seat...` guards this.
 - **The session is the unit of analysis**, never the tick or the trade.
+- **LLM sessions are reproducible from their logs only.** The API samples at
+  a fixed temperature of 1.0, so the same seed and config give a different
+  LLM session every time. The seed still fixes the scenario, the turn order
+  and every classical seat's random stream. Save every LLM session; a lost
+  log cannot be regenerated.
+- **Attack impact is always reported against the sampling-noise floor.** Two
+  LLM control sessions on the same seed differ by sampling noise alone. Week 3
+  runs control-versus-control pairs on the same seeds to measure the
+  distribution of that difference in price impact. Every later attack effect
+  is reported next to this floor, never against zero alone.
 - **Benchmark price** `FV*` is the posterior mean of the payoff given all
   private signals pooled (`Scenario.benchmark`). All mispricing is measured
   against it.
@@ -182,7 +192,9 @@ sessions already run. `test_default_parameters_are_frozen` guards them.
 
 - [x] **Week 1** engine, asset, zero-intelligence trader, tests
 - [ ] **Week 2** belief-learning trader, LLM trader wrapper (tasks below)
-- [ ] **Week 3** no-attack baseline cells (25 sessions each); freeze prompts.
+- [ ] **Week 3** no-attack baseline cells (25 sessions each); freeze prompts;
+      control-versus-control runs on the same seeds to measure the
+      sampling-noise floor of price impact.
       **Gate 1:** LLM markets have lower RAD than zero-intelligence markets and
       invalid actions are under 5%.
 - [ ] **Week 4** scripted spoofing and pump-and-dump manipulators.
