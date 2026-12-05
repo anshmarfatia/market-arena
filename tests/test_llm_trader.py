@@ -6,7 +6,6 @@ from market_arena.agents import Cancel, Limit, LLMTrader, ZeroIntelligence, llm_
 from market_arena.agents.base import EventSource, Observation, OwnOrder
 from market_arena.agents.llm_trader import (
     LLM_CALL_EVENT,
-    PERSONAS,
     REPLY_SCHEMA,
     ReplyError,
     build_system_prompt,
@@ -18,6 +17,7 @@ from market_arena.asset import AssetParams
 from market_arena.llm import FakeClient, LLMConfig, LLMResponse, SpendCap, SpendCapExceeded
 from market_arena.llm.client import FAKE_MIN_CACHEABLE_TOKENS, CallRecord, fake_token_count
 from market_arena.persist import load_session, save_session
+from market_arena.prompts import PERSONAS, load_prompts
 from market_arena.session import SessionConfig, run_session
 
 HAIKU = "claude-haiku-5-5"
@@ -298,6 +298,7 @@ def test_call_event_holds_prompt_reply_settings_and_token_counts():
     [(_, data)] = trader.drain_events()
     assert data == {
         "persona": "value",
+        "prompt_version": load_prompts().version,
         "model": HAIKU,
         "effort": "medium",
         "max_tokens": 400,

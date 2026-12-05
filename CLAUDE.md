@@ -53,6 +53,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/metrics.py` RAD and RD
 - `src/market_arena/llm/` Anthropic client wrapper, `FakeClient`, price table
   (`prices.toml`)
+- `src/market_arena/prompts/` trader prompts as text files, one directory per
+  version (`v1/`), and the loader that computes the version string
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `tests/` pytest suite
@@ -173,6 +175,10 @@ sessions already run. `test_default_parameters_are_frozen` guards them.
 - Check the current Anthropic SDK docs before writing client code; do not rely
   on memory for parameter names.
 - Use prompt caching for the fixed rules text.
+- Prompt text lives in `src/market_arena/prompts/<set>/`, never in code. A
+  set's version string (`v1-<12 hex digits>`) is written into every
+  `llm_call` event. Do not edit a set that sessions have been run with: copy
+  it to a new directory and edit the copy.
 - All model calls go through `market_arena.llm` (`AnthropicClient`, or
   `FakeClient` in tests). Do not call the SDK directly anywhere else.
 - **Temperature cannot be set.** The current API rejects the `temperature`

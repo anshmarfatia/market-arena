@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `LLMClient.complete(..., schema=...)` sends a JSON schema as the structured
   output format. `CallRecord.thinking_tokens` records thinking tokens when
   the API reports them.
+- `market_arena.prompts`: trader prompts stored as text files in versioned
+  sets (`prompts/v1/`). Every `llm_call` event records `prompt_version`, the
+  set's name plus a digest of its files (for example `v1-6f4bef46c7ad`).
 - `docs/decisions.md`: design choices and their reasons.
 - `market_arena.llm`: `AnthropicClient`, a thin wrapper over the Anthropic
   SDK with a cached system prompt, retries on rate limits and transient
