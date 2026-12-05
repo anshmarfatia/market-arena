@@ -55,6 +55,7 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         "llm-homog",
         "llm-mixed",
         "pilot-homog-liq",
+        "pilot-mixed-liq",
         "llm-homog-liq",
         "llm-mixed-liq",
     }
@@ -97,19 +98,38 @@ def test_mixed_cell_has_the_asked_for_personas_two_sonnet_seats_and_a_neutral_ei
     assert cell.replicates == 2
 
 
-def test_liquidity_cells_have_two_zi_seats_in_the_same_places_and_a_neutral_eighth():
+def test_liquidity_cells_have_two_liquidity_seats_in_the_same_places_and_a_neutral_eighth():
     homog, mixed, pilot = (CELLS[n] for n in ("llm-homog-liq", "llm-mixed-liq", "pilot-homog-liq"))
     for cell in (homog, mixed, pilot):
-        assert [i for i, kind in enumerate(kinds(cell)) if kind == "zi"] == [2, 5]
+        assert [i for i, kind in enumerate(kinds(cell)) if kind == "liq"] == [2, 5]
+        assert "zi" not in kinds(cell)
         assert cell.seats[7] == Seat("llm", "neutral", DEFAULT_MODEL)
     assert homog.llm_seats == (Seat("llm", "neutral", DEFAULT_MODEL),) * 6
     assert pilot.seats == homog.seats and (pilot.replicates, homog.replicates) == (1, 2)
+    mixed_pilot = CELLS["pilot-mixed-liq"]
+    assert mixed_pilot.seats == mixed.seats and mixed_pilot.replicates == 1
 
     styled = [seat for seat in mixed.seats[:7] if seat.kind == "llm"]
     personas = sorted(seat.persona for seat in styled)
     assert personas == ["market_maker", "momentum", "momentum", "value", "value"]
     assert all((seat.model == COMPARISON_MODEL) == (seat.persona == "value") for seat in styled)
     assert mixed.replicates == 2
+
+
+def test_a_liquidity_seat_is_a_zero_intelligence_trader_with_the_frozen_urgency():
+    cell = CELLS["llm-homog-liq"]
+    config = SessionConfig(n_ticks=2)
+
+    def client_for(model):
+        llm_config = LLMConfig(model=model, max_tokens=300, temperature=1.0, effort="medium")
+        return FakeClient(llm_config, SpendCap(5.0), ['{"reasoning": "Wait.", "actions": []}'])
+
+    result = run_session(0, build_factories(cell, config, client_for), config)
+    assert [name == "liquidity" for name in result.agent_names] == [
+        kind == "liq" for kind in kinds(cell)
+    ]
+    plain = run_session(0, build_factories(CELLS["zi-baseline"], config, client_for), config)
+    assert set(plain.agent_names) == {"zi"}
 
 
 @pytest.mark.parametrize(

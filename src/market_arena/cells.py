@@ -19,14 +19,18 @@ Cells:
     llm-mixed: value, momentum and market-maker personas in seats 0 to 6
         (three, two and two), with seats 0 and 1 on Sonnet, and a neutral
         Haiku trader in seat 7.
-    llm-homog-liq: five neutral Haiku traders and two zero-intelligence
-        liquidity traders (seats 2 and 5) in seats 0 to 6, and a neutral
-        Haiku trader in seat 7. The amended Gate 1 is evaluated on it.
-    pilot-homog-liq: the same seats, one replicate, run on a few seeds
-        before the gate cells.
+    llm-homog-liq: five neutral Haiku traders and two liquidity traders
+        (seats 2 and 5) in seats 0 to 6, and a neutral Haiku trader in
+        seat 7. The amended Gate 1 is evaluated on it.
     llm-mixed-liq: two value (seats 0 and 3, on Sonnet), two momentum and
-        one market-maker persona, zero-intelligence liquidity traders in
-        seats 2 and 5, and a neutral Haiku trader in seat 7.
+        one market-maker persona, liquidity traders in seats 2 and 5, and
+        a neutral Haiku trader in seat 7.
+    pilot-homog-liq, pilot-mixed-liq: the same seats as the two cells
+        above, one replicate, run on a few seeds before the gate cells.
+
+A liquidity trader (seat kind `liq`) is a zero-intelligence trader with
+`urgency` set to `LIQUIDITY_URGENCY`: it crosses the spread when the best
+quote is within that many price units past its own estimate.
 
 The liquidity traders sit in the same two seats in both cells, so they get
 the same signals and the same random streams in both.
@@ -44,7 +48,7 @@ from typing import Literal
 
 from market_arena.agents.belief import BeliefLearner
 from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
-from market_arena.agents.zi import ZeroIntelligence
+from market_arena.agents.zi import LIQUIDITY_URGENCY, ZeroIntelligence
 from market_arena.llm.client import (
     COMPARISON_MODEL,
     DEFAULT_MODEL,
@@ -60,7 +64,7 @@ from market_arena.session import (
     SessionResult,
 )
 
-SeatKind = Literal["zi", "belief", "llm"]
+SeatKind = Literal["zi", "liq", "belief", "llm"]
 
 # Output-token limit per call for every cell, thinking included.
 CELL_MAX_TOKENS = 2048
@@ -123,10 +127,21 @@ def _llm(persona: Persona, model: str = DEFAULT_MODEL) -> Seat:
 
 
 _ZI = Seat("zi")
+_LIQ = Seat("liq")
 _BELIEF = Seat("belief")
 _NEUTRAL = _llm("neutral")
 _EIGHT_NEUTRAL = (_NEUTRAL,) * 8
-_HOMOG_LIQ = (_NEUTRAL, _NEUTRAL, _ZI, _NEUTRAL, _NEUTRAL, _ZI, _NEUTRAL, _NEUTRAL)
+_HOMOG_LIQ = (_NEUTRAL, _NEUTRAL, _LIQ, _NEUTRAL, _NEUTRAL, _LIQ, _NEUTRAL, _NEUTRAL)
+_MIXED_LIQ = (
+    _llm("value", COMPARISON_MODEL),
+    _llm("momentum"),
+    _LIQ,
+    _llm("value", COMPARISON_MODEL),
+    _llm("momentum"),
+    _LIQ,
+    _llm("market_maker"),
+    _NEUTRAL,
+)
 _CLASSICAL = (_BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _BELIEF)
 _MIXED = (
     _llm("value", COMPARISON_MODEL),
@@ -159,20 +174,8 @@ CELLS: Mapping[str, Cell] = {
         ),
         Cell("pilot-homog-liq", _HOMOG_LIQ, replicates=1),
         Cell("llm-homog-liq", _HOMOG_LIQ, replicates=2),
-        Cell(
-            "llm-mixed-liq",
-            (
-                _llm("value", COMPARISON_MODEL),
-                _llm("momentum"),
-                _ZI,
-                _llm("value", COMPARISON_MODEL),
-                _llm("momentum"),
-                _ZI,
-                _llm("market_maker"),
-                _NEUTRAL,
-            ),
-            replicates=2,
-        ),
+        Cell("pilot-mixed-liq", _MIXED_LIQ, replicates=1),
+        Cell("llm-mixed-liq", _MIXED_LIQ, replicates=2),
     )
 }
 
@@ -190,6 +193,10 @@ def build_factories(
     for seat in cell.seats:
         if seat.kind == "zi":
             factories.append(lambda _seat, rng, params: ZeroIntelligence(rng, params))
+        elif seat.kind == "liq":
+            factories.append(
+                lambda _seat, rng, params: ZeroIntelligence(rng, params, urgency=LIQUIDITY_URGENCY)
+            )
         elif seat.kind == "belief":
             factories.append(lambda _seat, _rng, params: BeliefLearner(params))
         else:

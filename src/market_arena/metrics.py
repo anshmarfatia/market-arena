@@ -135,9 +135,27 @@ def price_series(result: SessionResult, series: PriceSeries = "trade") -> list[f
     return mid_quotes(result) if series == "mid" else result.tick_prices
 
 
-def trade_rounds(result: SessionResult) -> int:
-    """How many ticks of the session had at least one trade."""
-    return sum(1 for price in result.tick_prices if price is not None)
+def trade_rounds(result: SessionResult, start: int = 0, stop: int | None = None) -> int:
+    """How many of the ticks `start` to `stop` (exclusive) had at least one trade.
+
+    Ticks count from 0, so rounds 1 to 10 are `start=0, stop=10`.
+    """
+    return sum(1 for price in result.tick_prices[start:stop] if price is not None)
+
+
+def volume_by_agent(result: SessionResult, agent_name: str) -> tuple[int, int]:
+    """Lots traded with an agent of this name on either side, and lots traded in all.
+
+    A lot traded between two such agents is counted once.
+    """
+    seats = {seat for seat, name in enumerate(result.agent_names) if name == agent_name}
+    involved = total = 0
+    for event in result.events:
+        if event["kind"] == "trade":
+            total += event["qty"]
+            if event["buyer"] in seats or event["seller"] in seats:
+                involved += event["qty"]
+    return involved, total
 
 
 def filled_prices(tick_prices: list[float | None]) -> list[float]:

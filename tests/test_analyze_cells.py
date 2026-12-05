@@ -68,6 +68,9 @@ def test_tables_cover_mispricing_llm_rates_noise_floor_and_gate_1(analyze, runs,
                     "### Gate 1", "### Amended Gate 1"):  # fmt: skip
         assert heading in out
     assert "| RAD (trades) | RAD (mid-quotes) |" in out
+    assert (
+        "| in rounds 1 to 10 | in rounds 11 on | liquidity traders' share of lots traded |" in out
+    )
     assert "| zi-baseline | 3 (3 seeds) |" in out
     assert "| llm-homog | 6 (3 seeds) |" in out
     assert "llm-mixed: 0 finished sessions  (expected 6)" in captured.err

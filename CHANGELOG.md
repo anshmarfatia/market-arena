@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ZeroIntelligence(urgency=...)`: with urgency above zero the trader is a
+  liquidity trader (name `liquidity`) that takes the best quote of another
+  trader when it is at most `urgency` past its own estimate.
+  `LIQUIDITY_URGENCY` is 5 and frozen.
+- Seat kind `liq` and cell `pilot-mixed-liq`.
+- `metrics.volume_by_agent`, a tick range for `metrics.trade_rounds`, and
+  `CellSummary.early_trade_round_share`, `late_trade_round_share` and
+  `liquidity_volume_share`. `run_cell.py` and `analyze_cells.py` print them.
 - `persist.relabel_condition`: copy a condition's finished sessions to a
   new label, verifying each copy.
 - `docs/reports/week3b.md`, `week3b_summary.json` and
@@ -117,6 +125,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `llm-homog-liq`, `llm-mixed-liq` and `pilot-homog-liq` now seat
+  liquidity traders (urgency 5) in seats 2 and 5 in place of plain
+  zero-intelligence traders.
 - **`SessionConfig.start_cash` is 1000 again** (was 2000 during Week 3).
   2000 biased prices upward through the short-sale and cash asymmetry.
   `ROBUSTNESS_START_CASH` is now 2000. Sessions run at 2000 are not

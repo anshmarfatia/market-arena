@@ -24,6 +24,7 @@ from market_arena.analysis import (
     BOOTSTRAP_RESAMPLES,
     BOOTSTRAP_SEED,
     CONFIDENCE,
+    EARLY_ROUNDS,
     GATE1_MAX_INVALID_RATE,
     GATE1_MAX_MID_RAD_EXCESS,
     GATE1_MIN_TRADE_ROUND_SHARE,
@@ -99,11 +100,23 @@ def activity_table(summaries: dict[str, CellSummary]) -> list[str]:
             f"{s.trades_per_session:.1f}",
             str(s.sessions_without_trades),
             fmt(s.trade_round_share),
+            fmt(s.early_trade_round_share),
+            fmt(s.late_trade_round_share),
+            fmt(s.liquidity_volume_share),
         ]
         for name, s in summaries.items()
     ]
     return table(
-        ["cell", "sessions", "trades per session", "sessions with no trade", "rounds with a trade"],
+        [
+            "cell",
+            "sessions",
+            "trades per session",
+            "sessions with no trade",
+            "rounds with a trade",
+            f"in rounds 1 to {EARLY_ROUNDS}",
+            f"in rounds {EARLY_ROUNDS + 1} on",
+            "liquidity traders' share of lots traded",
+        ],
         rows,
     )
 
