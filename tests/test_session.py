@@ -102,3 +102,22 @@ def test_zi_market_trades_and_has_finite_rad():
     result = run_session(0, zi_factories())
     assert any(e["kind"] == "trade" for e in result.events)
     assert 0 <= rad(result) < 1
+
+
+def test_result_records_config_and_one_agent_name_per_seat():
+    class Silent:
+        name = "silent"
+
+        def act(self, obs):
+            return []
+
+    config = SessionConfig(n_ticks=2)
+    factories = zi_factories(3)
+    factories[1] = lambda seat, rng, params: Silent()
+    result = run_session(0, factories, config)
+    assert result.config == config
+    assert result.agent_names == ["zi", "silent", "zi"]
+
+
+def test_omitted_config_is_recorded_as_the_default():
+    assert run_session(0, zi_factories(2)).config == SessionConfig()

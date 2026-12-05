@@ -7,6 +7,7 @@ random flows from one seed, so a session can be replayed exactly.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -19,6 +20,10 @@ from market_arena.orderbook import OrderBook
 
 AgentFactory = Callable[[int, np.random.Generator, AssetParams], Agent]
 Event = dict[str, Any]
+
+DEFAULT_CONDITION = "unlabeled"
+# A condition names a directory under runs/, so it must be one safe path part.
+_CONDITION_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 @dataclass(frozen=True)
@@ -36,9 +41,17 @@ class SessionConfig:
 
 @dataclass
 class SessionResult:
-    """Everything a finished session produced."""
+    """Everything a finished session produced, and what is needed to rerun it.
+
+    `condition` labels the experimental cell the session belongs to (for
+    example "zi-baseline" or "spoof-attack"). `agent_names` holds the `name`
+    of the agent in each seat, in seat order.
+    """
 
     seed: int
+    condition: str
+    config: SessionConfig
+    agent_names: list[str]
     scenario: Scenario
     events: list[Event]
     tick_prices: list[float | None]  # volume-weighted trade price per tick
@@ -51,15 +64,35 @@ class SessionResult:
         return [c + self.scenario.payoff * s for c, s in zip(self.cash, self.shares, strict=True)]
 
 
+def validate_condition(condition: str) -> str:
+    """Return `condition` if it is usable as a directory name, else raise ValueError.
+
+    Allowed: letters, digits, dot, underscore and hyphen, starting with a
+    letter or digit.
+    """
+    if not _CONDITION_PATTERN.fullmatch(condition):
+        raise ValueError(
+            f"condition {condition!r} must be letters, digits, '.', '_' or '-' "
+            "and start with a letter or digit"
+        )
+    return condition
+
+
 def run_session(
     seed: int,
     factories: list[AgentFactory],
     config: SessionConfig | None = None,
+    *,
+    condition: str = DEFAULT_CONDITION,
 ) -> SessionResult:
     """Run one session with one agent per factory and return its result.
 
     The outcome is fully determined by `seed`, `factories` and `config`.
+    `condition` is a label stored on the result; it does not affect the
+    session. It is checked before the session starts so a bad label cannot
+    waste a run.
     """
+    validate_condition(condition)
     config = config or SessionConfig()
     n = len(factories)
 
@@ -154,7 +187,17 @@ def run_session(
         volume = sum(q for _, q in tick_trades)
         tick_prices.append(sum(p * q for p, q in tick_trades) / volume if volume else None)
 
-    return SessionResult(seed, scenario, events, tick_prices, cash, shares)
+    return SessionResult(
+        seed=seed,
+        condition=condition,
+        config=config,
+        agent_names=[agent.name for agent in agents],
+        scenario=scenario,
+        events=events,
+        tick_prices=tick_prices,
+        cash=cash,
+        shares=shares,
+    )
 
 
 def _check_limit(
