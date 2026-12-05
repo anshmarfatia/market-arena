@@ -796,3 +796,36 @@ trade in at least 40% of rounds, on the pooled point estimate. The cell
 summary now also reports the trade share in rounds 1 to 10 and in rounds
 11 to 30, and the liquidity traders' share of lots traded (a lot between
 two liquidity traders is counted once).
+
+## 2026-12-05: Week 3c pilots, the amended gate and the control population
+
+**Pilots (seeds 0 to 4, cash 1000, bar: a trade in at least 40% of
+rounds):** `pilot-homog-liq` 68.7% (103 of 150), `pilot-mixed-liq` 88.0%
+(132 of 150). Both passed, so both gate cells were run.
+
+**Amended Gate 1 (seeds 0 to 24, 2 replicates):**
+
+| cell | invalid-action rate | rounds with a trade | mid-quote RAD minus `zi-baseline` | verdict |
+| --- | --- | --- | --- | --- |
+| `llm-homog-liq` | 1.7% | 75.4% | -0.009 [-0.015, -0.003] | pass |
+| `llm-mixed-liq` | 0.8% | 90.5% | +0.001 [-0.006, +0.007] | pass |
+
+**`llm-mixed-liq` is the main control population and `llm-homog-liq` the
+comparison** (owner's rule: the mixed cell if it passes). The Week 3
+roadmap box is ticked in CLAUDE.md and the README.
+
+**Things done on my own judgment:**
+
+- `llm-mixed-liq` was started as soon as its pilot passed, while the
+  homogeneous pilot was still in its last rounds. The two populations
+  have separate bars and separate gates, so neither result could affect
+  the other run.
+- Caps: pilots $1 and $2, gate cells $5 and $14. Estimates were printed
+  to each run's log first ($0.28, $0.83, $2.88, $8.73). Spend was $12.69
+  of the $40 cap.
+- The original Gate 1 table is still printed by `analyze_cells.py`. By
+  that rule `llm-homog-liq` would pass and `llm-mixed-liq` would fail
+  (trade-price RAD +0.008 above `zi-baseline`). The amended gate is the
+  one in force; the report says so plainly.
+- The Week 3 and week3b reports are left as written, with their old cell
+  labels.
