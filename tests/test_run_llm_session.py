@@ -114,7 +114,8 @@ def test_script_reruns_an_incomplete_session_from_the_start(script, tmp_path, ca
     path = session_path("llm-smoke-medium", 0, runs_dir=tmp_path)
     assert session_status(path) == "complete"
     assert len([e for e in load_session(path).events if e["kind"] == "llm_call"]) == 4
-    assert [p.name for p in path.parent.iterdir()] == ["rep00.incomplete-01.jsonl", "rep00.json"]
+    names = sorted(p.name for p in path.parent.iterdir())
+    assert names == ["rep00.incomplete-01.jsonl", "rep00.json"]
 
 
 def test_script_reports_a_rejected_key_without_a_traceback(script, tmp_path, capsys):
