@@ -14,6 +14,14 @@ short paper. Correctness and reproducibility matter more than speed.
    makers? Targets: AUC above 0.9, market-maker false positives under 5%.
 4. **RQ4 (stretch)** Does detection survive a manipulator told it is watched?
 
+## Definitions
+
+- **Invalid-action rate**: rejected actions divided by attempted actions,
+  over the LLM seats of a session or a cell. An attempted action is an order
+  or cancel sent to the session. Unusable replies (not JSON, wrong shape,
+  cut off) and refusals attempt nothing; they are reported separately. Gate
+  1 uses this rate.
+
 ## Design rules that must not be broken
 
 - **Everything is seeded.** A session is fully determined by its seed and
