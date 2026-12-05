@@ -249,6 +249,13 @@ The `SessionConfig` defaults are frozen as of 2026-12-05.
   set's version string (`v1-<12 hex digits>`) is written into every
   `llm_call` event. Do not edit a set that sessions have been run with: copy
   it to a new directory and edit the copy.
+- **The trader prompts are frozen as of 2026-12-05 at `v2-89050f5c8e71`**
+  (`prompts.FROZEN_PROMPT_VERSION`): the rules text and the value,
+  momentum, market-maker and neutral personas.
+  `test_the_frozen_prompt_set_is_unchanged` guards it. Every cell from
+  Week 3 on uses this version. A prompt paraphrase (Week 7) is a new set
+  under its own condition label. `v1` (`v1-6f4bef46c7ad`) was used only by
+  the Week 2 smoke runs and probe.
 - All model calls go through `market_arena.llm` (`AnthropicClient`, or
   `FakeClient` in tests). Do not call the SDK directly anywhere else.
 - Every call attempt has a hard wall-clock deadline of 120 s
