@@ -13,3 +13,6 @@ runs/
 !.vscode/settings.json
 !.vscode/extensions.json
 .DS_Store
+.mypy_cache/
+.coverage
+htmlcov/
