@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `BeliefLearner` (`agents/belief.py`): a classical baseline trader whose
+  value estimate moves with recent trade prices and order-book imbalance.
+- `scripts/run_baseline.py --agent {zi,belief}`.
 - `save_session` / `load_session`: write a session to JSON under `runs/` and
   read it back exactly.
 - Engineering standards: ruff lint and format rules, mypy strict on `src/`,
