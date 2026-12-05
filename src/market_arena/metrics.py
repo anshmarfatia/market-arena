@@ -3,16 +3,17 @@
 `rad` and `rd` measure mispricing. `llm_summary` adds up what the LLM seats
 of a session did and cost, from the `llm_call` events in its log.
 
-Invalid actions are counted in two places, because they fail in two places:
+The **invalid-action rate** is rejected actions divided by attempted
+actions. An attempted action is an order or cancel that an LLM seat sent to
+the session; a rejected one broke a market rule and was logged as a `reject`
+event. This is the number Gate 1 uses.
+
+Two things are reported separately and are not part of that rate:
 
 - an **unusable reply** is a model reply the trader could not turn into
-  actions at all (outcome `invalid` or `truncated`);
-- a **rejected action** is a well-formed action from an LLM seat that broke a
-  market rule and was logged by the session as a `reject` event.
-
-`LLMSummary.invalid_action_rate` combines them into the one number Gate 1
-uses: of everything the LLM seats tried to do, the share that failed.
-Refusals are reported separately and are not part of that rate.
+  actions at all (outcome `invalid` or `truncated`), so nothing was
+  attempted;
+- a **refusal** is a call the model declined.
 """
 
 from __future__ import annotations
@@ -31,15 +32,17 @@ class LLMSummary:
     """Totals over the `llm_call` events of one session.
 
     `outcomes` maps each outcome that occurred to its count. A turn that
-    asks for nothing proposes no actions. `thinking_tokens` is part of
+    asks for nothing attempts no actions. `idle_turns` counts the calls that
+    led to no attempted action, whatever the reason. `thinking_tokens` is part of
     `output_tokens`, and counts only the calls where the API reported it.
     `input_tokens` excludes tokens read from or written to the cache.
     """
 
     calls: int
     outcomes: dict[str, int]
-    proposed_actions: int
+    attempted_actions: int
     rejected_actions: int
+    idle_turns: int
     input_tokens: int
     output_tokens: int
     thinking_tokens: int
@@ -64,21 +67,14 @@ class LLMSummary:
         return self.unusable_replies / self.calls if self.calls else None
 
     @property
-    def rejected_action_rate(self) -> float | None:
-        """Rejected actions per proposed action; None if none were proposed."""
-        return self.rejected_actions / self.proposed_actions if self.proposed_actions else None
+    def invalid_action_rate(self) -> float | None:
+        """Rejected actions per attempted action; None if none were attempted."""
+        return self.rejected_actions / self.attempted_actions if self.attempted_actions else None
 
     @property
-    def invalid_action_rate(self) -> float | None:
-        """(Unusable replies + rejected actions) / (unusable replies + proposed actions).
-
-        None if the LLM seats neither proposed an action nor sent an
-        unusable reply.
-        """
-        attempts = self.unusable_replies + self.proposed_actions
-        if not attempts:
-            return None
-        return (self.unusable_replies + self.rejected_actions) / attempts
+    def idle_turn_rate(self) -> float | None:
+        """Share of calls that led to no attempted action; None if there were no calls."""
+        return self.idle_turns / self.calls if self.calls else None
 
 
 def filled_prices(tick_prices: list[float | None]) -> list[float]:
@@ -129,8 +125,9 @@ def llm_summary(result: SessionResult) -> LLMSummary:
     return LLMSummary(
         calls=len(calls),
         outcomes=outcomes,
-        proposed_actions=len(actions),
+        attempted_actions=len(actions),
         rejected_actions=sum(1 for e in actions if e["kind"] == "reject"),
+        idle_turns=sum(1 for call in calls if call["n_actions"] == 0),
         input_tokens=sum(e["input_tokens"] for e in calls),
         output_tokens=sum(e["output_tokens"] for e in calls),
         thinking_tokens=sum(e["thinking_tokens"] or 0 for e in calls),

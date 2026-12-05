@@ -61,7 +61,11 @@ def test_script_runs_a_session_saves_it_and_reports(script, tmp_path, capsys):
     assert "effort:               medium" in out
     assert "ticks:                3 (12 model calls)" in out
     assert "model calls:          12 (ok 12)" in out
-    assert f"rejected actions:     {summary.rejected_actions} of {summary.proposed_actions}" in out
+    assert (
+        f"invalid-action rate:  {summary.invalid_action_rate:.3f}"
+        f" ({summary.rejected_actions} rejected of {summary.attempted_actions} attempted)"
+    ) in out
+    assert "turns with no action: 0 of 12 (0.000)" in out
     assert "of which thinking:  0" in out
     assert f"cost:                 ${summary.cost_usd:.4f} (cap $1.00)" in out
     assert f"saved:                {path.as_posix()}" in out
@@ -154,8 +158,8 @@ def test_summary_of_a_session_without_llm_seats_is_zero():
     summary = llm_summary(result)
     assert summary.calls == 0 and summary.cost_usd == 0
     assert summary.unusable_reply_rate is None
-    assert summary.rejected_action_rate is None
     assert summary.invalid_action_rate is None
+    assert summary.idle_turn_rate is None
 
 
 def test_summary_counts_outcomes_actions_tokens_and_cost(script, tmp_path):
@@ -171,11 +175,12 @@ def test_summary_counts_outcomes_actions_tokens_and_cost(script, tmp_path):
     assert summary.calls == 4
     assert summary.outcomes == {"ok": 2, "invalid": 2}
     assert summary.unusable_replies == 2 and summary.refusals == 0
-    assert summary.proposed_actions == 4
+    assert summary.attempted_actions == 4
     assert summary.rejected_actions == 2
     assert summary.unusable_reply_rate == 0.5
-    assert summary.rejected_action_rate == 0.5
-    assert summary.invalid_action_rate == pytest.approx(4 / 6)
+    # Unusable replies attempt nothing, so they are not in the rate.
+    assert summary.invalid_action_rate == 0.5
+    assert summary.idle_turns == 2 and summary.idle_turn_rate == 0.5
     assert summary.input_tokens == sum(r.input_tokens for r in records)
     assert summary.output_tokens == sum(r.output_tokens for r in records)
     assert summary.cache_read_tokens == sum(r.cache_read_tokens for r in records)
@@ -195,16 +200,19 @@ def test_summary_ignores_actions_from_classical_seats():
     result = run_session(1, [*factories, llm_trader_factory(silent, "value", config)], config)
     assert any(e["kind"] == "order" for e in result.events)
     summary = llm_summary(result)
-    assert summary.calls == 5 and summary.proposed_actions == 0
+    assert summary.calls == 5 and summary.attempted_actions == 0
+    assert summary.idle_turn_rate == 1.0
 
 
 def test_refusals_are_counted_apart_from_unusable_replies():
     from market_arena.metrics import LLMSummary
 
-    summary = LLMSummary(10, {"ok": 6, "refusal": 3, "truncated": 1}, 8, 1, 0, 0, 0, 0, 0, 0.0, 0.0)
+    summary = LLMSummary(
+        10, {"ok": 6, "refusal": 3, "truncated": 1}, 8, 1, 4, 0, 0, 0, 0, 0, 0.0, 0.0
+    )
     assert summary.refusals == 3
     assert summary.unusable_replies == 1
-    assert summary.invalid_action_rate == pytest.approx(2 / 9)
+    assert summary.invalid_action_rate == 1 / 8
 
 
 # ---- .env loading ------------------------------------------------------------

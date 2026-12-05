@@ -115,9 +115,10 @@ def report(result: SessionResult, summary: LLMSummary, cap: SpendCap) -> list[st
         f"model calls:          {summary.calls} ({outcomes})",
         f"unusable replies:     {summary.unusable_replies} of {summary.calls} calls"
         f" ({_rate(summary.unusable_reply_rate)})",
-        f"rejected actions:     {summary.rejected_actions} of {summary.proposed_actions} proposed"
-        f" ({_rate(summary.rejected_action_rate)})",
-        f"invalid-action rate:  {_rate(summary.invalid_action_rate)}",
+        f"invalid-action rate:  {_rate(summary.invalid_action_rate)}"
+        f" ({summary.rejected_actions} rejected of {summary.attempted_actions} attempted)",
+        f"turns with no action: {summary.idle_turns} of {summary.calls}"
+        f" ({_rate(summary.idle_turn_rate)})",
         f"refusals:             {summary.refusals}",
         f"input tokens:         {summary.input_tokens} (uncached)",
         f"cached input tokens:  {summary.cache_read_tokens} read, "

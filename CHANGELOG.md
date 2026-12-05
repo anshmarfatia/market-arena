@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the invalid-action rate is now rejected actions divided by
+  attempted actions. Unusable replies are no longer part of it and are
+  reported separately. `LLMSummary.proposed_actions` is renamed
+  `attempted_actions`, `rejected_action_rate` is removed (it is now the
+  invalid-action rate), and `idle_turns` / `idle_turn_rate` are added.
 - The default effort for LLM sessions is `medium` (`llm.DEFAULT_EFFORT`); the
   smoke-run script used `low`.
 - **Breaking:** the default `SessionConfig.start_cash` is 2000, up from 1000,

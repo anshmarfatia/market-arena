@@ -247,3 +247,17 @@ session, and both are cheap.
 **My choice.** The value lives in one constant, `llm.DEFAULT_EFFORT`, that
 scripts pass explicitly. `LLMConfig` still has no default for effort, as
 CLAUDE.md requires.
+
+## 2026-12-05: Invalid-action rate is rejected over attempted (owner's decision)
+
+**Decision (the owner's).** Invalid-action rate = rejected actions /
+attempted actions. Unusable replies are reported separately.
+
+**This replaces** the Week 2 definition, which added unusable replies to
+both the numerator and the denominator. The two agree whenever there are no
+unusable replies, which was the case in every Week 2 session, so the Week 2
+figures (33.0% and 3.6%) are unchanged.
+
+**My choices.** The summary also counts idle turns (calls that led to no
+attempted action), because Part B asks for the share of turns with no
+action. `rejected_action_rate` is removed, since it is now the same number.
