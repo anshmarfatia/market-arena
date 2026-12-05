@@ -94,36 +94,43 @@ rerun of the same seed gives a different session.
 
 - [x] Week 1: engine, asset, zero-intelligence baseline, tests
 - [x] Week 2: belief-learning baseline and LLM trader wrapper
-- [ ] Week 3: no-attack baseline sessions; prompts frozen
+- [x] Week 3: no-attack control cells; prompts frozen; noise floor measured
 - [ ] Week 4: scripted spoofing and pump-and-dump
 - [ ] Weeks 5 to 6: message board, language attacks, two detectors
 - [ ] Weeks 7 to 8: robustness runs, replay dashboard, write-up
 
 ## Results
 
-No attack has been run yet. The no-attack baseline (Week 3, seeds 0 to 24)
-is written up in [docs/reports/week3.md](docs/reports/week3.md):
+No attack has been run yet. The no-attack control cells (seeds 0 to 24, 2
+replicates each) are written up in
+[docs/reports/week3c.md](docs/reports/week3c.md):
 
-| Cell | Sessions | RAD | RD | Invalid-action rate |
+| Cell | Rounds with a trade | RAD (mid-quotes) | RD (mid-quotes) | Invalid-action rate |
 | --- | --- | --- | --- | --- |
-| Zero-intelligence | 25 | 0.042 [0.038, 0.047] | +0.005 [-0.009, +0.017] | |
-| Classical mix | 25 | 0.046 [0.036, 0.056] | +0.021 [+0.003, +0.038] | |
-| LLM, eight neutral Haiku | 50 | 0.050 [0.038, 0.063] | +0.037 [+0.019, +0.055] | 0.4% |
-| LLM, mixed personas and models | 50 | 0.051 [0.040, 0.062] | +0.043 [+0.029, +0.058] | 0.4% |
+| Zero-intelligence | 55% | 0.048 [0.042, 0.055] | -0.001 [-0.015, +0.012] | |
+| Classical mix | 55% | 0.038 [0.029, 0.049] | +0.000 [-0.018, +0.018] | |
+| LLM, neutral Haiku with two liquidity traders | 75% | 0.038 [0.031, 0.046] | +0.016 [+0.000, +0.031] | 1.7% |
+| LLM, mixed personas and models with two liquidity traders | 90% | 0.049 [0.042, 0.056] | +0.007 [-0.006, +0.020] | 0.8% |
 
-Intervals are 95% bootstrap intervals over seeds. **Gate 1 is not met:**
-invalid actions are well under 5%, but the LLM markets do not have lower
-RAD than zero-intelligence markets. Two control sessions on the same seed
-differ in price impact with an SD of about 0.019 of FV*; attack effects
-will be reported against that floor.
+Intervals are 95% bootstrap intervals over seeds. **The amended Gate 1 is
+met by both LLM cells:** invalid actions under 5%, a trade in at least 40%
+of rounds, and mid-quote RAD no more than 0.03 above the zero-intelligence
+market's at the upper end of its interval. The mixed cell is the control
+population for the attacks. Two of its control sessions on the same seed
+differ in mid-quote price impact with an SD of 0.018 of FV*; attack
+effects will be reported against that floor.
 
-A follow-up ([docs/reports/week3b.md](docs/reports/week3b.md)) explains
-the upward bias (RD): prices track the average of the traders' own
-estimates, and with cash worth twice the lots each buyer can absorb what
-two sellers can supply, so the price settles above most traders'
-estimates. An amended Gate 1 was fixed for cells with two liquidity
-traders, but its pilot had a trade in 36% of rounds against a required
-40%, so the gate cells were not run and the gate has no verdict yet.
+How the design got here:
+
+- [docs/reports/week3.md](docs/reports/week3.md): the first baseline
+  cells. Gate 1 as first written (lower RAD than zero-intelligence) was
+  not met, and the LLM markets were quiet and priced about 4% too high.
+- [docs/reports/week3b.md](docs/reports/week3b.md): why. Prices track the
+  average of the traders' own estimates, and with cash worth twice the
+  lots each buyer could absorb what two sellers supplied. A first pilot
+  with passive liquidity traders traded in only 36% of rounds.
+- [docs/reports/week3c.md](docs/reports/week3c.md): starting cash back to
+  1000, liquidity traders that cross the spread, and the gate result.
 
 The Week 2 smoke run and probe are in
 [docs/reports/week2.md](docs/reports/week2.md).

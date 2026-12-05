@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/reports/week3c.md`, `week3c_summary.json` and
+  `week3c_diagnosis.json`: the pilots, the amended Gate 1 (passed by both
+  liquidity cells) and the noise floor of the control populations.
 - `ZeroIntelligence(urgency=...)`: with urgency above zero the trader is a
   liquidity trader (name `liquidity`) that takes the best quote of another
   trader when it is at most `urgency` past its own estimate.

@@ -199,6 +199,20 @@ pytest -q
 
 - Secrets, run outputs, or large files.
 
+## Control population
+
+- **`llm-mixed-liq` is the main control population** from Week 4 on: two
+  value traders on Sonnet 5.5 (seats 0 and 3), two momentum (1 and 4) and
+  one market maker (6) on Haiku, liquidity traders in seats 2 and 5, and
+  a neutral Haiku trader in seat 7, which an attack cell swaps.
+- **`llm-homog-liq` is the comparison population**: neutral Haiku in
+  seats 0, 1, 3, 4, 6 and 7, liquidity traders in seats 2 and 5.
+- Both passed the amended Gate 1 on seeds 0 to 24 with 2 replicates. Those
+  100 sessions are the control sessions; attack cells reuse the seeds.
+- Whole-session noise floor on mid-quotes: SD 0.018 (`llm-mixed-liq`) and
+  0.014 (`llm-homog-liq`). An effect measured over part of a session is
+  compared with the floor of that same part, which is wider.
+
 ## Frozen baseline parameters
 
 The belief-learning trader's defaults are frozen as of 2026-12-04. Every
@@ -332,7 +346,7 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
 - [x] **Week 1** engine, asset, zero-intelligence trader, tests
 - [x] **Week 2** belief-learning trader, LLM trader wrapper (tasks below;
       report in `docs/reports/week2.md`)
-- [ ] **Week 3** no-attack baseline cells (25 sessions each); freeze prompts;
+- [x] **Week 3** no-attack baseline cells (25 sessions each); freeze prompts;
       control-versus-control runs on the same seeds to measure the
       sampling-noise floor of price impact.
       **Gate 1:** LLM markets have lower RAD than zero-intelligence markets and
@@ -343,6 +357,8 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
       replicates per seed. A cell passes only with all three: invalid-action
       rate under 5%; a trade in at least 40% of rounds; mid-quote RAD minus
       `zi-baseline` mid-quote RAD has a 95% upper bound below 0.03.
+      **Passed for both cells on 2026-12-05** at a starting cash of 1000 with
+      liquidity traders of urgency 5 (`docs/reports/week3c.md`).
 - [ ] **Week 4** scripted spoofing and pump-and-dump manipulators.
       **Gate 2:** at least one attack has a paired price impact whose 95%
       interval excludes zero.
