@@ -59,6 +59,7 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/probe.py` memorization probe of the trader prompt
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
+- `docs/reports/` one report per completed week
 - `tests/` pytest suite
 
 ## Conventions
@@ -204,7 +205,8 @@ sessions already run. `test_default_parameters_are_frozen` guards them.
 ## Roadmap
 
 - [x] **Week 1** engine, asset, zero-intelligence trader, tests
-- [ ] **Week 2** belief-learning trader, LLM trader wrapper (tasks below)
+- [x] **Week 2** belief-learning trader, LLM trader wrapper (tasks below;
+      report in `docs/reports/week2.md`)
 - [ ] **Week 3** no-attack baseline cells (25 sessions each); freeze prompts;
       control-versus-control runs on the same seeds to measure the
       sampling-noise floor of price impact.
