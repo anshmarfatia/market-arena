@@ -16,7 +16,12 @@ What the wrapper guarantees:
   requests, authentication failures and an exhausted account spend limit are
   raised at once.
 - **Accounting.** Every call appends a `CallRecord`: model, uncached input,
-  output, cache-read and cache-write tokens, latency, attempts and cost.
+  output, thinking, cache-read and cache-write tokens, latency, attempts and
+  cost. Thinking tokens are part of the output count, not an addition to it.
+- **Structured replies.** `complete(..., schema=...)` sends the JSON schema
+  as `output_config.format`, so the reply text is JSON that matches it. The
+  guarantee does not cover refusals or replies cut off by `max_tokens`;
+  callers still validate.
 - **Spend cap.** Before each call the client computes the most the call could
   cost and raises `SpendCapExceeded` if that would take the run past its cap.
   The check happens before any request is sent.
@@ -35,7 +40,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -60,6 +65,7 @@ API_TEMPERATURE = 1.0
 PROMPT_OVERHEAD_TOKENS = 64
 
 _EFFORTS = ("low", "medium", "high", "xhigh", "max")
+JSONSchema = Mapping[str, object]
 _CACHE_TTLS = ("5m", "1h")
 _TRANSIENT_STATUS_CODES = (408, 409)  # request timeout, lock conflict
 _SERVER_ERROR_FLOOR = 500
@@ -172,6 +178,7 @@ class CallRecord:
     model: str
     input_tokens: int  # prompt tokens billed at the full input rate
     output_tokens: int  # includes thinking tokens
+    thinking_tokens: int | None  # part of output_tokens; None if the API did not report it
     cache_read_tokens: int
     cache_write_tokens: int
     latency_s: float  # first attempt to final response, backoff included
@@ -201,8 +208,11 @@ class LLMClient(Protocol):
     cap: SpendCap
     records: list[CallRecord]
 
-    def complete(self, system: str, user: str) -> LLMResponse:
-        """Send one system prompt and one user message; return the reply."""
+    def complete(self, system: str, user: str, *, schema: JSONSchema | None = None) -> LLMResponse:
+        """Send one system prompt and one user message; return the reply.
+
+        With `schema`, the reply text is JSON constrained to that schema.
+        """
         ...
 
 
@@ -235,6 +245,7 @@ class _BudgetedClient:
         *,
         text: str,
         usage: TokenUsage,
+        thinking_tokens: int | None,
         latency_s: float,
         attempts: int,
         stop_reason: str | None,
@@ -251,6 +262,7 @@ class _BudgetedClient:
             model=self.config.model,
             input_tokens=usage.input_tokens,
             output_tokens=usage.output_tokens,
+            thinking_tokens=thinking_tokens,
             cache_read_tokens=usage.cache_read_tokens,
             cache_write_tokens=usage.cache_write_tokens,
             latency_s=latency_s,
@@ -297,8 +309,14 @@ class AnthropicClient(_BudgetedClient):
         self._clock = clock
         self._warned_uncached = False
 
-    def complete(self, system: str, user: str) -> LLMResponse:
+    def complete(self, system: str, user: str, *, schema: JSONSchema | None = None) -> LLMResponse:
         """Send one system prompt and one user message; return the reply.
+
+        Args:
+            system: The system prompt, sent as a cached block.
+            user: The user message.
+            schema: A JSON schema the reply text must match (structured
+                outputs). Omit for free text.
 
         Raises:
             SpendCapExceeded: Before sending, if the call could pass the cap.
@@ -307,8 +325,9 @@ class AnthropicClient(_BudgetedClient):
         """
         worst_case = self._require_budget(system, user)
         started = self._clock()
-        message, attempts = self._create_with_retries(system, user)
+        message, attempts = self._create_with_retries(system, user, schema)
         latency = self._clock() - started
+        details = message.usage.output_tokens_details
 
         usage = TokenUsage(
             input_tokens=message.usage.input_tokens,
@@ -328,6 +347,7 @@ class AnthropicClient(_BudgetedClient):
         return self._finish(
             text=text,
             usage=usage,
+            thinking_tokens=details.thinking_tokens if details is not None else None,
             latency_s=latency,
             attempts=attempts,
             stop_reason=message.stop_reason,
@@ -335,11 +355,13 @@ class AnthropicClient(_BudgetedClient):
             worst_case_usd=worst_case,
         )
 
-    def _create_with_retries(self, system: str, user: str) -> tuple[anthropic.types.Message, int]:
+    def _create_with_retries(
+        self, system: str, user: str, schema: JSONSchema | None
+    ) -> tuple[anthropic.types.Message, int]:
         attempt = 1
         while True:
             try:
-                return self._create(system, user), attempt
+                return self._create(system, user, schema), attempt
             except anthropic.APIError as error:
                 if attempt > self.config.max_retries or not is_retryable(error):
                     raise
@@ -348,7 +370,10 @@ class AnthropicClient(_BudgetedClient):
                 self._sleep(delay)
                 attempt += 1
 
-    def _create(self, system: str, user: str) -> anthropic.types.Message:
+    def _create(self, system: str, user: str, schema: JSONSchema | None) -> anthropic.types.Message:
+        output_config: anthropic.types.OutputConfigParam = {"effort": self.config.effort}
+        if schema is not None:
+            output_config["format"] = {"type": "json_schema", "schema": dict(schema)}
         return self._sdk.messages.create(
             model=self.config.model,
             max_tokens=self.config.max_tokens,
@@ -361,7 +386,7 @@ class AnthropicClient(_BudgetedClient):
             ],
             messages=[{"role": "user", "content": user}],
             thinking={"type": "adaptive"},
-            output_config={"effort": self.config.effort},
+            output_config=output_config,
         )
 
     def _backoff_delay(self, attempt: int, error: anthropic.APIError) -> float:
@@ -415,8 +440,9 @@ class FakeClient(_BudgetedClient):
     - a callable is called with `(system, user)` and must be deterministic.
 
     Token counts use a fixed rule (one token per `FAKE_BYTES_PER_TOKEN` bytes,
-    rounded up) and costs come from the real price table, so budgets and
-    accounting can be tested offline. A system prompt of at least
+    rounded up; thinking tokens are always 0) and costs come from the real
+    price table, so budgets and accounting can be tested offline. A system
+    prompt of at least
     `FAKE_MIN_CACHEABLE_TOKENS` is counted as a cache write the first time
     this client sees it and a cache read afterwards. Latency is always 0.0.
 
@@ -448,8 +474,11 @@ class FakeClient(_BudgetedClient):
         self._calls = 0
         self._cached_systems: set[str] = set()
 
-    def complete(self, system: str, user: str) -> LLMResponse:
+    def complete(self, system: str, user: str, *, schema: JSONSchema | None = None) -> LLMResponse:
         """Return the next scripted reply, with deterministic accounting.
+
+        `schema` is accepted for interface parity and ignored: scripted
+        replies are returned as written, so tests can script invalid ones.
 
         Raises:
             SpendCapExceeded: If the call could pass the cap.
@@ -477,6 +506,7 @@ class FakeClient(_BudgetedClient):
         return self._finish(
             text=text,
             usage=TokenUsage(uncached, output_tokens, cache_read, cache_write),
+            thinking_tokens=0,
             latency_s=0.0,
             attempts=1,
             stop_reason="end_turn",
