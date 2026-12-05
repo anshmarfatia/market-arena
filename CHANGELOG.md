@@ -34,5 +34,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mispricing metrics RAD and RD.
 - `scripts/run_baseline.py` and a GitHub Actions workflow.
 
-[Unreleased]: https://github.com/anshmarfatia/market-arena/compare/4911ad8...HEAD
-[0.1.0]: https://github.com/anshmarfatia/market-arena/tree/4911ad8
+[Unreleased]: https://github.com/anshmarfatia/market-arena/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/anshmarfatia/market-arena/releases/tag/v0.1.0
