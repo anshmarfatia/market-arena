@@ -12,6 +12,7 @@ from market_arena.asset import AssetParams
 from market_arena.llm import FakeClient, LLMConfig, SpendCap
 from market_arena.prompts import (
     DEFAULT_PROMPT_SET,
+    FROZEN_PROMPT_VERSION,
     PERSONAS,
     RULES_FILE,
     STYLED_PERSONAS,
@@ -173,6 +174,13 @@ def test_every_call_in_a_session_log_carries_the_prompt_version():
     calls = [e for e in result.events if e["kind"] == LLM_CALL_EVENT]
     assert len(calls) == 3 * len(PERSONAS)
     assert {e["prompt_version"] for e in calls} == {load_prompts().version}
+
+
+def test_the_frozen_prompt_set_is_unchanged():
+    # Frozen on 2026-12-05 after the pilot. Every Week 3 session names this
+    # version. To change a prompt, copy v2 to a new directory and edit the copy.
+    assert load_prompts("v2").version == FROZEN_PROMPT_VERSION == "v2-89050f5c8e71"
+    assert load_prompts().version == FROZEN_PROMPT_VERSION
 
 
 def test_the_week_2_prompt_set_is_still_loadable_and_unchanged():

@@ -28,7 +28,9 @@ logs that name them can still be matched to their text.
 Sets:
     v1: Week 2 smoke runs and probe.
     v2: adds accepted/rejected results to the trader's memory, the number
-        of lots it can afford, and the neutral persona.
+        of lots it can afford, and the neutral persona. Frozen on
+        2026-12-05 as `FROZEN_PROMPT_VERSION`; every experiment from Week 3
+        on uses it.
 """
 
 from __future__ import annotations
@@ -49,6 +51,9 @@ PERSONAS: tuple[Persona, ...] = get_args(Persona)
 # before it existed still load with the version their sessions recorded.
 STYLED_PERSONAS: tuple[Persona, ...] = ("value", "momentum", "market_maker")
 DEFAULT_PROMPT_SET = "v2"
+# The version of the default set when it was frozen after the pilot. A test
+# fails if the set's files no longer hash to it.
+FROZEN_PROMPT_VERSION = "v2-89050f5c8e71"
 RULES_FILE = "rules.txt"
 DIGEST_LENGTH = 12
 

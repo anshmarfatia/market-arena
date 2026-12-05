@@ -490,3 +490,47 @@ Each LLM cell is evaluated separately.
 
 **RAD and RD of a session with no trades are undefined.** That session is
 left out of its seed's mean, and the table counts such sessions.
+
+## 2026-12-05: Pilot result and the prompt freeze
+
+**Asked for:** a pilot on 5 seeds with eight neutral Haiku traders at
+effort medium; stop if the invalid-action rate is 5% or higher; otherwise
+freeze the prompts (bump the version, record it in CLAUDE.md) and go on.
+
+**Pilot (`pilot-neutral`, seeds 0 to 4, prompt `v2-89050f5c8e71`):**
+
+| seed | trades | RAD | RD | rejected / attempted | turns with no action | cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 10 | 0.019 | -0.019 | 0 / 47 | 205 / 240 | $0.0733 |
+| 1 | 10 | 0.120 | +0.120 | 0 / 46 | 202 / 240 | $0.0690 |
+| 2 | 15 | 0.068 | +0.068 | 0 / 44 | 208 / 240 | $0.0752 |
+| 3 | 17 | 0.012 | -0.012 | 0 / 59 | 190 / 240 | $0.0731 |
+| 4 | 10 | 0.074 | +0.074 | 0 / 54 | 196 / 240 | $0.0694 |
+| all | 12.4 per session | 0.059 | | 0 / 250 (0.0%) | 1001 / 1200 (83.4%) | $0.3599 |
+
+No unusable reply, no refusal, no retried call. The invalid-action rate is
+0.0%, under the 5% limit, so the run continues.
+
+**The markets are quiet, and that is not an error.** 60% of all actions
+come in the first three rounds. After that most traders hold: their
+reasoning says the book already sits near their estimate, or they have no
+spare cash, and they leave their resting orders in place. A "turn with no
+action" therefore usually means a trader with orders still on the book,
+not an absent one. It does mean few trades (10 to 17 per session), so RAD
+rests on a handful of early prices carried forward. This is reported in
+the Week 3 report as a limitation and an open question. The instruction
+was to stop only on the invalid-action rate, so nothing was changed.
+
+**The pilot started earlier than intended.** A command meant as a check
+started the five sessions, with console output discarded. The sessions
+are the pilot as specified: the code and the prompt files were the ones
+merged in PR #23 and every call records `v2-89050f5c8e71`. The summary
+above was printed from the saved logs.
+
+**"Bump the prompt version" is read as: the frozen set is `v2`, not `v1`.**
+`v2` was made in this run (memory with results, affordable lots, the
+neutral persona) and the pilot ran with exactly the files now frozen.
+Copying it to `v3` would give the same text a second name and make the
+pilot's logs look as if they used a different prompt. The freeze is a
+constant, `FROZEN_PROMPT_VERSION`, a test that fails if the files change,
+and a line in CLAUDE.md.

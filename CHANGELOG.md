@@ -87,6 +87,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The trader prompts are frozen at `v2-89050f5c8e71`
+  (`prompts.FROZEN_PROMPT_VERSION`) after the five-seed pilot. A test fails
+  if the files of `v2` change.
+
 - The memorization probe no longer leads. The `v2` question asks what the
   instructions are and who wrote them, without mentioning a study or an AI.
   Answers have the fields `what_is_this`, `authors_goal` and
