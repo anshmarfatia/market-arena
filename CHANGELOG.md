@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   available before the session runs.
 - `llm.env.load_env_file`: reads the API key from `.env` into the
   environment without returning or printing it.
+- `market_arena.probe` and `scripts/run_memorization_probe.py`: show the
+  model the trader prompt for each persona, ask whether it looks like part
+  of a study and what is being measured, and save the answers under
+  `runs/probe/`.
 - `docs/decisions.md`: design choices and their reasons.
 - `market_arena.llm`: `AnthropicClient`, a thin wrapper over the Anthropic
   SDK with a cached system prompt, retries on rate limits and transient
