@@ -86,6 +86,8 @@ short paper. Correctness and reproducibility matter more than speed.
   seat) and the cost estimate for a planned run
 - `src/market_arena/analysis.py` bootstrap intervals over seeds, paired
   differences, price impact, the sampling-noise floor, Gate 1
+- `src/market_arena/diagnosis.py` where prices sit and who trades: RD split
+  into shrinkage and the rest, price regressions, flows by signal rank
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week

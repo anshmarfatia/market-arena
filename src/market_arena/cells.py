@@ -10,6 +10,8 @@ Cells:
         Gate 1.
     classical: belief-learning and zero-intelligence traders alternating in
         seats 0 to 6 (four and three), belief-learning in seat 7.
+    zi-baseline-cash1000, classical-cash1000: the two cells above with the
+        cash-constrained starting cash of 1000, for the bias diagnosis.
     pilot-neutral: eight neutral Haiku traders, run on a few seeds before
         the prompts are frozen.
     llm-homog: eight neutral Haiku traders.
@@ -39,7 +41,12 @@ from market_arena.llm.client import (
 )
 from market_arena.llm.pricing import CacheTTL, PriceTable, TokenUsage, load_price_table
 from market_arena.prompts import Persona
-from market_arena.session import AgentFactory, SessionConfig, SessionResult
+from market_arena.session import (
+    ROBUSTNESS_START_CASH,
+    AgentFactory,
+    SessionConfig,
+    SessionResult,
+)
 
 SeatKind = Literal["zi", "belief", "llm"]
 
@@ -76,11 +83,22 @@ class Seat:
 
 @dataclass(frozen=True)
 class Cell:
-    """A named list of seats and how many replicates each seed gets."""
+    """A named list of seats and how many replicates each seed gets.
+
+    `start_cash` overrides the frozen session default; a cell that sets it
+    is a robustness condition, never a baseline.
+    """
 
     name: str
     seats: tuple[Seat, ...]
     replicates: int
+    start_cash: float | None = None
+
+    def session_config(self) -> SessionConfig:
+        """The session config this cell runs with."""
+        if self.start_cash is None:
+            return SessionConfig()
+        return SessionConfig(start_cash=self.start_cash)
 
     @property
     def llm_seats(self) -> tuple[Seat, ...]:
@@ -96,16 +114,15 @@ _ZI = Seat("zi")
 _BELIEF = Seat("belief")
 _NEUTRAL = _llm("neutral")
 _EIGHT_NEUTRAL = (_NEUTRAL,) * 8
+_CLASSICAL = (_BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _BELIEF)
 
 CELLS: Mapping[str, Cell] = {
     cell.name: cell
     for cell in (
         Cell("zi-baseline", (_ZI,) * 8, replicates=1),
-        Cell(
-            "classical",
-            (_BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _BELIEF),
-            replicates=1,
-        ),
+        Cell("classical", _CLASSICAL, replicates=1),
+        Cell("zi-baseline-cash1000", (_ZI,) * 8, replicates=1, start_cash=ROBUSTNESS_START_CASH),
+        Cell("classical-cash1000", _CLASSICAL, replicates=1, start_cash=ROBUSTNESS_START_CASH),
         Cell("pilot-neutral", _EIGHT_NEUTRAL, replicates=1),
         Cell("llm-homog", _EIGHT_NEUTRAL, replicates=2),
         Cell(

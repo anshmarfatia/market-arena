@@ -55,7 +55,7 @@ from market_arena.llm.env import load_env_file
 from market_arena.metrics import llm_summary, rad, rd
 from market_arena.persist import RUNS_DIR, load_condition, load_session, run_and_save, session_path
 from market_arena.prompts import load_prompts
-from market_arena.session import SessionConfig, SessionResult
+from market_arena.session import SessionResult
 
 ClientFactory = Callable[[LLMConfig, SpendCap], LLMClient]
 
@@ -195,7 +195,7 @@ def main(  # noqa: PLR0912, PLR0915 - one linear run: plan, estimate, run, repor
     """Run the cell's missing sessions, print the summary; return the exit status."""
     args = parse_args(argv)
     cell: Cell = CELLS[args.cell]
-    config = SessionConfig()
+    config = cell.session_config()
     cap = SpendCap(args.cap_usd if cell.llm_seats else UNUSED_CAP_USD)
     wanted = [(seed, rep) for seed in args.seeds for rep in range(args.replicates)]
     todo = [

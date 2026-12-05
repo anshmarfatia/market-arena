@@ -20,7 +20,7 @@ from market_arena.llm import (
     TokenUsage,
     load_price_table,
 )
-from market_arena.session import SessionConfig, run_session
+from market_arena.session import ROBUSTNESS_START_CASH, SessionConfig, run_session
 
 CONFIG = SessionConfig(n_ticks=4)
 REPLY = json.dumps({"reasoning": "Wait.", "actions": []})
@@ -44,9 +44,28 @@ def kinds(cell):
 
 
 def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
-    assert set(CELLS) == {"zi-baseline", "classical", "pilot-neutral", "llm-homog", "llm-mixed"}
+    assert set(CELLS) == {
+        "zi-baseline",
+        "classical",
+        "zi-baseline-cash1000",
+        "classical-cash1000",
+        "pilot-neutral",
+        "llm-homog",
+        "llm-mixed",
+    }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8
+
+
+def test_cash_constrained_cells_differ_from_their_baselines_only_in_starting_cash():
+    for name in ("zi-baseline", "classical"):
+        baseline, constrained = CELLS[name], CELLS[f"{name}-cash1000"]
+        assert constrained.seats == baseline.seats
+        assert baseline.session_config() == SessionConfig()
+        assert constrained.session_config() == SessionConfig(start_cash=ROBUSTNESS_START_CASH)
+    assert all(
+        cell.start_cash is None for name, cell in CELLS.items() if not name.endswith("cash1000")
+    )
 
 
 def test_classical_cell_is_four_belief_three_zi_and_belief_in_the_eighth_seat():

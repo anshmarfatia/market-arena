@@ -617,3 +617,40 @@ the data):
 **In autonomous runs under a spend cap, printing the cost estimate is
 enough** (owner's decision, now in CLAUDE.md). The run passes `--yes`
 itself and keeps the caps of its cells within the owner's cap.
+
+## 2026-12-05: Diagnosis of the upward bias (Week 3b, Part A)
+
+**Asked for:** compare RD of `zi-baseline` and `classical` at starting
+cash 1000 and 2000; regress the LLM sessions' mean price on FV* and on the
+mean individual estimate; report buys and sells by signal rank; say which
+explanation the evidence supports.
+
+**Verdict: both, and they explain different things.** Numbers are in
+`docs/reports/week3b.md`.
+
+- **Shrinkage to the prior explains how the bias changes with FV*.** Mean
+  price has a slope of about 0.8 on FV* and about 1 on the mean individual
+  estimate in every cell. Over seeds 0 to 24 this part averages out
+  (+0.003), so it does not explain the mean bias.
+- **Short-sale and cash asymmetry explains the mean bias.** After taking
+  the shrinkage part out, the LLM cells are still +0.035 to +0.043 too
+  high. The five lowest-signal traders sell nearly all 10 of their lots,
+  the three highest buy about 18 each, and the price sits where two thirds
+  of the traders' estimates are below it. That is what cash worth twice
+  the lots predicts: each buyer can absorb what two sellers can supply.
+  In the `classical` cell, RD is 0.000 at cash 1000 and +0.021 at 2000.
+
+**Choices in the method:**
+
+- FV* and the mean individual estimate are both linear in the mean signal,
+  so the two regressions fit equally well. They are told apart by which
+  has slope 1 and intercept 0, and by the exact split of RD into
+  `shrinkage_rd` and `excess_rd`.
+- Signal rank is within a session (0 is the lowest signal). Order
+  quantities count accepted orders.
+- The cash-1000 twins are cells of their own (`zi-baseline-cash1000`,
+  `classical-cash1000`), so they run and save like every other cell.
+  `Cell.start_cash` is None for every other cell.
+- No LLM session was run at cash 1000. The claim that the LLM bias would
+  shrink at 1000 rests on the flows and on the classical cell, not on a
+  direct test (week3b report, open questions).
