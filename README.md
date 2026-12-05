@@ -9,9 +9,9 @@ seed and config, so an attack session can be compared with its own control:
 swapping the agent in one seat leaves the payoff, the signals, the turn order
 and every other agent's random stream unchanged.
 
-**Status: week 2 of 8.** The market engine, the asset, a zero-intelligence
-baseline trader, session persistence and the test suite are in place. LLM
-traders, attacks and detection are not built yet.
+**Status: week 2 of 8.** The market engine, the asset, zero-intelligence and
+belief-learning baseline traders, session persistence and the test suite are
+in place. LLM traders, attacks and detection are not built yet.
 
 ## Research questions
 
@@ -44,10 +44,11 @@ pre-commit install               # only needed if you plan to commit
 
 ```bash
 pytest -q
-python scripts/run_baseline.py --sessions 25
+python scripts/run_baseline.py --agent belief --sessions 25
 ```
 
-The second command runs 25 zero-intelligence sessions and prints the benchmark
+The second command runs 25 sessions of belief-learning traders (`--agent zi`
+for zero-intelligence) and prints the benchmark
 price, payoff, trade count and mispricing (RAD, RD) for each seed.
 
 ## Project layout
@@ -58,10 +59,10 @@ price, payoff, trade count and mispricing (RAD, RD) for each seed.
 | `src/market_arena/asset.py` | Payoff, private signals, benchmark price |
 | `src/market_arena/session.py` | Session loop, accounts, order validation, event log |
 | `src/market_arena/persist.py` | Save and load a session and its config as JSON under `runs/<condition>/` |
-| `src/market_arena/agents/` | Agent interface and the zero-intelligence baseline |
+| `src/market_arena/agents/` | Agent interface, zero-intelligence and belief-learning baselines |
 | `src/market_arena/metrics.py` | Mispricing metrics (RAD, RD) |
 | `scripts/run_baseline.py` | Run baseline sessions from the command line |
-| `tests/` | Engine, session and persistence tests |
+| `tests/` | Engine, session, persistence and trader tests |
 
 ## Roadmap
 
