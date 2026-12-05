@@ -16,6 +16,15 @@ short paper. Correctness and reproducibility matter more than speed.
 
 ## Definitions
 
+- **Price impact** of session `a` against session `b` on the same seed:
+  the mean over ticks of `(P_a,t - P_b,t) / FV*`, where `P_t` is the last
+  trade price up to tick `t`, over the ticks where both have a price.
+- **Sampling-noise floor**: the price impact of replicate 1 against
+  replicate 0 of the same control cell, one value per seed. Report its
+  mean, SD, mean absolute value and 95th percentile of the absolute value.
+- **Intervals** are 95% percentile bootstrap intervals over seeds (10,000
+  resamples, fixed bootstrap seed). A cell with replicates is first
+  averaged within each seed.
 - **Invalid-action rate**: rejected actions divided by attempted actions,
   over the LLM seats of a session or a cell. An attempted action is an order
   or cancel sent to the session. Unusable replies (not JSON, wrong shape,
@@ -67,6 +76,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/probe.py` memorization probe of the trader prompt
 - `src/market_arena/cells.py` the experimental cells (who sits in each
   seat) and the cost estimate for a planned run
+- `src/market_arena/analysis.py` bootstrap intervals over seeds, paired
+  differences, price impact, the sampling-noise floor, Gate 1
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week

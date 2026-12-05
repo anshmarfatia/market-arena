@@ -238,3 +238,20 @@ def estimate_cost(  # noqa: PLR0913 - the last three have defaults
         worst_case_usd=worst_case,
         borrowed_models=tuple(borrowed),
     )
+
+
+def parse_seeds(text: str) -> list[int]:
+    """Parse `0-24` or `0,3,7` (or a mix) into a sorted list of seeds.
+
+    Raises:
+        ValueError: If the text is not a list of seeds and ranges.
+    """
+    seeds: set[int] = set()
+    for part in text.split(","):
+        first, dash, last = part.strip().partition("-")
+        low = int(first)
+        high = int(last) if dash else low
+        if low < 0 or high < low:
+            raise ValueError(f"bad seed range {part!r}")
+        seeds.update(range(low, high + 1))
+    return sorted(seeds)

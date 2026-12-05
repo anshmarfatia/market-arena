@@ -448,3 +448,45 @@ sessions. The script enforces the first half and refuses to start without
 a $40 cap and to print the estimate before each cell, so `--yes` is passed
 without waiting. That is the owner's instruction for this run, not a change
 to the rule.
+
+## 2026-12-05: How the Week 3 numbers are computed
+
+**Asked for:** bootstrap 95% intervals over seeds for RAD and RD per cell,
+the invalid-action rate, and the control-versus-control price-impact noise
+floor for each LLM cell; Gate 1 as written.
+
+**One number per seed.** Two replicates of a seed share a scenario, so they
+are not independent sessions. Each metric is averaged over a seed's
+replicates first, and the bootstrap resamples seeds. Rates (invalid
+actions, idle turns) are pooled: the seed's counts are resampled together
+and the rate is the sum of numerators over the sum of denominators.
+
+**Percentile bootstrap, 10,000 resamples, fixed bootstrap seed
+(20261205).** The simplest interval that makes no distributional
+assumption. With 25 seeds a percentile interval is somewhat too narrow;
+that is accepted and stated in the report. The fixed seed makes every table
+reproducible from the logs.
+
+**Price impact** between two sessions on a seed is the mean over ticks of
+`(P_a,t - P_b,t) / FV*`, with the last trade price carried forward and
+ticks before either session's first trade left out. It is on the same
+scale as RD, so an attack's impact, the floor and the mispricing tables
+can be read against each other.
+
+**The noise floor is replicate 1 against replicate 0, one value per
+seed.** Reported: the mean (near zero if nothing but sampling differs),
+the SD, the mean absolute value and the 95th percentile of the absolute
+value. For a Week 4 attack run on 25 seeds, the comparable quantity for
+its mean impact is the interval of the mean shown here; for a single
+session it is the SD or the 95th percentile.
+
+**Gate 1 is decided on point estimates.** "Lower RAD than
+zero-intelligence markets" is the mean over seeds of the paired difference
+(LLM cell minus `zi-baseline`, same seeds) being below zero; "invalid
+actions under 5%" is the cell's pooled rate. The table also says whether
+the interval of the RAD difference excludes zero, because a gate passed on
+a difference that noise could explain should be read with that in mind.
+Each LLM cell is evaluated separately.
+
+**RAD and RD of a session with no trades are undefined.** That session is
+left out of its seed's mean, and the table counts such sessions.
