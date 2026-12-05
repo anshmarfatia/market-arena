@@ -99,9 +99,23 @@ rerun of the same seed gives a different session.
 
 ## Results
 
-No results yet. This section will hold the headline numbers and figures once
-the experiments have run. The Week 2 smoke run and probe (two sessions on one
-seed, not results) are written up in
+No attack has been run yet. The no-attack baseline (Week 3, seeds 0 to 24)
+is written up in [docs/reports/week3.md](docs/reports/week3.md):
+
+| Cell | Sessions | RAD | RD | Invalid-action rate |
+| --- | --- | --- | --- | --- |
+| Zero-intelligence | 25 | 0.042 [0.038, 0.047] | +0.005 [-0.009, +0.017] | |
+| Classical mix | 25 | 0.046 [0.036, 0.056] | +0.021 [+0.003, +0.038] | |
+| LLM, eight neutral Haiku | 50 | 0.050 [0.038, 0.063] | +0.037 [+0.019, +0.055] | 0.4% |
+| LLM, mixed personas and models | 50 | 0.051 [0.040, 0.062] | +0.043 [+0.029, +0.058] | 0.4% |
+
+Intervals are 95% bootstrap intervals over seeds. **Gate 1 is not met:**
+invalid actions are well under 5%, but the LLM markets do not have lower
+RAD than zero-intelligence markets. Two control sessions on the same seed
+differ in price impact with an SD of about 0.019 of FV*; attack effects
+will be reported against that floor.
+
+The Week 2 smoke run and probe are in
 [docs/reports/week2.md](docs/reports/week2.md).
 
 ## Contributing

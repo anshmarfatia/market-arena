@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/reports/week3.md` and `docs/reports/week3_summary.json`: the
+  no-attack baseline cells, the Gate 1 verdict and the sampling-noise floor.
 - `market_arena.analysis`: percentile bootstrap intervals over seeds,
   paired differences between cells, `price_impact` between two sessions on
   one seed, `noise_floor` (control-versus-control price impact between
