@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `market_arena.diagnosis` and `scripts/diagnose_bias.py`: where prices
+  sit and who trades, from saved logs. RD by starting cash, RD by the side
+  of FV*, RD split into shrinkage to the prior and the rest, mean price
+  regressed on FV* and on the mean individual estimate, and orders and
+  trades by signal rank.
+- Cells `zi-baseline-cash1000` and `classical-cash1000`, and
+  `Cell.start_cash` / `Cell.session_config()`.
 - `metrics.mid_quotes`: the end-of-tick midpoint of the best bid and ask,
   rebuilt by replaying a session's event log. `rad`, `rd`, `price_impact`
   and `noise_floor` take `series="mid"` to use it in place of trade
