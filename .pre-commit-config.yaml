@@ -1,5 +1,6 @@
 # Install once with `pre-commit install`. Run on everything with
 # `pre-commit run --all-files`.
+default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
@@ -24,3 +25,9 @@ repos:
       - id: mypy
         files: ^src/
         additional_dependencies: ["numpy>=1.26"]
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, test, docs, chore, refactor]

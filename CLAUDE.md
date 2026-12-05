@@ -69,6 +69,8 @@ pytest -q
 - [Conventional Commits](https://www.conventionalcommits.org): `feat:`,
   `fix:`, `test:`, `docs:`, `chore:`, `refactor:`.
 - Imperative mood, subject under 72 characters. The body explains why.
+- A commit-msg hook rejects messages that do not start with one of those
+  types. It does not check mood or length.
 - One logical change per commit.
 
 ### Branches and pull requests
@@ -94,12 +96,14 @@ pytest -q
 
 - `pytest`. Every new behavior has a test.
 - Tests are deterministic and never touch the network.
-- CI reports coverage (`pytest --cov`). Test files are exempt from the
+- CI reports coverage (`pytest --cov`) and fails below 85%
+  (`fail_under` in `pyproject.toml`). Test files are exempt from the
   docstring, annotation and magic-number lint rules.
 
 ### Tooling
 
-- `pre-commit install` once per clone. Hooks: ruff, ruff-format, mypy, plus
+- `pre-commit install` once per clone (installs the pre-commit and commit-msg
+  hooks). Hooks: ruff, ruff-format, mypy, Conventional Commits, plus
   guards against commits to `main`, private keys and files over 500 kB.
 - CI runs lint, format check, mypy and tests on Python 3.11 and 3.12.
 - `.gitattributes` stores text with LF line endings; `.editorconfig` matches.
