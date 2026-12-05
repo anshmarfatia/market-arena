@@ -557,3 +557,63 @@ replicate 0 of the cell, run with the same code and prompts as the others.
 
 **Both LLM cells ran at the same time** with 25 sessions in parallel each.
 No call was retried in either, so the load did not change any session.
+
+## 2026-12-05: Gate 1 failed as written; the amended gate (owner's decision)
+
+**Gate 1 failed as written.** Both LLM cells had slightly higher RAD than
+`zi-baseline` (+0.008 and +0.009); the gate asked for lower
+(`docs/reports/week3.md`).
+
+**Causes identified by the owner:**
+
+- (a) **The market had no gains from trade.** Every trader holds the same
+  endowment and values a lot at the same settlement price, so once prices
+  sit near each trader's estimate there is nothing to gain by trading. The
+  LLM traders stopped trading, which is the rational thing to do. Trade
+  prices then stand still and RAD is a few early prices carried forward.
+- (b) **The zero-intelligence baseline is signal-informed.** A
+  zero-intelligence trader quotes around its own posterior estimate, so a
+  market of them prices near FV* without reading the book. "Lower RAD than
+  zero-intelligence" asked the LLM market to beat a baseline that already
+  holds the pooled information. The comparison was mis-specified.
+
+**The amended gate is fixed here, before any new LLM data is collected.**
+It applies to two new cells, `llm-homog-liq` and `llm-mixed-liq`, in which
+two seats are zero-intelligence liquidity traders, on seeds 0 to 24 with 2
+replicates per seed. A cell passes only if all three hold:
+
+1. the invalid-action rate is under 5%;
+2. at least 40% of rounds have a trade;
+3. mid-quote RAD minus `zi-baseline` mid-quote RAD has a 95% upper bound
+   below 0.03.
+
+A pilot of 5 seeds of `llm-homog-liq` runs first. If fewer than 40% of its
+rounds have a trade, the run stops there.
+
+**How the three conditions are computed** (my reading, also fixed before
+the data):
+
+- Conditions 1 and 2 are decided on the cell's pooled point estimate:
+  rejected over attempted actions, and ticks with a trade over ticks,
+  across all 50 sessions. Their bootstrap intervals are reported beside
+  them.
+- Condition 3 uses the paired difference by seed (the cell's two
+  replicates averaged within each seed, minus `zi-baseline` on the same
+  seed). The "95% upper bound" is the upper end of the 95% percentile
+  bootstrap interval already used everywhere else (the 97.5th percentile
+  of the resampled mean difference), not a one-sided 95% bound. This is
+  the stricter of the two readings.
+- The mid-quote of a tick is the midpoint of the best bid and best ask at
+  the end of the tick, after every seat has acted, rebuilt by replaying
+  the session's `order`, `trade` and `cancel` events. With one side empty
+  the last midpoint is carried forward; ticks before the first two-sided
+  book are left out, as ticks before the first trade are for trade prices.
+- Each cell gets its own verdict. The gate as a whole is reported as met
+  only if both cells pass.
+- The pilot is its own condition (`pilot-homog-liq`, seeds 0 to 4, one
+  replicate) and its sessions are not part of the gate cells, so stopping
+  or continuing on the pilot cannot select the gate's data.
+
+**In autonomous runs under a spend cap, printing the cost estimate is
+enough** (owner's decision, now in CLAUDE.md). The run passes `--yes`
+itself and keeps the caps of its cells within the owner's cap.

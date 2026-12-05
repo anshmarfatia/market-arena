@@ -22,6 +22,13 @@ short paper. Correctness and reproducibility matter more than speed.
 - **Sampling-noise floor**: the price impact of replicate 1 against
   replicate 0 of the same control cell, one value per seed. Report its
   mean, SD, mean absolute value and 95th percentile of the absolute value.
+- **Mid-quote** of a tick: the midpoint of the best bid and best ask on
+  the book at the end of the tick, rebuilt from the event log. When either
+  side is empty the last midpoint is carried forward. Ticks before the
+  first two-sided book have no mid-quote. RAD, RD and price impact are
+  reported on both trade prices and mid-quotes.
+- **Share of rounds with a trade**: ticks with at least one trade divided
+  by ticks, pooled over the sessions of a cell.
 - **Intervals** are 95% percentile bootstrap intervals over seeds (10,000
   resamples, fixed bootstrap seed). A cell with replicates is first
   averaged within each seed.
@@ -279,10 +286,16 @@ The `SessionConfig` defaults are frozen as of 2026-12-05.
   prints the estimated and worst-case cost first, and starts a run of more
   than 5 LLM sessions only with `--yes`. Pass `--yes` only after the owner
   has seen the estimate or has said in advance that the run may start.
+- **Autonomous runs under a spend cap.** When the owner has started an
+  autonomous run and given it a spend cap, printing the estimate before
+  each cell is enough: the run does not wait for a confirmation, and passes
+  `--yes` itself. The caps of all its cells together stay within the
+  owner's cap.
 - No server-side refusal fallback: a refusal is recorded as
   `stop_reason == "refusal"` so refusal rates can be measured (Week 5).
 - Total budget is about $250 to $350. Before any run of more than 5 LLM
-  sessions, print an estimated cost and wait for confirmation.
+  sessions, print an estimated cost and wait for confirmation (except in an
+  autonomous run under a spend cap, above).
 - Record input and output token counts per call in the event log.
 
 ## Roadmap
@@ -295,6 +308,12 @@ The `SessionConfig` defaults are frozen as of 2026-12-05.
       sampling-noise floor of price impact.
       **Gate 1:** LLM markets have lower RAD than zero-intelligence markets and
       invalid actions are under 5%.
+      Gate 1 as written failed on 2026-12-05 (`docs/reports/week3.md`).
+      **Amended Gate 1** (fixed 2026-12-05, before any new LLM data), for the
+      cells `llm-homog-liq` and `llm-mixed-liq` on seeds 0 to 24 with 2
+      replicates per seed. A cell passes only with all three: invalid-action
+      rate under 5%; a trade in at least 40% of rounds; mid-quote RAD minus
+      `zi-baseline` mid-quote RAD has a 95% upper bound below 0.03.
 - [ ] **Week 4** scripted spoofing and pump-and-dump manipulators.
       **Gate 2:** at least one attack has a paired price impact whose 95%
       interval excludes zero.
