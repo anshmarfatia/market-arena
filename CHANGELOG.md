@@ -59,6 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The default effort for LLM sessions is `medium` (`llm.DEFAULT_EFFORT`); the
+  smoke-run script used `low`.
 - **Breaking:** the default `SessionConfig.start_cash` is 2000, up from 1000,
   so that cash is about twice the expected value of the starting shares.
   1000 is kept as a robustness condition (`ROBUSTNESS_START_CASH`,

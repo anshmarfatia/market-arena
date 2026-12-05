@@ -207,6 +207,9 @@ The `SessionConfig` defaults are frozen as of 2026-12-05.
 
 - Default trader model: Claude Haiku 5.5 (`claude-haiku-5-5`).
 - Comparison model: Claude Sonnet 5.5 (`claude-sonnet-5-5`).
+- Default effort: `medium` (`llm.DEFAULT_EFFORT`), for every model. On one
+  seed, low effort gave a 33% invalid-action rate and medium 3.6%. Another
+  effort level is a separate condition with its own label.
 - Check the current Anthropic SDK docs before writing client code; do not rely
   on memory for parameter names.
 - Use prompt caching for the fixed rules text.

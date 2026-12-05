@@ -2,7 +2,7 @@
 
 Usage:
     python scripts/run_llm_session.py --seed 0
-    python scripts/run_llm_session.py --seed 0 --effort medium
+    python scripts/run_llm_session.py --seed 0 --effort low
 
 The session is saved under `runs/<condition>/` before anything is printed
 about it, because a session with a real model cannot be regenerated from its
@@ -24,6 +24,7 @@ import anthropic
 
 from market_arena.agents.llm_trader import build_system_prompt, llm_trader_factory
 from market_arena.llm import (
+    DEFAULT_EFFORT,
     DEFAULT_MODEL,
     AnthropicClient,
     LLMClient,
@@ -43,7 +44,6 @@ ClientFactory = Callable[[LLMConfig, SpendCap], LLMClient]
 EFFORTS: tuple[Effort, ...] = ("low", "medium", "high", "xhigh", "max")
 DEFAULT_SEATS = 8
 MIN_SEATS = 2
-DEFAULT_EFFORT: Effort = "low"
 DEFAULT_MAX_TOKENS = 2048
 DEFAULT_CAP_USD = 1.0
 # A generous bound on one rendered observation, used only for the estimate.

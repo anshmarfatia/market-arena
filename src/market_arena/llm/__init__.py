@@ -2,6 +2,7 @@
 
 from market_arena.llm.client import (
     COMPARISON_MODEL,
+    DEFAULT_EFFORT,
     DEFAULT_MODEL,
     AnthropicClient,
     CallRecord,
@@ -17,6 +18,7 @@ from market_arena.llm.pricing import PriceTable, PriceTier, TokenUsage, load_pri
 
 __all__ = [
     "COMPARISON_MODEL",
+    "DEFAULT_EFFORT",
     "DEFAULT_MODEL",
     "AnthropicClient",
     "CallRecord",
