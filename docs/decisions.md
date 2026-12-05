@@ -110,3 +110,43 @@ tested with (checked by SHA-256 before and after the move).
 
 **The prompts are not frozen yet.** CLAUDE.md freezes them in Week 3. There
 is deliberately no test pinning the `v1` digest; add one at the freeze.
+
+## 2026-12-05: Smoke run (Week 2 task 6)
+
+**The invalid-action rate is (unusable replies + rejected actions) divided
+by (unusable replies + proposed actions).** Gate 1 needs one number, and an
+LLM seat can fail in two places: the reply cannot be parsed, or a
+well-formed action breaks a market rule. Each failure counts once. A turn
+that validly asks for nothing adds nothing to either side. The two parts are
+also reported separately (`LLMSummary.unusable_reply_rate`,
+`rejected_action_rate`). Refusals are reported on their own and are not in
+the rate.
+
+**The 8 seats cycle value, momentum, market maker**, which gives 3 value, 3
+momentum and 2 market-maker traders. CLAUDE.md does not say what mix a
+session has. This mix is for the smoke run only; the Week 3 baseline mix is
+an open question in the Week 2 report.
+
+**`max_tokens` is 2048 per call.** Thinking counts toward the limit. In the
+live checks a turn used at most about 550 output tokens at effort medium, so
+2048 leaves room without letting one runaway call cost much (0.1 cent).
+
+**The default spend cap is $1 per session.** The worst case the client can
+compute for a default session is about $0.55; the real cost is far lower
+because the system prompt is read from cache.
+
+**The script refuses to start if the log file already exists.** A rerun of
+the same seed is a different session (temperature 1.0), so replacing the
+file would destroy data. Because the default path is keyed by condition and
+seed only, two sessions on the same seed need two condition labels. Week 3's
+control-versus-control runs will need a better answer; see the report.
+
+**A session that fails part-way is not saved.** `run_session` returns only
+when it finishes, so an API failure or the spend cap loses the calls already
+paid for. Saving partial sessions would need a change to the session loop
+and a rule for analysing incomplete sessions. Left for a decision.
+
+**The `.env` reader is hand-written (`llm/env.py`, about 20 lines)** rather
+than adding `python-dotenv`. CLAUDE.md asks for a reason before any new
+dependency, and one `NAME=value` file does not provide one. It returns the
+names it set and never the values.

@@ -52,6 +52,18 @@ The second command runs 25 sessions of belief-learning traders (`--agent zi`
 for zero-intelligence) and prints the benchmark
 price, payoff, trade count and mispricing (RAD, RD) for each seed.
 
+To run one session of eight LLM traders, copy `.env.example` to `.env`, put
+an Anthropic API key in it, and run:
+
+```bash
+python scripts/run_llm_session.py --seed 0 --effort low
+```
+
+This calls the API (about 240 calls to Claude Haiku 5.5, a few cents) and is
+limited by `--cap-usd`, 1 dollar by default. The session is saved under
+`runs/llm-smoke-low/`. Because the API samples at a fixed temperature, a
+rerun of the same seed gives a different session.
+
 ## Project layout
 
 | Path | What it holds |
@@ -61,10 +73,11 @@ price, payoff, trade count and mispricing (RAD, RD) for each seed.
 | `src/market_arena/session.py` | Session loop, accounts, order validation, event log |
 | `src/market_arena/persist.py` | Save and load a session and its config as JSON under `runs/<condition>/` |
 | `src/market_arena/agents/` | Agent interface, zero-intelligence and belief-learning baselines, LLM trader |
-| `src/market_arena/metrics.py` | Mispricing metrics (RAD, RD) |
+| `src/market_arena/metrics.py` | Mispricing metrics (RAD, RD) and LLM usage totals |
 | `src/market_arena/llm/` | Budgeted Anthropic client, offline `FakeClient`, price table |
 | `src/market_arena/prompts/` | Trader prompts as text files in versioned sets (`v1/`) |
 | `scripts/run_baseline.py` | Run baseline sessions from the command line |
+| `scripts/run_llm_session.py` | Run and save one session of LLM traders; print mispricing, invalid actions, tokens and cost |
 | `docs/decisions.md` | Design choices and the reasons for them |
 | `tests/` | Engine, session, persistence, trader and LLM client tests |
 

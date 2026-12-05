@@ -26,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `market_arena.prompts`: trader prompts stored as text files in versioned
   sets (`prompts/v1/`). Every `llm_call` event records `prompt_version`, the
   set's name plus a digest of its files (for example `v1-6f4bef46c7ad`).
+- `scripts/run_llm_session.py`: run one session of LLM traders, save it, and
+  print trades, RAD, the invalid-action rate, token counts and cost.
+- `metrics.llm_summary`: totals of calls, outcomes, proposed and rejected
+  actions, tokens and cost over a session's `llm_call` events, with the
+  invalid-action rate.
+- `persist.session_path`: the default log path for a condition and seed,
+  available before the session runs.
+- `llm.env.load_env_file`: reads the API key from `.env` into the
+  environment without returning or printing it.
 - `docs/decisions.md`: design choices and their reasons.
 - `market_arena.llm`: `AnthropicClient`, a thin wrapper over the Anthropic
   SDK with a cached system prompt, retries on rate limits and transient

@@ -215,6 +215,10 @@ class LLMClient(Protocol):
         """
         ...
 
+    def worst_case_cost(self, system: str, user: str) -> float:
+        """The most a call with these prompts could cost, in USD."""
+        ...
+
 
 class _BudgetedClient:
     """Spend-cap check and call accounting shared by the real and fake clients."""
