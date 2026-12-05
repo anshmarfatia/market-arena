@@ -14,6 +14,7 @@ from market_arena.prompts import (
     DEFAULT_PROMPT_SET,
     PERSONAS,
     RULES_FILE,
+    STYLED_PERSONAS,
     load_prompts,
     persona_file,
 )
@@ -112,6 +113,23 @@ def test_a_missing_file_is_an_error(copied, file_name):
         load_prompts(root=root)
 
 
+def test_a_set_without_the_neutral_persona_loads_and_does_not_offer_it(copied):
+    root, directory = copied
+    with_neutral = load_prompts(root=root)
+    (directory / persona_file("neutral")).unlink()
+    without = load_prompts(root=root)
+    assert set(without.personas) == set(STYLED_PERSONAS)
+    assert without.digest != with_neutral.digest
+    with pytest.raises(ValueError, match="neutral"):
+        without.system_prompt("neutral", {})
+
+
+def test_the_neutral_persona_gives_no_style():
+    text = load_prompts().personas["neutral"]
+    assert text.startswith("YOUR STYLE\n")
+    assert "no assigned style" in text
+
+
 def test_an_unknown_set_is_an_error(tmp_path):
     with pytest.raises(FileNotFoundError, match="v9"):
         load_prompts("v9", root=tmp_path)
@@ -153,7 +171,7 @@ def test_every_call_in_a_session_log_carries_the_prompt_version():
     factories = [llm_trader_factory(fake_client(), persona, config) for persona in PERSONAS]
     result = run_session(0, factories, config)
     calls = [e for e in result.events if e["kind"] == LLM_CALL_EVENT]
-    assert len(calls) == 9
+    assert len(calls) == 3 * len(PERSONAS)
     assert {e["prompt_version"] for e in calls} == {load_prompts().version}
 
 

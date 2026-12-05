@@ -163,6 +163,8 @@ class SpendCap:
             raise ValueError("limit_usd must be positive")
         self.limit_usd = limit_usd
         self._spent_usd = 0.0
+        self._reserved_usd = 0.0
+        self._lock = threading.Lock()
 
     @property
     def spent_usd(self) -> float:
@@ -174,17 +176,32 @@ class SpendCap:
         """How much of the cap is left."""
         return self.limit_usd - self._spent_usd
 
-    def require(self, worst_case_usd: float) -> None:
-        """Raise `SpendCapExceeded` if a call costing this much would pass the cap."""
-        if self._spent_usd + worst_case_usd > self.limit_usd:
-            raise SpendCapExceeded(
-                f"next call could cost up to ${worst_case_usd:.6f}, but only "
-                f"${self.remaining_usd:.6f} of the ${self.limit_usd:.2f} cap is left"
-            )
+    def reserve(self, worst_case_usd: float) -> None:
+        """Set aside the most a call could cost, before it is sent.
 
-    def add(self, cost_usd: float) -> None:
-        """Record money actually spent."""
-        self._spent_usd += cost_usd
+        Money spent plus money reserved by calls still in flight never
+        passes the limit, so the cap holds when sessions run in parallel.
+
+        Raises:
+            SpendCapExceeded: If the reservation would pass the cap.
+        """
+        with self._lock:
+            available = self.limit_usd - self._spent_usd - self._reserved_usd
+            if worst_case_usd > available:
+                raise SpendCapExceeded(
+                    f"next call could cost up to ${worst_case_usd:.6f}, but only "
+                    f"${available:.6f} of the ${self.limit_usd:.2f} cap is left"
+                )
+            self._reserved_usd += worst_case_usd
+
+    def settle(self, reserved_usd: float, cost_usd: float) -> None:
+        """Give back a reservation and record what the call actually cost.
+
+        A call that failed settles with a cost of zero.
+        """
+        with self._lock:
+            self._reserved_usd = max(0.0, self._reserved_usd - reserved_usd)
+            self._spent_usd += cost_usd
 
 
 @dataclass(frozen=True)
@@ -255,9 +272,9 @@ class _BudgetedClient:
             self.config.model, prompt_bound, self.config.max_tokens, self.config.cache_ttl
         )
 
-    def _require_budget(self, system: str, user: str) -> float:
+    def _reserve_budget(self, system: str, user: str) -> float:
         worst_case = self.worst_case_cost(system, user)
-        self.cap.require(worst_case)
+        self.cap.reserve(worst_case)
         return worst_case
 
     def _finish(  # noqa: PLR0913 - one argument per recorded field
@@ -277,7 +294,7 @@ class _BudgetedClient:
             logger.warning(
                 "call cost $%.6f, above its pre-call bound of $%.6f", cost, worst_case_usd
             )
-        self.cap.add(cost)
+        self.cap.settle(worst_case_usd, cost)
         record = CallRecord(
             model=self.config.model,
             input_tokens=usage.input_tokens,
@@ -344,9 +361,13 @@ class AnthropicClient(_BudgetedClient):
                 persisted through every retry.
             CallTimeout: If the last attempt allowed also passed its deadline.
         """
-        worst_case = self._require_budget(system, user)
+        worst_case = self._reserve_budget(system, user)
         started = self._clock()
-        message, attempts = self._create_with_retries(system, user, schema)
+        try:
+            message, attempts = self._create_with_retries(system, user, schema)
+        except BaseException:
+            self.cap.settle(worst_case, 0.0)
+            raise
         latency = self._clock() - started
         details = message.usage.output_tokens_details
 
@@ -534,10 +555,11 @@ class FakeClient(_BudgetedClient):
             SpendCapExceeded: If the call could pass the cap.
             ValueError: If the scripted reply is longer than `max_tokens`.
         """
-        worst_case = self._require_budget(system, user)
+        worst_case = self._reserve_budget(system, user)
         text = self._next_text(system, user)
         output_tokens = fake_token_count(text)
         if output_tokens > self.config.max_tokens:
+            self.cap.settle(worst_case, 0.0)
             raise ValueError(
                 f"scripted reply is {output_tokens} tokens; max_tokens is {self.config.max_tokens}"
             )

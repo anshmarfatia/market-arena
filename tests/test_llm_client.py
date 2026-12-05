@@ -494,6 +494,50 @@ def test_cap_stops_a_run_partway_and_spending_never_passes_it():
     assert cap.spent_usd == pytest.approx(sum(r.cost_usd for r in client.records))
 
 
+def test_a_reservation_counts_against_the_cap_until_it_is_settled():
+    cap = SpendCap(1.0)
+    cap.reserve(0.6)
+    with pytest.raises(SpendCapExceeded, match="0.400000"):
+        cap.reserve(0.5)
+    cap.settle(0.6, 0.1)
+    cap.reserve(0.5)
+    assert cap.spent_usd == pytest.approx(0.1)
+
+
+def test_a_failed_call_gives_its_reservation_back():
+    cap = SpendCap(1.0)
+    client = FakeClient(make_config(max_tokens=2), cap, ["far too long a reply"])
+    with pytest.raises(ValueError):
+        client.complete(SYSTEM, USER)
+    cap.reserve(1.0)
+
+    error = status_error(anthropic.BadRequestError, 400)
+    real, _, _ = make_client(error, cap=SpendCap(1.0))
+    with pytest.raises(anthropic.BadRequestError):
+        real.complete(SYSTEM, USER)
+    real.cap.reserve(1.0)
+
+
+def test_parallel_calls_never_pass_the_cap():
+    cap = SpendCap(0.01)
+    clients = [FakeClient(make_config(), cap, ["hold"]) for _ in range(8)]
+
+    def spend(client):
+        try:
+            for _ in range(2_000):
+                client.complete(SYSTEM, USER)
+        except SpendCapExceeded:
+            pass
+
+    threads = [threading.Thread(target=spend, args=(client,)) for client in clients]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert 0 < cap.spent_usd <= cap.limit_usd
+    assert cap.spent_usd == pytest.approx(sum(r.cost_usd for c in clients for r in c.records))
+
+
 def test_one_cap_is_shared_across_clients():
     cap = SpendCap(1.0)
     a = FakeClient(make_config(), cap, ["a"])

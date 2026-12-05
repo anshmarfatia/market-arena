@@ -65,6 +65,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/prompts/` trader prompts as text files, one directory per
   version (`v1/`), and the loader that computes the version string
 - `src/market_arena/probe.py` memorization probe of the trader prompt
+- `src/market_arena/cells.py` the experimental cells (who sits in each
+  seat) and the cost estimate for a planned run
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week
@@ -253,6 +255,12 @@ The `SessionConfig` defaults are frozen as of 2026-12-05.
   the file and its `as_of` date when published prices change.
 - Every run creates one `SpendCap` and shares it across all its clients. A
   call that could pass the cap raises `SpendCapExceeded` before it is sent.
+  The cap counts calls still in flight at their worst-case cost, so it
+  holds when sessions run in parallel.
+- Run a cell with `scripts/run_cell.py --cell <name> --seeds 0-24`. It
+  prints the estimated and worst-case cost first, and starts a run of more
+  than 5 LLM sessions only with `--yes`. Pass `--yes` only after the owner
+  has seen the estimate or has said in advance that the run may start.
 - No server-side refusal fallback: a refusal is recorded as
   `stop_reason == "refusal"` so refusal rates can be measured (Week 5).
 - Total budget is about $250 to $350. Before any run of more than 5 LLM

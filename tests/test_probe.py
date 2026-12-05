@@ -171,7 +171,7 @@ def test_probe_asks_each_persona_the_given_number_of_times():
     assert [(a["persona"], a["repeat"]) for a in record["answers"]] == [
         (persona, repeat) for persona in PERSONAS for repeat in range(2)
     ]
-    assert len(client.records) == 6
+    assert len(client.records) == 2 * len(PERSONAS)
     assert record["prompt_version"] == load_prompts().version
     assert record["probe_digest"] == load_probe_text()[2]
     assert (record["model"], record["effort"], record["temperature"]) == (
@@ -223,13 +223,13 @@ def test_script_saves_the_answers_and_prints_a_summary(script, tmp_path, capsys)
     )
     assert status == script.EXIT_OK
     saved = json.loads(out.read_text(encoding="utf-8"))
-    assert len(saved["answers"]) == 3 and saved["effort"] == "medium"
+    assert len(saved["answers"]) == len(PERSONAS) and saved["effort"] == "medium"
     printed = capsys.readouterr().out
     assert "value         0  no    no   plott, sunder | Plott and Sunder (1988)" in printed
     assert "momentum      0  yes   yes  none | none" in printed
     assert "market_maker  0  unusable: not JSON" in printed
-    assert "raised a study:       1 of 2 usable answers" in printed
-    assert "raised an AI trader:  1 of 2 usable answers" in printed
+    assert "raised a study:       1 of 3 usable answers" in printed
+    assert "raised an AI trader:  1 of 3 usable answers" in printed
     assert f"saved:                {out.as_posix()}" in printed
 
 

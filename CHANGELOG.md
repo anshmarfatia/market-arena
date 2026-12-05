@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `market_arena.cells`: the experimental cells as fixed seat lists
+  (`zi-baseline`, `classical`, `pilot-neutral`, `llm-homog`, `llm-mixed`),
+  `build_factories`, and `estimate_cost`, which prices a planned run from
+  the token counts of saved sessions and gives its worst case.
+- `scripts/run_cell.py`: run a cell over a range of seeds in parallel
+  threads under one spend cap. Finished sessions are skipped and unfinished
+  ones rerun. It prints the cost estimate first and starts more than five
+  LLM sessions only with `--yes`.
+- A `neutral` persona in prompt set `v2`: a trader with no assigned style.
+  `STYLED_PERSONAS` names the three personas every set must have.
+- `SpendCap.reserve` and `SpendCap.settle`: the cap now counts calls in
+  flight at their worst-case cost and is safe to share between threads.
+  They replace `require` and `add`.
 - `LLMTrader` (`agents/llm_trader.py`): a trader that makes one model call
   per tick. The system prompt states the market rules under a neutral cover
   story and one of three personas (value, momentum, market maker); the user

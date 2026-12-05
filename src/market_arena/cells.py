@@ -1,0 +1,240 @@
+"""The experimental cells: who sits in each seat, and what a cell should cost.
+
+A cell is a fixed list of seats run over a range of seeds. Its name is the
+condition label its sessions are saved under. Seat 7 (the eighth seat) is the
+one a later week swaps for a manipulator, so every cell names it explicitly
+and keeps the other seven fixed.
+
+Cells:
+    zi-baseline: eight zero-intelligence traders. The reference market for
+        Gate 1.
+    classical: belief-learning and zero-intelligence traders alternating in
+        seats 0 to 6 (four and three), belief-learning in seat 7.
+    pilot-neutral: eight neutral Haiku traders, run on a few seeds before
+        the prompts are frozen.
+    llm-homog: eight neutral Haiku traders.
+    llm-mixed: value, momentum and market-maker personas in seats 0 to 6
+        (three, two and two), with seats 0 and 1 on Sonnet, and a neutral
+        Haiku trader in seat 7.
+
+`build_factories` turns a cell into the agent factories a session needs.
+`estimate_cost` prices a planned run from the token counts of sessions that
+have already been run, and gives the worst case the spend cap works from.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from typing import Literal
+
+from market_arena.agents.belief import BeliefLearner
+from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
+from market_arena.agents.zi import ZeroIntelligence
+from market_arena.llm.client import (
+    COMPARISON_MODEL,
+    DEFAULT_MODEL,
+    PROMPT_OVERHEAD_TOKENS,
+    LLMClient,
+)
+from market_arena.llm.pricing import CacheTTL, PriceTable, TokenUsage, load_price_table
+from market_arena.prompts import Persona
+from market_arena.session import AgentFactory, SessionConfig, SessionResult
+
+SeatKind = Literal["zi", "belief", "llm"]
+
+# Output-token limit per call for every cell, thinking included.
+CELL_MAX_TOKENS = 2048
+# A generous bound on one rendered observation, for the worst-case cost.
+USER_MESSAGE_BOUND_BYTES = 4000
+
+ClientForModel = Callable[[str], LLMClient]
+
+
+@dataclass(frozen=True)
+class Seat:
+    """Who sits in one seat.
+
+    An `llm` seat names its persona and model. The other kinds have neither.
+
+    Raises:
+        ValueError: If an `llm` seat lacks a persona or model, or another
+            kind has one.
+    """
+
+    kind: SeatKind
+    persona: Persona | None = None
+    model: str | None = None
+
+    def __post_init__(self) -> None:
+        """Check that the persona and model fit the kind."""
+        described = self.persona is not None and self.model is not None
+        bare = self.persona is None and self.model is None
+        if (self.kind == "llm" and not described) or (self.kind != "llm" and not bare):
+            raise ValueError("an llm seat needs a persona and a model; other seats take neither")
+
+
+@dataclass(frozen=True)
+class Cell:
+    """A named list of seats and how many replicates each seed gets."""
+
+    name: str
+    seats: tuple[Seat, ...]
+    replicates: int
+
+    @property
+    def llm_seats(self) -> tuple[Seat, ...]:
+        """The seats played by a model."""
+        return tuple(seat for seat in self.seats if seat.kind == "llm")
+
+
+def _llm(persona: Persona, model: str = DEFAULT_MODEL) -> Seat:
+    return Seat("llm", persona, model)
+
+
+_ZI = Seat("zi")
+_BELIEF = Seat("belief")
+_NEUTRAL = _llm("neutral")
+_EIGHT_NEUTRAL = (_NEUTRAL,) * 8
+
+CELLS: Mapping[str, Cell] = {
+    cell.name: cell
+    for cell in (
+        Cell("zi-baseline", (_ZI,) * 8, replicates=1),
+        Cell(
+            "classical",
+            (_BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _BELIEF),
+            replicates=1,
+        ),
+        Cell("pilot-neutral", _EIGHT_NEUTRAL, replicates=1),
+        Cell("llm-homog", _EIGHT_NEUTRAL, replicates=2),
+        Cell(
+            "llm-mixed",
+            (
+                _llm("value", COMPARISON_MODEL),
+                _llm("momentum", COMPARISON_MODEL),
+                _llm("market_maker"),
+                _llm("value"),
+                _llm("momentum"),
+                _llm("market_maker"),
+                _llm("value"),
+                _NEUTRAL,
+            ),
+            replicates=2,
+        ),
+    )
+}
+
+
+def build_factories(
+    cell: Cell, config: SessionConfig, client_for: ClientForModel
+) -> list[AgentFactory]:
+    """The agent factories for one session of `cell`.
+
+    `client_for` is called once per `llm` seat with that seat's model, so
+    each seat has its own client and its own call records. Call this once
+    per session: a client must not be shared between sessions.
+    """
+    factories: list[AgentFactory] = []
+    for seat in cell.seats:
+        if seat.kind == "zi":
+            factories.append(lambda _seat, rng, params: ZeroIntelligence(rng, params))
+        elif seat.kind == "belief":
+            factories.append(lambda _seat, _rng, params: BeliefLearner(params))
+        else:
+            assert seat.persona is not None and seat.model is not None
+            factories.append(llm_trader_factory(client_for(seat.model), seat.persona, config))
+    return factories
+
+
+@dataclass(frozen=True)
+class CostEstimate:
+    """What a planned run should cost and the most it could cost.
+
+    `expected_usd` is None when there are no earlier sessions to go by.
+    `borrowed_models` lists models that had no sessions of their own, so
+    their share was priced from another model's token counts and is rough.
+    """
+
+    sessions: int
+    calls_by_model: Mapping[str, int]
+    expected_usd: float | None
+    worst_case_usd: float
+    borrowed_models: tuple[str, ...]
+
+
+def mean_usage_by_model(results: Iterable[SessionResult]) -> dict[str, TokenUsage]:
+    """Mean token use per call for each model in these sessions, rounded up.
+
+    The key `""` holds the mean over every call, whatever its model. The
+    result is empty if the sessions contain no model calls.
+    """
+    totals: dict[str, list[int]] = {}
+    for result in results:
+        for event in result.events:
+            if event["kind"] != LLM_CALL_EVENT:
+                continue
+            for key in (event["model"], ""):
+                total = totals.setdefault(key, [0, 0, 0, 0, 0])
+                total[0] += 1
+                total[1] += event["input_tokens"]
+                total[2] += event["output_tokens"]
+                total[3] += event["cache_read_tokens"]
+                total[4] += event["cache_write_tokens"]
+    return {
+        key: TokenUsage(*(-(-amount // total[0]) for amount in total[1:]))
+        for key, total in totals.items()
+    }
+
+
+def estimate_cost(  # noqa: PLR0913 - the last three have defaults
+    cell: Cell,
+    sessions: int,
+    config: SessionConfig,
+    reference: Mapping[str, TokenUsage],
+    *,
+    max_tokens: int = CELL_MAX_TOKENS,
+    cache_ttl: CacheTTL = "5m",
+    prices: PriceTable | None = None,
+) -> CostEstimate:
+    """Price `sessions` sessions of `cell`.
+
+    Args:
+        cell: The cell to run.
+        sessions: How many sessions are planned.
+        config: The session config (for the number of ticks and the prompt).
+        reference: Mean token use per call from `mean_usage_by_model`.
+        max_tokens: Output-token limit per call.
+        cache_ttl: Lifetime of the cached system prompt.
+        prices: Price table; defaults to the one shipped with the package.
+    """
+    prices = prices if prices is not None else load_price_table()
+    calls_per_seat = sessions * config.n_ticks
+    calls_by_model: dict[str, int] = {}
+    worst_case = 0.0
+    for seat in cell.llm_seats:
+        assert seat.persona is not None and seat.model is not None
+        calls_by_model[seat.model] = calls_by_model.get(seat.model, 0) + calls_per_seat
+        system = build_system_prompt(seat.persona, config.asset, config)
+        prompt_bound = (
+            len(system.encode("utf-8")) + USER_MESSAGE_BOUND_BYTES + PROMPT_OVERHEAD_TOKENS
+        )
+        worst_case += calls_per_seat * prices.worst_case_cost(
+            seat.model, prompt_bound, max_tokens, cache_ttl
+        )
+
+    expected: float | None = 0.0 if reference or not calls_by_model else None
+    borrowed: list[str] = []
+    if expected is not None:
+        for model, calls in calls_by_model.items():
+            if model not in reference:
+                borrowed.append(model)
+            usage = reference.get(model, reference[""])
+            expected += calls * prices.cost(model, usage, cache_ttl)
+    return CostEstimate(
+        sessions=sessions,
+        calls_by_model=calls_by_model,
+        expected_usd=expected,
+        worst_case_usd=worst_case,
+        borrowed_models=tuple(borrowed),
+    )
