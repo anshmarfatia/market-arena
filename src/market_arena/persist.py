@@ -36,8 +36,19 @@ def default_path(result: SessionResult, runs_dir: str | Path = RUNS_DIR) -> Path
 
     For example `runs/zi-baseline/session-seed0003.json`.
     """
-    condition = validate_condition(result.condition)
-    return Path(runs_dir) / condition / f"session-seed{result.seed:04d}.json"
+    return session_path(result.condition, result.seed, runs_dir)
+
+
+def session_path(condition: str, seed: int, runs_dir: str | Path = RUNS_DIR) -> Path:
+    """The default log path for a session with this condition and seed.
+
+    Known before the session is run, so a script can check that the place is
+    free before it spends anything.
+
+    Raises:
+        ValueError: If `condition` is not a safe directory name.
+    """
+    return Path(runs_dir) / validate_condition(condition) / f"session-seed{seed:04d}.json"
 
 
 def save_session(
