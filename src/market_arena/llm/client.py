@@ -54,6 +54,9 @@ logger = logging.getLogger(__name__)
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
 DEFAULT_MODEL = "claude-haiku-5-5"
+# The effort every experiment uses unless a cell says otherwise. `LLMConfig`
+# still has no default: each call site passes this, or its own value.
+DEFAULT_EFFORT: Effort = "medium"
 COMPARISON_MODEL = "claude-sonnet-5-5"
 
 # The only sampling temperature the API offers; see the module docstring.

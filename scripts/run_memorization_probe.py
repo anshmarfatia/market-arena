@@ -25,6 +25,7 @@ from typing import Any
 import anthropic
 
 from market_arena.llm import (
+    DEFAULT_EFFORT,
     DEFAULT_MODEL,
     AnthropicClient,
     LLMClient,
@@ -41,7 +42,6 @@ from market_arena.prompts import PERSONAS, load_prompts
 ClientFactory = Callable[[LLMConfig, SpendCap], LLMClient]
 
 EFFORTS: tuple[Effort, ...] = ("low", "medium", "high", "xhigh", "max")
-DEFAULT_EFFORT: Effort = "medium"
 DEFAULT_REPEATS = 3
 DEFAULT_MAX_TOKENS = 2048
 DEFAULT_CAP_USD = 0.5

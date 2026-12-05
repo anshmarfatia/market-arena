@@ -51,14 +51,14 @@ def test_script_runs_a_session_saves_it_and_reports(script, tmp_path, capsys):
     assert script.main(argv, make) == script.EXIT_OK
     out = capsys.readouterr().out
 
-    path = tmp_path / "llm-smoke-low" / "session-seed0004.json"
+    path = tmp_path / "llm-smoke-medium" / "session-seed0004.json"
     result = load_session(path)
     assert result.agent_names == ["llm-value", "llm-momentum", "llm-market_maker", "llm-value"]
     assert len(made) == 4 and len({id(c.cap) for c in made}) == 1  # one shared cap
-    assert all(c.config.effort == "low" and c.config.max_tokens == 2048 for c in made)
+    assert all(c.config.effort == "medium" and c.config.max_tokens == 2048 for c in made)
 
     summary = llm_summary(result)
-    assert "effort:               low" in out
+    assert "effort:               medium" in out
     assert "ticks:                3 (12 model calls)" in out
     assert "model calls:          12 (ok 12)" in out
     assert f"rejected actions:     {summary.rejected_actions} of {summary.proposed_actions}" in out
@@ -70,12 +70,12 @@ def test_script_runs_a_session_saves_it_and_reports(script, tmp_path, capsys):
 
 def test_script_takes_effort_personas_and_condition(script, tmp_path, capsys):
     make, made = fake_clients()
-    argv = ["--effort", "medium", "--seats", "3", "--ticks", "1", "--personas", "momentum"]
+    argv = ["--effort", "low", "--seats", "3", "--ticks", "1", "--personas", "momentum"]
     argv += ["--condition", "trial-b", "--cap-usd", "0.5", "--runs-dir", str(tmp_path)]
     assert script.main(argv, make) == script.EXIT_OK
     result = load_session(tmp_path / "trial-b" / "session-seed0000.json")
     assert result.agent_names == ["llm-momentum"] * 3
-    assert {e["effort"] for e in result.events if e["kind"] == "llm_call"} == {"medium"}
+    assert {e["effort"] for e in result.events if e["kind"] == "llm_call"} == {"low"}
     assert made[0].cap.limit_usd == 0.5
     assert "seats:                momentum, momentum, momentum" in capsys.readouterr().out
 
@@ -84,12 +84,12 @@ def test_script_refuses_to_replace_an_existing_log_before_any_call(script, tmp_p
     make, made = fake_clients()
     argv = ["--seats", "2", "--ticks", "1", "--runs-dir", str(tmp_path)]
     assert script.main(argv, make) == script.EXIT_OK
-    before = (tmp_path / "llm-smoke-low" / "session-seed0000.json").read_bytes()
+    before = (tmp_path / "llm-smoke-medium" / "session-seed0000.json").read_bytes()
     calls_before = sum(len(c.records) for c in made)
     assert script.main(argv, make) == script.EXIT_EXISTS
     assert "already exists" in capsys.readouterr().out
     assert sum(len(c.records) for c in made) == calls_before
-    assert (tmp_path / "llm-smoke-low" / "session-seed0000.json").read_bytes() == before
+    assert (tmp_path / "llm-smoke-medium" / "session-seed0000.json").read_bytes() == before
 
 
 def test_script_stops_at_the_spend_cap_without_saving(script, tmp_path, capsys):
@@ -162,7 +162,7 @@ def test_summary_counts_outcomes_actions_tokens_and_cost(script, tmp_path):
     replies = [quoting("", "Your assay report: 100.0\n"), "not json"]
     make, made = fake_clients(replies)
     script.main(["--seats", "2", "--ticks", "2", "--runs-dir", str(tmp_path)], make)
-    result = load_session(tmp_path / "llm-smoke-low" / "session-seed0000.json")
+    result = load_session(tmp_path / "llm-smoke-medium" / "session-seed0000.json")
     summary = llm_summary(result)
     records = [r for c in made for r in c.records]
 

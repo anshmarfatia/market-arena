@@ -234,3 +234,16 @@ toward each other's recent prices for longer. I did not investigate further.
 guarded by a test, since every baseline cell depends on them. A session run
 with a non-default cash amount gets a condition label ending in
 `-cash<amount>`.
+
+## 2026-12-05: Default effort is medium (owner's decision)
+
+**Decision (the owner's).** LLM sessions run at effort `medium` unless a
+cell says otherwise.
+
+**Why.** On seed 0 in Week 2, low effort gave a 33% invalid-action rate and
+medium 3.6%, against a Gate 1 limit of 5%. Medium cost about 40% more per
+session, and both are cheap.
+
+**My choice.** The value lives in one constant, `llm.DEFAULT_EFFORT`, that
+scripts pass explicitly. `LLMConfig` still has no default for effort, as
+CLAUDE.md requires.
