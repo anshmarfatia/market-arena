@@ -692,3 +692,24 @@ before any liquidity session was run. The thresholds are constants
 
 **`run_cell.py` prints the share of rounds with a trade**, which is what
 the pilot's stop rule reads.
+
+## 2026-12-05: The liquidity pilot stopped the run (Week 3b, Part C)
+
+**Rule (owner's):** pilot 5 seeds of `llm-homog-liq`; if fewer than 40% of
+rounds have a trade, stop and report.
+
+**Result:** `pilot-homog-liq`, seeds 0 to 4: a trade in 54 of 150 rounds,
+36.0%. The run stopped. `llm-homog-liq` and `llm-mixed-liq` were not run
+and the amended Gate 1 has no verdict.
+
+- The rule was applied to the pooled point estimate, as fixed beforehand.
+  Its interval over five seeds is 27% to 48%, so the pilot does not show
+  that the full cell would fail; it shows the bar was not cleared.
+- Nothing was changed and rerun. Tuning the liquidity traders or the bar
+  after seeing 36% and then running the gate would undo the point of
+  fixing the gate first. The options are listed in the report for the
+  owner.
+- `docs/reports/week3b.md` is still written, because "stop and report"
+  needs the diagnosis and the pilot on record. It contains no gate
+  verdict.
+- Spend: $0.27 of the $40 cap.

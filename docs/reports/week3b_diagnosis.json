@@ -1,0 +1,829 @@
+{
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "cash": {
+    "zi-baseline/trade": {
+      "estimate": 0.002066857227803103,
+      "low": 0.000691248730970132,
+      "high": 0.0035778599361060604,
+      "n": 25
+    },
+    "zi-baseline/mid": {
+      "estimate": 0.0027633554239433074,
+      "low": 0.0013014815762273434,
+      "high": 0.0044739681447502015,
+      "n": 25
+    },
+    "classical/trade": {
+      "estimate": 0.021367056076160205,
+      "low": 0.01451357725803372,
+      "high": 0.029258684704612466,
+      "n": 25
+    },
+    "classical/mid": {
+      "estimate": 0.020961544465428656,
+      "low": 0.014334291494522087,
+      "high": 0.02850567466054055,
+      "n": 25
+    }
+  },
+  "sides": {
+    "zi-baseline/trade": {
+      "at_or_below": {
+        "estimate": 0.030132142253290063,
+        "low": 0.020139265848254657,
+        "high": 0.04021590970714688,
+        "n": 13
+      },
+      "above": {
+        "estimate": -0.023095362490859774,
+        "low": -0.035675234869299834,
+        "high": -0.010043169758340404,
+        "n": 12
+      }
+    },
+    "zi-baseline/mid": {
+      "at_or_below": {
+        "estimate": 0.025165471218806246,
+        "low": 0.01625317538039043,
+        "high": 0.035427505898023855,
+        "n": 13
+      },
+      "above": {
+        "estimate": -0.024184841168164137,
+        "low": -0.039175254646171644,
+        "high": -0.00987789343985625,
+        "n": 12
+      }
+    },
+    "classical/trade": {
+      "at_or_below": {
+        "estimate": 0.05406839753887812,
+        "low": 0.03963604521487996,
+        "high": 0.06871864811373678,
+        "n": 13
+      },
+      "above": {
+        "estimate": -0.014655063469956096,
+        "low": -0.03255078974453856,
+        "high": 0.00283480219788973,
+        "n": 12
+      }
+    },
+    "classical/mid": {
+      "at_or_below": {
+        "estimate": 0.05457227345541371,
+        "low": 0.038163289148074334,
+        "high": 0.07074844859644333,
+        "n": 13
+      },
+      "above": {
+        "estimate": -0.015412986291877193,
+        "low": -0.034423242579627145,
+        "high": 0.002931012184550536,
+        "n": 12
+      }
+    },
+    "llm-homog/trade": {
+      "at_or_below": {
+        "estimate": 0.07354389852950058,
+        "low": 0.06061026814538247,
+        "high": 0.0868126056823157,
+        "n": 13
+      },
+      "above": {
+        "estimate": -0.0019392002332310778,
+        "low": -0.018807762601064426,
+        "high": 0.013802091118598191,
+        "n": 12
+      }
+    },
+    "llm-homog/mid": {
+      "at_or_below": {
+        "estimate": 0.0800206147535041,
+        "low": 0.06532181525184579,
+        "high": 0.0963238486584399,
+        "n": 13
+      },
+      "above": {
+        "estimate": 0.004837635702269282,
+        "low": -0.011589265420697664,
+        "high": 0.018950681670240485,
+        "n": 12
+      }
+    },
+    "llm-mixed/trade": {
+      "at_or_below": {
+        "estimate": 0.07157084780609008,
+        "low": 0.05932156944660673,
+        "high": 0.08411999734666702,
+        "n": 13
+      },
+      "above": {
+        "estimate": 0.013026231598593703,
+        "low": 0.0016906912149295865,
+        "high": 0.024296142115985984,
+        "n": 12
+      }
+    },
+    "llm-mixed/mid": {
+      "at_or_below": {
+        "estimate": 0.0760928791132457,
+        "low": 0.06048642280466182,
+        "high": 0.09193186107227562,
+        "n": 13
+      },
+      "above": {
+        "estimate": 0.012228848522502533,
+        "low": 0.00216113118120117,
+        "high": 0.02230854974802449,
+        "n": 12
+      }
+    }
+  },
+  "split": {
+    "zi-baseline/trade": {
+      "rd": {
+        "estimate": 0.004582939976098142,
+        "low": -0.00913282580884736,
+        "high": 0.017417962584058495,
+        "n": 25
+      },
+      "shrinkage": {
+        "estimate": 0.0027886320543120146,
+        "low": -0.008500413343743414,
+        "high": 0.013483950172615666,
+        "n": 25
+      },
+      "excess": {
+        "estimate": 0.0017943079217861285,
+        "low": -0.0036579856062620925,
+        "high": 0.007218132952834945,
+        "n": 25
+      },
+      "estimate_quantile": {
+        "estimate": 0.525,
+        "low": 0.475,
+        "high": 0.575,
+        "n": 25
+      }
+    },
+    "zi-baseline/mid": {
+      "rd": {
+        "estimate": 0.0014773212730604616,
+        "low": -0.011763685596058246,
+        "high": 0.014118492894011701,
+        "n": 25
+      },
+      "shrinkage": {
+        "estimate": 0.0027886320543120146,
+        "low": -0.008500413343743414,
+        "high": 0.013483950172615666,
+        "n": 25
+      },
+      "excess": {
+        "estimate": -0.0013113107812515535,
+        "low": -0.00805233463805159,
+        "high": 0.0057837665078035614,
+        "n": 25
+      },
+      "estimate_quantile": {
+        "estimate": 0.5,
+        "low": 0.465,
+        "high": 0.535,
+        "n": 25
+      }
+    },
+    "classical/trade": {
+      "rd": {
+        "estimate": 0.02108113625463769,
+        "low": 0.003359870176296522,
+        "high": 0.038447298385912786,
+        "n": 25
+      },
+      "shrinkage": {
+        "estimate": 0.0027886320543120146,
+        "low": -0.008500413343743414,
+        "high": 0.013483950172615666,
+        "n": 25
+      },
+      "excess": {
+        "estimate": 0.01829250420032568,
+        "low": 0.010424877937022911,
+        "high": 0.026651249371729118,
+        "n": 25
+      },
+      "estimate_quantile": {
+        "estimate": 0.57,
+        "low": 0.53,
+        "high": 0.61,
+        "n": 25
+      }
+    },
+    "classical/mid": {
+      "rd": {
+        "estimate": 0.02097934877671408,
+        "low": 0.002497225219487611,
+        "high": 0.03903898982130984,
+        "n": 25
+      },
+      "shrinkage": {
+        "estimate": 0.0027886320543120146,
+        "low": -0.008500413343743414,
+        "high": 0.013483950172615666,
+        "n": 25
+      },
+      "excess": {
+        "estimate": 0.018190716722402068,
+        "low": 0.00918755307267231,
+        "high": 0.027935503216505345,
+        "n": 25
+      },
+      "estimate_quantile": {
+        "estimate": 0.59,
+        "low": 0.55,
+        "high": 0.63,
+        "n": 25
+      }
+    },
+    "llm-homog/trade": {
+      "rd": {
+        "estimate": 0.037312011123389374,
+        "low": 0.01900220577833853,
+        "high": 0.05493970498489965,
+        "n": 25
+      },
+      "shrinkage": {
+        "estimate": 0.0027886320543120146,
+        "low": -0.008500413343743414,
+        "high": 0.013483950172615666,
+        "n": 25
+      },
+      "excess": {
+        "estimate": 0.03452337906907736,
+        "low": 0.024326456692892,
+        "high": 0.04482466573666019,
+        "n": 25
+      },
+      "estimate_quantile": {
+        "estimate": 0.6725,
+        "low": 0.645,
+        "high": 0.7,
+        "n": 25
+      }
+    },
+    "llm-homog/mid": {
+      "rd": {
+        "estimate": 0.04393278480891139,
+        "low": 0.025431543501404592,
+        "high": 0.06188608491891405,
+        "n": 25
+      },
+      "shrinkage": {
+        "estimate": 0.0027886320543120146,
+        "low": -0.008500413343743414,
+        "high": 0.013483950172615666,
+        "n": 25
+      },
+      "excess": {
+        "estimate": 0.04114415275459938,
+        "low": 0.030677637334147,
+        "high": 0.052060818057828515,
+        "n": 25
+      },
+      "estimate_quantile": {
+        "estimate": 0.7175,
+        "low": 0.7,
+        "high": 0.7325,
+        "n": 25
+      }
+    },
+    "llm-mixed/trade": {
+      "rd": {
+        "estimate": 0.043469432026491825,
+        "low": 0.028863096714464832,
+        "high": 0.057650798542575786,
+        "n": 25
+      },
+      "shrinkage": {
+        "estimate": 0.0027886320543120146,
+        "low": -0.008500413343743414,
+        "high": 0.013483950172615666,
+        "n": 25
+      },
+      "excess": {
+        "estimate": 0.0406807999721798,
+        "low": 0.032323769033964736,
+        "high": 0.049359856942116274,
+        "n": 25
+      },
+      "estimate_quantile": {
+        "estimate": 0.7025,
+        "low": 0.6675,
+        "high": 0.74,
+        "n": 25
+      }
+    },
+    "llm-mixed/mid": {
+      "rd": {
+        "estimate": 0.04543814442968897,
+        "low": 0.0297180886159432,
+        "high": 0.06119397485445085,
+        "n": 25
+      },
+      "shrinkage": {
+        "estimate": 0.0027886320543120146,
+        "low": -0.008500413343743414,
+        "high": 0.013483950172615666,
+        "n": 25
+      },
+      "excess": {
+        "estimate": 0.04264951237537696,
+        "low": 0.03284191423174066,
+        "high": 0.05291158763520527,
+        "n": 25
+      },
+      "estimate_quantile": {
+        "estimate": 0.7175,
+        "low": 0.6875,
+        "high": 0.7525,
+        "n": 25
+      }
+    }
+  },
+  "fits": {
+    "zi-baseline/trade": {
+      "on_benchmark": {
+        "slope": {
+          "estimate": 0.8074160446644292,
+          "low": 0.7791249840145816,
+          "high": 0.8331323648878686,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 19.4120987821979,
+          "low": 16.6794884067597,
+          "high": 22.44234177555818,
+          "n": 25
+        },
+        "r_squared": 0.9916873098693567,
+        "n": 25
+      },
+      "on_individual": {
+        "slope": {
+          "estimate": 0.9786861147447629,
+          "low": 0.9443939200176746,
+          "high": 1.0098574119852952,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 2.285091774164556,
+          "low": -1.0031339095891092,
+          "high": 5.901384948871486,
+          "n": 25
+        },
+        "r_squared": 0.9916873098693567,
+        "n": 25
+      }
+    },
+    "zi-baseline/mid": {
+      "on_benchmark": {
+        "slope": {
+          "estimate": 0.8068600675744788,
+          "low": 0.7616187324709187,
+          "high": 0.8651598727074252,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 19.181561328730908,
+          "low": 13.539556179364057,
+          "high": 23.982157071904,
+          "n": 25
+        },
+        "r_squared": 0.9861898800681713,
+        "n": 25
+      },
+      "on_individual": {
+        "slope": {
+          "estimate": 0.9780122031205807,
+          "low": 0.9231742211768715,
+          "high": 1.0486786335847578,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 2.066347774120729,
+          "low": -4.797126133688084,
+          "high": 7.8217454076440704,
+          "n": 25
+        },
+        "r_squared": 0.9861898800681713,
+        "n": 25
+      }
+    },
+    "classical/trade": {
+      "on_benchmark": {
+        "slope": {
+          "estimate": 0.7510678610142775,
+          "low": 0.711957164479535,
+          "high": 0.7860545597329355,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 26.58263372851492,
+          "low": 23.07203056032981,
+          "high": 30.656441312677792,
+          "n": 25
+        },
+        "r_squared": 0.9877599452301201,
+        "n": 25
+      },
+      "on_individual": {
+        "slope": {
+          "estimate": 0.9103852860779122,
+          "low": 0.8629783811873151,
+          "high": 0.9527934057368916,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 10.650891222151458,
+          "low": 6.41073500671128,
+          "high": 15.545420986435829,
+          "n": 25
+        },
+        "r_squared": 0.9877599452301201,
+        "n": 25
+      }
+    },
+    "classical/mid": {
+      "on_benchmark": {
+        "slope": {
+          "estimate": 0.7437873808575473,
+          "low": 0.6981777573278497,
+          "high": 0.7843720794292605,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 27.292381045097102,
+          "low": 23.16012875888271,
+          "high": 32.0916647877694,
+          "n": 25
+        },
+        "r_squared": 0.981902487023276,
+        "n": 25
+      },
+      "on_individual": {
+        "slope": {
+          "estimate": 0.9015604616455118,
+          "low": 0.846276069488303,
+          "high": 0.9507540356718309,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 11.51507296630065,
+          "low": 6.533396823320248,
+          "high": 17.278412954088655,
+          "n": 25
+        },
+        "r_squared": 0.981902487023276,
+        "n": 25
+      }
+    },
+    "llm-homog/trade": {
+      "on_benchmark": {
+        "slope": {
+          "estimate": 0.7823381961282226,
+          "low": 0.7049905563192717,
+          "high": 0.8435695910925686,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 25.10465075204013,
+          "low": 19.067973353364682,
+          "high": 32.76338266604038,
+          "n": 25
+        },
+        "r_squared": 0.9712318368285561,
+        "n": 25
+      },
+      "on_individual": {
+        "slope": {
+          "estimate": 0.948288722579664,
+          "low": 0.854534007659723,
+          "high": 1.0225085952637192,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 8.509598106896007,
+          "low": 1.2203266061423614,
+          "high": 17.826354143508492,
+          "n": 25
+        },
+        "r_squared": 0.971231836828556,
+        "n": 25
+      }
+    },
+    "llm-homog/mid": {
+      "on_benchmark": {
+        "slope": {
+          "estimate": 0.7861724643167637,
+          "low": 0.7135310842212639,
+          "high": 0.8488267732676615,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 25.38399949020294,
+          "low": 18.860491054228085,
+          "high": 32.880182813989265,
+          "n": 25
+        },
+        "r_squared": 0.9718328575338988,
+        "n": 25
+      },
+      "on_individual": {
+        "slope": {
+          "estimate": 0.9529363203839564,
+          "low": 0.8648861626924411,
+          "high": 1.0288809372941348,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 8.707613883483688,
+          "low": 0.8777048017250065,
+          "high": 17.786114764687625,
+          "n": 25
+        },
+        "r_squared": 0.9718328575338987,
+        "n": 25
+      }
+    },
+    "llm-mixed/trade": {
+      "on_benchmark": {
+        "slope": {
+          "estimate": 0.8580610963438482,
+          "low": 0.804713536379587,
+          "high": 0.8925964215111752,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 18.24913356005409,
+          "low": 14.567925363654496,
+          "high": 23.646887622948693,
+          "n": 25
+        },
+        "r_squared": 0.9818532103337908,
+        "n": 25
+      },
+      "on_individual": {
+        "slope": {
+          "estimate": 1.0400740561743613,
+          "low": 0.9754103471267724,
+          "high": 1.0819350563771823,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 0.04783757700279523,
+          "low": -4.34089366831571,
+          "high": 6.532838535195544,
+          "n": 25
+        },
+        "r_squared": 0.9818532103337908,
+        "n": 25
+      }
+    },
+    "llm-mixed/mid": {
+      "on_benchmark": {
+        "slope": {
+          "estimate": 0.8503076318233959,
+          "low": 0.7890908734955714,
+          "high": 0.8895228838414693,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 19.206595876666242,
+          "low": 14.791115138339785,
+          "high": 25.535930215134663,
+          "n": 25
+        },
+        "r_squared": 0.975767464042298,
+        "n": 25
+      },
+      "on_individual": {
+        "slope": {
+          "estimate": 1.030675917361692,
+          "low": 0.9564737860552379,
+          "high": 1.0782095561714777,
+          "n": 25
+        },
+        "intercept": {
+          "estimate": 1.1697673228366483,
+          "low": -4.085712199249757,
+          "high": 8.789874394808008,
+          "n": 25
+        },
+        "r_squared": 0.975767464042298,
+        "n": 25
+      }
+    }
+  },
+  "pressure": {
+    "zi-baseline": {
+      "buy_order_share": 0.4885335577529981,
+      "buy_initiated_share": 0.4982142857142857,
+      "seats_out_of_lots": 0.055,
+      "seats_out_of_cash": 0.0
+    },
+    "classical": {
+      "buy_order_share": 0.541518894460071,
+      "buy_initiated_share": 0.5523535062439962,
+      "seats_out_of_lots": 0.29,
+      "seats_out_of_cash": 0.1
+    },
+    "llm-homog": {
+      "buy_order_share": 0.49337691381386545,
+      "buy_initiated_share": 0.3757455268389662,
+      "seats_out_of_lots": 0.535,
+      "seats_out_of_cash": 0.225
+    },
+    "llm-mixed": {
+      "buy_order_share": 0.4965562479501476,
+      "buy_initiated_share": 0.4601930036188179,
+      "seats_out_of_lots": 0.4325,
+      "seats_out_of_cash": 0.1775
+    }
+  },
+  "flows": {
+    "llm-homog": [
+      {
+        "rank": 0,
+        "buy_order_qty": 360,
+        "sell_order_qty": 532,
+        "bought": 10,
+        "sold": 510,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 1,
+        "buy_order_qty": 378,
+        "sell_order_qty": 551,
+        "bought": 28,
+        "sold": 528,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 2,
+        "buy_order_qty": 478,
+        "sell_order_qty": 598,
+        "bought": 43,
+        "sold": 542,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 3,
+        "buy_order_qty": 533,
+        "sell_order_qty": 700,
+        "bought": 126,
+        "sold": 573,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 4,
+        "buy_order_qty": 719,
+        "sell_order_qty": 815,
+        "bought": 269,
+        "sold": 510,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 5,
+        "buy_order_qty": 1149,
+        "sell_order_qty": 883,
+        "bought": 643,
+        "sold": 296,
+        "rejected_for_cash": 3,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 6,
+        "buy_order_qty": 1122,
+        "sell_order_qty": 1074,
+        "bought": 948,
+        "sold": 44,
+        "rejected_for_cash": 4,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 7,
+        "buy_order_qty": 997,
+        "sell_order_qty": 737,
+        "bought": 951,
+        "sold": 15,
+        "rejected_for_cash": 2,
+        "rejected_for_shares": 0
+      }
+    ],
+    "llm-mixed": [
+      {
+        "rank": 0,
+        "buy_order_qty": 399,
+        "sell_order_qty": 589,
+        "bought": 85,
+        "sold": 557,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 1,
+        "buy_order_qty": 702,
+        "sell_order_qty": 744,
+        "bought": 212,
+        "sold": 689,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 2,
+        "buy_order_qty": 780,
+        "sell_order_qty": 891,
+        "bought": 387,
+        "sold": 815,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 3,
+        "buy_order_qty": 737,
+        "sell_order_qty": 878,
+        "bought": 393,
+        "sold": 718,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 4,
+        "buy_order_qty": 1079,
+        "sell_order_qty": 1108,
+        "bought": 689,
+        "sold": 828,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 5,
+        "buy_order_qty": 1421,
+        "sell_order_qty": 1237,
+        "bought": 987,
+        "sold": 711,
+        "rejected_for_cash": 0,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 6,
+        "buy_order_qty": 1355,
+        "sell_order_qty": 1223,
+        "bought": 1156,
+        "sold": 485,
+        "rejected_for_cash": 4,
+        "rejected_for_shares": 0
+      },
+      {
+        "rank": 7,
+        "buy_order_qty": 1097,
+        "sell_order_qty": 1005,
+        "bought": 1065,
+        "sold": 171,
+        "rejected_for_cash": 5,
+        "rejected_for_shares": 0
+      }
+    ]
+  }
+}

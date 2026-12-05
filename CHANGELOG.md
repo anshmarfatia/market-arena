@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/reports/week3b.md`, `week3b_summary.json` and
+  `week3b_diagnosis.json`: both price measures side by side, the diagnosis
+  of the upward bias, and the liquidity pilot that stopped the run.
 - Cells `llm-homog-liq`, `llm-mixed-liq` and `pilot-homog-liq`: LLM
   traders with two zero-intelligence liquidity traders in seats 2 and 5.
 - `analysis.gate1_amended`: the amended Gate 1 (invalid-action rate under

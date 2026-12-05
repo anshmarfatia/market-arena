@@ -117,6 +117,14 @@ RAD than zero-intelligence markets. Two control sessions on the same seed
 differ in price impact with an SD of about 0.019 of FV*; attack effects
 will be reported against that floor.
 
+A follow-up ([docs/reports/week3b.md](docs/reports/week3b.md)) explains
+the upward bias (RD): prices track the average of the traders' own
+estimates, and with cash worth twice the lots each buyer can absorb what
+two sellers can supply, so the price settles above most traders'
+estimates. An amended Gate 1 was fixed for cells with two liquidity
+traders, but its pilot had a trade in 36% of rounds against a required
+40%, so the gate cells were not run and the gate has no verdict yet.
+
 The Week 2 smoke run and probe are in
 [docs/reports/week2.md](docs/reports/week2.md).
 
