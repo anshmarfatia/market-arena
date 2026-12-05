@@ -52,7 +52,7 @@ from market_arena.llm import (
 )
 from market_arena.llm.client import API_TEMPERATURE
 from market_arena.llm.env import load_env_file
-from market_arena.metrics import llm_summary, rad, rd
+from market_arena.metrics import llm_summary, rad, rd, trade_rounds
 from market_arena.persist import RUNS_DIR, load_condition, load_session, run_and_save, session_path
 from market_arena.prompts import load_prompts
 from market_arena.session import SessionResult
@@ -158,6 +158,8 @@ def cell_summary(results: Sequence[SessionResult]) -> list[str]:
     summaries = [llm_summary(result) for result in results]
     trades = [sum(1 for e in result.events if e["kind"] == "trade") for result in results]
     rads = [value for value in map(rad, results) if value is not None]
+    with_trade = sum(map(trade_rounds, results))
+    rounds = sum(result.config.n_ticks for result in results)
     calls = sum(s.calls for s in summaries)
     attempted = sum(s.attempted_actions for s in summaries)
     rejected = sum(s.rejected_actions for s in summaries)
@@ -170,6 +172,7 @@ def cell_summary(results: Sequence[SessionResult]) -> list[str]:
         f"mean RAD:             {statistics.mean(rads):.3f} over {len(rads)} sessions"
         if rads
         else "mean RAD:             n/a (no trades)",
+        f"rounds with a trade:  {with_trade / rounds:.3f} ({with_trade} of {rounds})",
     ]
     if calls:
         lines += [

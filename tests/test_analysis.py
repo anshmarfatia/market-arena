@@ -4,10 +4,12 @@ import numpy as np
 import pytest
 
 from market_arena.analysis import (
+    AmendedGate1,
     Interval,
     bootstrap,
     by_seed,
     gate1,
+    gate1_amended,
     mean_interval,
     noise_floor,
     paired_difference,
@@ -18,7 +20,7 @@ from market_arena.analysis import (
 )
 from market_arena.cells import CELLS, build_factories
 from market_arena.llm import FakeClient, LLMConfig, SpendCap
-from market_arena.metrics import rad
+from market_arena.metrics import rad, rad_mid
 from market_arena.session import SessionConfig, run_session
 
 CONFIG = SessionConfig(n_ticks=6)
@@ -242,3 +244,56 @@ def test_gate_1_needs_lower_rad_and_few_invalid_actions():
 
     with pytest.raises(ValueError, match="no actions"):
         gate1(zi, zi)
+
+
+def at(estimate, high=None):
+    return Interval(estimate, estimate - 0.01, estimate + 0.01 if high is None else high, 25)
+
+
+def test_amended_gate_needs_all_three_conditions():
+    passing = AmendedGate1(at(0.01), at(0.45), at(0.005, high=0.029))
+    assert passing.invalid_actions_under_limit and passing.enough_trade_rounds
+    assert passing.mid_rad_is_bounded and passing.passed
+
+    too_many_invalid = AmendedGate1(at(0.05), at(0.45), at(0.005))
+    assert not too_many_invalid.invalid_actions_under_limit and not too_many_invalid.passed
+
+    quiet = AmendedGate1(at(0.01), at(0.399), at(0.005))
+    assert not quiet.enough_trade_rounds and not quiet.passed
+    assert AmendedGate1(at(0.01), at(0.40), at(0.005)).passed  # "at least 40%"
+
+    # The estimate is small but the upper end of the interval reaches the limit.
+    unbounded = AmendedGate1(at(0.01), at(0.45), at(0.005, high=0.03))
+    assert not unbounded.mid_rad_is_bounded and not unbounded.passed
+
+
+def test_amended_gate_is_computed_from_mid_quotes_trade_rounds_and_rejections():
+    def quoting(system, user):
+        report = round(float(user.split("Your assay report: ")[1].split("\n")[0]))
+        actions = [
+            {"type": "limit", "side": "buy", "price": report - 1, "qty": 1},
+            {"type": "limit", "side": "sell", "price": report + 1, "qty": 1},
+        ]
+        return json.dumps({"reasoning": "Quote both sides.", "actions": actions})
+
+    def client_for(model):
+        config = LLMConfig(model=model, max_tokens=300, temperature=1.0, effort="medium")
+        return FakeClient(config, SpendCap(5.0), quoting)
+
+    cell = CELLS["llm-homog-liq"]
+    llm = [
+        run_session(seed, build_factories(cell, CONFIG, client_for), CONFIG, replicate=rep)
+        for seed in range(3)
+        for rep in (0, 1)
+    ]
+    zi = [session(seed, session(seed).tick_prices) for seed in range(4)]
+    gate = gate1_amended(llm, zi)
+    summary = summarize_cell(llm)
+    assert gate.invalid_action_rate == summary.invalid_action_rate
+    assert gate.trade_round_share == summary.trade_round_share
+    assert 0 < gate.trade_round_share.estimate <= 1
+    expected = paired_difference(seed_means(llm, rad_mid), seed_means(zi, rad_mid))
+    assert gate.mid_rad_difference == expected and expected.n == 3
+
+    with pytest.raises(ValueError, match="no actions"):
+        gate1_amended(zi, zi)

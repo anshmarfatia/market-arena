@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cells `llm-homog-liq`, `llm-mixed-liq` and `pilot-homog-liq`: LLM
+  traders with two zero-intelligence liquidity traders in seats 2 and 5.
+- `analysis.gate1_amended`: the amended Gate 1 (invalid-action rate under
+  5%, a trade in at least 40% of rounds, mid-quote RAD minus the
+  zero-intelligence cell's with a 95% upper bound below 0.03).
+  `scripts/analyze_cells.py` prints it and writes `gate1_amended` to the
+  JSON; `scripts/run_cell.py` prints the share of rounds with a trade.
 - `market_arena.diagnosis` and `scripts/diagnose_bias.py`: where prices
   sit and who trades, from saved logs. RD by starting cash, RD by the side
   of FV*, RD split into shrinkage to the prior and the rest, mean price

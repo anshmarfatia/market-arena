@@ -27,6 +27,13 @@ markets and that invalid actions are under 5%. `gate1` compares RAD seed by
 seed (the two cells share scenarios) and takes the invalid-action rate
 pooled over the cell. The gate is decided on the point estimates; the
 intervals are reported beside them.
+
+**The amended Gate 1** (fixed 2026-12-05, see `docs/decisions.md`) replaces
+it for the cells with liquidity traders. `gate1_amended` passes a cell only
+if all three hold: the pooled invalid-action rate is under 5%; at least 40%
+of rounds have a trade (pooled); and the upper end of the 95% interval of
+mid-quote RAD minus the zero-intelligence cell's mid-quote RAD, paired by
+seed, is below 0.03.
 """
 
 from __future__ import annotations
@@ -56,6 +63,8 @@ CONFIDENCE = 0.95
 NOISE_FLOOR_QUANTILE = 0.95
 MIN_SEEDS_FOR_SD = 2
 GATE1_MAX_INVALID_RATE = 0.05
+GATE1_MIN_TRADE_ROUND_SHARE = 0.40
+GATE1_MAX_MID_RAD_EXCESS = 0.03
 
 Statistic = Callable[[NDArray[np.float64]], float]
 Metric = Callable[[SessionResult], float | None]
@@ -345,4 +354,62 @@ def gate1(llm_results: Sequence[SessionResult], zi_results: Sequence[SessionResu
     return Gate1(
         rad_difference=paired_difference(seed_means(llm_results, rad), seed_means(zi_results, rad)),
         invalid_action_rate=invalid,
+    )
+
+
+@dataclass(frozen=True)
+class AmendedGate1:
+    """The amended Gate 1 for one LLM cell against the zero-intelligence cell.
+
+    `mid_rad_difference` is the LLM cell's mid-quote RAD minus the
+    zero-intelligence cell's, paired by seed.
+    """
+
+    invalid_action_rate: Interval
+    trade_round_share: Interval
+    mid_rad_difference: Interval
+
+    @property
+    def invalid_actions_under_limit(self) -> bool:
+        """True if the pooled invalid-action rate is under 5%."""
+        return self.invalid_action_rate.estimate < GATE1_MAX_INVALID_RATE
+
+    @property
+    def enough_trade_rounds(self) -> bool:
+        """True if at least 40% of the cell's rounds have a trade."""
+        return self.trade_round_share.estimate >= GATE1_MIN_TRADE_ROUND_SHARE
+
+    @property
+    def mid_rad_is_bounded(self) -> bool:
+        """True if the upper end of the 95% interval of the difference is below 0.03."""
+        return self.mid_rad_difference.high < GATE1_MAX_MID_RAD_EXCESS
+
+    @property
+    def passed(self) -> bool:
+        """True if all three conditions hold."""
+        return (
+            self.invalid_actions_under_limit
+            and self.enough_trade_rounds
+            and self.mid_rad_is_bounded
+        )
+
+
+def gate1_amended(
+    llm_results: Sequence[SessionResult], zi_results: Sequence[SessionResult]
+) -> AmendedGate1:
+    """Evaluate the amended Gate 1 for an LLM cell against the zero-intelligence cell.
+
+    Raises:
+        ValueError: If the cells share no seed with a mid-quote, or the LLM
+            cell attempted no action.
+    """
+    summary = summarize_cell(llm_results)
+    if summary.invalid_action_rate is None:
+        raise ValueError("the LLM cell attempted no actions")
+    return AmendedGate1(
+        invalid_action_rate=summary.invalid_action_rate,
+        trade_round_share=summary.trade_round_share,
+        mid_rad_difference=paired_difference(
+            seed_means(llm_results, rad_mid), seed_means(zi_results, rad_mid)
+        ),
     )

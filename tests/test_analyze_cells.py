@@ -62,7 +62,7 @@ def test_tables_cover_mispricing_llm_rates_noise_floor_and_gate_1(analyze, runs,
     out = captured.out
     for heading in ("### Activity", "### Mispricing", "### LLM seats", "### Paired RAD",
                     "price impact, trade prices", "price impact, mid-quotes",
-                    "### Gate 1"):  # fmt: skip
+                    "### Gate 1", "### Amended Gate 1"):  # fmt: skip
         assert heading in out
     assert "| RAD (trades) | RAD (mid-quotes) |" in out
     assert "| zi-baseline | 3 (3 seeds) |" in out
@@ -75,6 +75,10 @@ def test_tables_cover_mispricing_llm_rates_noise_floor_and_gate_1(analyze, runs,
     assert saved["cells"]["llm-homog"]["sessions"] == 6
     assert set(saved["noise_floor"]) == set(saved["gate1"]) == {"llm-homog"}
     assert saved["gate1"]["llm-homog"]["reference"] == "zi-baseline"
+    amended = saved["gate1_amended"]["llm-homog"]
+    assert amended["reference"] == "zi-baseline" and isinstance(amended["passed"], bool)
+    assert amended["mid_rad_difference"]["n"] == 3
+    assert "upper bound below 0.03" in out and "at least 40%" in out
     assert len(saved["noise_floor"]["llm-homog"]["differences"]) == 3
     assert len(saved["noise_floor_mid"]["llm-homog"]["differences"]) == 3
     assert 0 < saved["cells"]["zi-baseline"]["trade_round_share"]["estimate"] <= 1
