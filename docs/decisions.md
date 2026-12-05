@@ -511,8 +511,8 @@ freeze the prompts (bump the version, record it in CLAUDE.md) and go on.
 No unusable reply, no refusal, no retried call. The invalid-action rate is
 0.0%, under the 5% limit, so the run continues.
 
-**The markets are quiet, and that is not an error.** 60% of all actions
-come in the first three rounds. After that most traders hold: their
+**The markets are quiet, and that is not an error.** 52% of all actions
+come in the first three rounds and 66% in the first five. After that most traders hold: their
 reasoning says the book already sits near their estimate, or they have no
 spare cash, and they leave their resting orders in place. A "turn with no
 action" therefore usually means a trader with orders still on the book,
@@ -534,3 +534,26 @@ Copying it to `v3` would give the same text a second name and make the
 pilot's logs look as if they used a different prompt. The freeze is a
 constant, `FROZEN_PROMPT_VERSION`, a test that fails if the files change,
 and a line in CLAUDE.md.
+
+## 2026-12-05: Week 3 cells, Gate 1 and the roadmap box
+
+**Gate 1 is reported as failed.** Both LLM cells have a slightly higher
+RAD than `zi-baseline` (+0.008 and +0.009, intervals including zero), and
+the gate asks for lower. The invalid-action half passes at 0.4%.
+
+**The Week 3 box in the roadmaps is left unticked.** The cells, the freeze
+and the noise floor are done, but the week's gate is not met, and what to
+do about that is the owner's call (Week 3 report, open question 1).
+
+**Caps per cell:** pilot $1.50, `llm-homog` $6, the first `llm-mixed`
+session $1.50, the other 49 $18. Each was set a little above the printed
+estimate so that a cell could not use the whole $40. Actual spend was
+$13.22.
+
+**One `llm-mixed` session was run before the rest** to measure Sonnet's
+token use, because no earlier session had a Sonnet seat and an estimate
+borrowed from Haiku's token counts would have been rough. It is seed 0,
+replicate 0 of the cell, run with the same code and prompts as the others.
+
+**Both LLM cells ran at the same time** with 25 sessions in parallel each.
+No call was retried in either, so the load did not change any session.
