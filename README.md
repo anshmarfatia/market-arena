@@ -78,6 +78,8 @@ rerun of the same seed gives a different session.
 | `src/market_arena/prompts/` | Trader prompts as text files in versioned sets (`v1/`) |
 | `scripts/run_baseline.py` | Run baseline sessions from the command line |
 | `src/market_arena/cells.py` | The experimental cells (who sits in each seat) and the cost estimate for a run |
+| `src/market_arena/analysis.py` | Bootstrap intervals over seeds, paired differences, price impact, the sampling-noise floor, Gate 1 |
+| `scripts/analyze_cells.py` | Print the tables for the saved cells: mispricing, LLM rates, noise floor, Gate 1 |
 | `scripts/run_cell.py` | Run a cell over a range of seeds in parallel; skips finished sessions and reruns unfinished ones |
 | `src/market_arena/probe.py` | Memorization probe: what the model thinks the trader prompt is for |
 | `scripts/run_memorization_probe.py` | Run the probe on each persona and save the answers |

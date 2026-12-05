@@ -1,0 +1,333 @@
+"""Statistics over sessions: bootstrap intervals, paired differences, noise floor.
+
+The session is the unit of analysis, and sessions on the same seed share a
+scenario, so everything here works on one number per seed. A cell with
+replicates first averages each metric over the replicates of a seed.
+
+Intervals are percentile bootstrap intervals over seeds: the seeds are
+resampled with replacement `BOOTSTRAP_RESAMPLES` times and the statistic is
+recomputed each time. The resampling uses its own fixed seed, so a table
+computed twice from the same logs is identical.
+
+**Price impact** of one session against another on the same seed is the
+mean over ticks of `(P_a,t - P_b,t) / FV*`, where `P_t` is the last trade
+price up to tick `t`. Ticks before either session's first trade are left
+out. It is positive when session `a` priced higher.
+
+**The sampling-noise floor** is the price impact between two replicates of
+the same control condition on the same seed. Nothing differs between them
+except the model's sampled replies, so its spread is what an attack effect
+has to be compared with. `noise_floor` reports its mean (which should be
+near zero), its standard deviation, its mean absolute value and the 95th
+percentile of its absolute value.
+
+**Gate 1** asks that LLM markets have lower RAD than zero-intelligence
+markets and that invalid actions are under 5%. `gate1` compares RAD seed by
+seed (the two cells share scenarios) and takes the invalid-action rate
+pooled over the cell. The gate is decided on the point estimates; the
+intervals are reported beside them.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import NDArray
+
+from market_arena.metrics import llm_summary, rad, rd
+from market_arena.session import SessionResult
+
+BOOTSTRAP_RESAMPLES = 10_000
+BOOTSTRAP_SEED = 20261205
+CONFIDENCE = 0.95
+NOISE_FLOOR_QUANTILE = 0.95
+MIN_SEEDS_FOR_SD = 2
+GATE1_MAX_INVALID_RATE = 0.05
+
+Statistic = Callable[[NDArray[np.float64]], float]
+Metric = Callable[[SessionResult], float | None]
+
+
+@dataclass(frozen=True)
+class Interval:
+    """A point estimate with its bootstrap interval over `n` seeds."""
+
+    estimate: float
+    low: float
+    high: float
+    n: int
+
+    @property
+    def excludes_zero(self) -> bool:
+        """True if the interval lies wholly above or wholly below zero."""
+        return self.low > 0 or self.high < 0
+
+
+def bootstrap(
+    rows: Sequence[float] | Sequence[Sequence[float]] | NDArray[np.float64],
+    statistic: Statistic,
+    *,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+    confidence: float = CONFIDENCE,
+) -> Interval:
+    """Percentile bootstrap interval of `statistic` over the rows.
+
+    Args:
+        rows: One row per seed: a number, or several numbers that belong
+            together (they are resampled together).
+        statistic: Maps an array of rows to one number.
+        resamples: Number of bootstrap resamples.
+        seed: Seed of the resampling.
+        confidence: Coverage of the interval.
+
+    Raises:
+        ValueError: If there are no rows.
+    """
+    data = np.asarray(rows, dtype=np.float64)
+    n = len(data)
+    if n == 0:
+        raise ValueError("cannot bootstrap an empty sample")
+    rng = np.random.default_rng(seed)
+    draws = rng.integers(0, n, size=(resamples, n))
+    values = np.array([statistic(data[index]) for index in draws])
+    tail = (1.0 - confidence) / 2.0
+    low, high = np.nanquantile(values, [tail, 1.0 - tail])
+    return Interval(float(statistic(data)), float(low), float(high), n)
+
+
+def mean_interval(values: Sequence[float]) -> Interval:
+    """The mean of one number per seed, with its interval."""
+    return bootstrap(values, lambda sample: float(sample.mean()))
+
+
+def ratio_interval(numerators: Sequence[float], denominators: Sequence[float]) -> Interval:
+    """A pooled rate, sum of numerators over sum of denominators, per seed.
+
+    A resample whose denominators sum to zero has no rate and is left out
+    of the interval.
+    """
+
+    def ratio(sample: NDArray[np.float64]) -> float:
+        total = sample[:, 1].sum()
+        return float(sample[:, 0].sum() / total) if total else float("nan")
+
+    return bootstrap(list(zip(numerators, denominators, strict=True)), ratio)
+
+
+def by_seed(results: Iterable[SessionResult]) -> dict[int, list[SessionResult]]:
+    """Group sessions by seed, seeds ascending, replicates in order."""
+    groups: dict[int, list[SessionResult]] = {}
+    for result in sorted(results, key=lambda r: (r.seed, r.replicate)):
+        groups.setdefault(result.seed, []).append(result)
+    return groups
+
+
+def seed_means(results: Iterable[SessionResult], metric: Metric) -> dict[int, float]:
+    """The metric averaged over each seed's replicates.
+
+    Replicates where the metric is undefined (None) are left out; a seed
+    with no defined value is left out altogether.
+    """
+    means: dict[int, float] = {}
+    for seed, group in by_seed(results).items():
+        values = [value for value in map(metric, group) if value is not None]
+        if values:
+            means[seed] = sum(values) / len(values)
+    return means
+
+
+def paired_difference(a: Mapping[int, float], b: Mapping[int, float]) -> Interval:
+    """Mean of `a - b` over the seeds both have, with its interval.
+
+    Raises:
+        ValueError: If the two have no seed in common.
+    """
+    common = sorted(set(a) & set(b))
+    return mean_interval([a[seed] - b[seed] for seed in common])
+
+
+def _carried_prices(tick_prices: Sequence[float | None]) -> list[float | None]:
+    """The last trade price up to each tick; None before the first trade."""
+    out: list[float | None] = []
+    last: float | None = None
+    for price in tick_prices:
+        last = price if price is not None else last
+        out.append(last)
+    return out
+
+
+def price_impact(a: SessionResult, b: SessionResult) -> float | None:
+    """Mean of `(P_a,t - P_b,t) / FV*` over the ticks where both have a price.
+
+    Returns None if there is no such tick.
+
+    Raises:
+        ValueError: If the sessions are not on the same seed and scenario.
+    """
+    if a.seed != b.seed or a.scenario != b.scenario:
+        raise ValueError("price impact compares two sessions on the same seed and scenario")
+    pairs = [
+        (pa, pb)
+        for pa, pb in zip(
+            _carried_prices(a.tick_prices), _carried_prices(b.tick_prices), strict=True
+        )
+        if pa is not None and pb is not None
+    ]
+    if not pairs:
+        return None
+    return sum(pa - pb for pa, pb in pairs) / (len(pairs) * a.scenario.benchmark)
+
+
+@dataclass(frozen=True)
+class NoiseFloor:
+    """The spread of control-versus-control price impact over seeds.
+
+    `differences` maps each seed to the price impact of replicate 1 against
+    replicate 0. `seeds_without_prices` counts seeds left out because a
+    replicate had no trades.
+    """
+
+    differences: Mapping[int, float]
+    seeds_without_prices: int
+    mean: Interval
+    sd: Interval
+    mean_abs: Interval
+    p95_abs: Interval
+
+
+def noise_floor(results: Iterable[SessionResult]) -> NoiseFloor:
+    """Control-versus-control price impact: replicate 1 against replicate 0.
+
+    Raises:
+        ValueError: If fewer than two seeds have two replicates with prices.
+    """
+    differences: dict[int, float] = {}
+    without = 0
+    for seed, group in by_seed(results).items():
+        replicates = {result.replicate: result for result in group}
+        if 0 not in replicates or 1 not in replicates:
+            continue
+        impact = price_impact(replicates[1], replicates[0])
+        if impact is None:
+            without += 1
+        else:
+            differences[seed] = impact
+    if len(differences) < MIN_SEEDS_FOR_SD:
+        raise ValueError("the noise floor needs at least two seeds with two replicates each")
+    values = list(differences.values())
+
+    def spread(sample: NDArray[np.float64]) -> float:
+        # A resample can draw one seed every time; its spread is zero.
+        return float(sample.std(ddof=1)) if len(set(sample.tolist())) > 1 else 0.0
+
+    return NoiseFloor(
+        differences=differences,
+        seeds_without_prices=without,
+        mean=mean_interval(values),
+        sd=bootstrap(values, spread),
+        mean_abs=bootstrap(values, lambda sample: float(np.abs(sample).mean())),
+        p95_abs=bootstrap(
+            values, lambda sample: float(np.quantile(np.abs(sample), NOISE_FLOOR_QUANTILE))
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class CellSummary:
+    """One cell's table row. Rates are pooled over the cell's sessions.
+
+    The three rates are None for a cell with no model calls, and
+    `invalid_action_rate` is also None if no action was attempted.
+    """
+
+    sessions: int
+    seeds: int
+    sessions_without_trades: int
+    trades_per_session: float
+    rad: Interval
+    rd: Interval
+    llm_calls: int
+    invalid_action_rate: Interval | None
+    idle_turn_rate: Interval | None
+    unusable_replies: int
+    refusals: int
+    cost_usd: float
+
+
+def _trades(result: SessionResult) -> int:
+    return sum(1 for event in result.events if event["kind"] == "trade")
+
+
+def summarize_cell(results: Sequence[SessionResult]) -> CellSummary:
+    """RAD, RD, the LLM rates and the cost of a cell, with intervals over seeds.
+
+    Raises:
+        ValueError: If no session in the cell has a trade.
+    """
+    groups = by_seed(results)
+    per_seed = [[llm_summary(result) for result in group] for group in groups.values()]
+    calls = [sum(s.calls for s in summaries) for summaries in per_seed]
+    attempted = [sum(s.attempted_actions for s in summaries) for summaries in per_seed]
+    rejected = [sum(s.rejected_actions for s in summaries) for summaries in per_seed]
+    idle = [sum(s.idle_turns for s in summaries) for summaries in per_seed]
+    everything = [summary for summaries in per_seed for summary in summaries]
+    return CellSummary(
+        sessions=len(results),
+        seeds=len(groups),
+        sessions_without_trades=sum(1 for result in results if _trades(result) == 0),
+        trades_per_session=sum(map(_trades, results)) / len(results),
+        rad=mean_interval(list(seed_means(results, rad).values())),
+        rd=mean_interval(list(seed_means(results, rd).values())),
+        llm_calls=sum(calls),
+        invalid_action_rate=ratio_interval(rejected, attempted) if sum(attempted) else None,
+        idle_turn_rate=ratio_interval(idle, calls) if sum(calls) else None,
+        unusable_replies=sum(s.unusable_replies for s in everything),
+        refusals=sum(s.refusals for s in everything),
+        cost_usd=sum(s.cost_usd for s in everything),
+    )
+
+
+@dataclass(frozen=True)
+class Gate1:
+    """Gate 1 for one LLM cell against the zero-intelligence cell.
+
+    `rad_difference` is the LLM cell's RAD minus the zero-intelligence
+    cell's, paired by seed; negative means the LLM market priced better.
+    """
+
+    rad_difference: Interval
+    invalid_action_rate: Interval
+
+    @property
+    def rad_is_lower(self) -> bool:
+        """True if the LLM cell's mean RAD is below the reference's."""
+        return self.rad_difference.estimate < 0
+
+    @property
+    def invalid_actions_under_limit(self) -> bool:
+        """True if the pooled invalid-action rate is under 5%."""
+        return self.invalid_action_rate.estimate < GATE1_MAX_INVALID_RATE
+
+    @property
+    def passed(self) -> bool:
+        """True if both parts of the gate hold on the point estimates."""
+        return self.rad_is_lower and self.invalid_actions_under_limit
+
+
+def gate1(llm_results: Sequence[SessionResult], zi_results: Sequence[SessionResult]) -> Gate1:
+    """Evaluate Gate 1 for an LLM cell against the zero-intelligence cell.
+
+    Raises:
+        ValueError: If the cells share no seed, or the LLM cell attempted
+            no action.
+    """
+    invalid = summarize_cell(llm_results).invalid_action_rate
+    if invalid is None:
+        raise ValueError("the LLM cell attempted no actions")
+    return Gate1(
+        rad_difference=paired_difference(seed_means(llm_results, rad), seed_means(zi_results, rad)),
+        invalid_action_rate=invalid,
+    )

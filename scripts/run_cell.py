@@ -29,7 +29,6 @@ import sys
 import threading
 from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from pathlib import Path
 
 import anthropic
 
@@ -41,6 +40,7 @@ from market_arena.cells import (
     build_factories,
     estimate_cost,
     mean_usage_by_model,
+    parse_seeds,
 )
 from market_arena.llm import (
     DEFAULT_EFFORT,
@@ -53,7 +53,7 @@ from market_arena.llm import (
 from market_arena.llm.client import API_TEMPERATURE
 from market_arena.llm.env import load_env_file
 from market_arena.metrics import llm_summary, rad, rd
-from market_arena.persist import RUNS_DIR, load_session, run_and_save, session_path
+from market_arena.persist import RUNS_DIR, load_condition, load_session, run_and_save, session_path
 from market_arena.prompts import load_prompts
 from market_arena.session import SessionConfig, SessionResult
 
@@ -73,23 +73,6 @@ EXIT_INCOMPLETE = 1
 EXIT_KEY_REJECTED = 2
 EXIT_CAP_REACHED = 3
 EXIT_NEEDS_YES = 4
-
-
-def parse_seeds(text: str) -> list[int]:
-    """Parse `0-24` or `0,3,7` (or a mix) into a sorted list of seeds.
-
-    Raises:
-        ValueError: If the text is not a list of seeds and ranges.
-    """
-    seeds: set[int] = set()
-    for part in text.split(","):
-        first, dash, last = part.strip().partition("-")
-        low = int(first)
-        high = int(last) if dash else low
-        if low < 0 or high < low:
-            raise ValueError(f"bad seed range {part!r}")
-        seeds.update(range(low, high + 1))
-    return sorted(seeds)
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -129,12 +112,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 def real_client(config: LLMConfig, cap: SpendCap) -> LLMClient:
     """Build the client that calls the API."""
     return AnthropicClient(config, cap)
-
-
-def saved_sessions(condition: str, runs_dir: str | Path) -> list[SessionResult]:
-    """Every finished session saved under a condition, in path order."""
-    directory = Path(runs_dir) / condition
-    return [load_session(path) for path in sorted(directory.glob("seed*/rep*.json"))]
 
 
 def estimate_lines(estimate: CostEstimate, cap: SpendCap) -> list[str]:
@@ -237,7 +214,7 @@ def main(  # noqa: PLR0912, PLR0915 - one linear run: plan, estimate, run, repor
         reference = mean_usage_by_model(
             result
             for condition in args.estimate_from
-            for result in saved_sessions(condition, args.runs_dir)
+            for result in load_condition(condition, args.runs_dir)
         )
         for line in estimate_lines(estimate_cost(cell, len(todo), config, reference), cap):
             print(line)

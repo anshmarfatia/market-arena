@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `market_arena.analysis`: percentile bootstrap intervals over seeds,
+  paired differences between cells, `price_impact` between two sessions on
+  one seed, `noise_floor` (control-versus-control price impact between
+  replicates), `summarize_cell` and `gate1`.
+- `scripts/analyze_cells.py`: prints Markdown tables of mispricing, LLM
+  rates, the noise floor and Gate 1 for the saved cells, and can write the
+  numbers to a JSON file.
+- `persist.load_condition`: every finished session saved under a condition.
 - `market_arena.cells`: the experimental cells as fixed seat lists
   (`zi-baseline`, `classical`, `pilot-neutral`, `llm-homog`, `llm-mixed`),
   `build_factories`, and `estimate_cost`, which prices a planned run from

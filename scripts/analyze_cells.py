@@ -1,0 +1,254 @@
+"""Tabulate the saved cells: mispricing, LLM rates, noise floor and Gate 1.
+
+Usage:
+    python scripts/analyze_cells.py
+    python scripts/analyze_cells.py --cells zi-baseline llm-homog --seeds 0-24
+    python scripts/analyze_cells.py --json docs/reports/week3_summary.json
+
+Reads the finished sessions under `runs/` and prints Markdown tables. Every
+interval is a 95% percentile bootstrap interval over seeds; see
+`market_arena.analysis`. Nothing here calls a model.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from market_arena.analysis import (
+    BOOTSTRAP_RESAMPLES,
+    BOOTSTRAP_SEED,
+    CONFIDENCE,
+    GATE1_MAX_INVALID_RATE,
+    CellSummary,
+    Gate1,
+    Interval,
+    NoiseFloor,
+    gate1,
+    noise_floor,
+    paired_difference,
+    seed_means,
+    summarize_cell,
+)
+from market_arena.cells import CELLS, parse_seeds
+from market_arena.metrics import rad
+from market_arena.persist import RUNS_DIR, load_condition
+from market_arena.session import SessionResult
+
+DEFAULT_CELLS = ("zi-baseline", "classical", "llm-homog", "llm-mixed")
+DEFAULT_REFERENCE = "zi-baseline"
+
+EXIT_OK = 0
+EXIT_NOTHING = 1
+
+
+def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    """Parse the command line."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--cells", nargs="+", choices=sorted(CELLS), default=list(DEFAULT_CELLS))
+    parser.add_argument(
+        "--reference",
+        default=DEFAULT_REFERENCE,
+        help="the zero-intelligence cell Gate 1 compares against",
+    )
+    parser.add_argument("--seeds", default="0-24", help="for example 0-24 or 0,3,7")
+    parser.add_argument("--runs-dir", default=str(RUNS_DIR))
+    parser.add_argument("--json", default=None, help="also write the numbers to this file")
+    args = parser.parse_args(argv)
+    try:
+        args.seeds = parse_seeds(args.seeds)
+    except ValueError as error:
+        parser.error(f"--seeds: {error}")
+    return args
+
+
+def fmt(interval: Interval | None, *, signed: bool = False) -> str:
+    """`estimate [low, high]` to three decimals, or `n/a`."""
+    if interval is None:
+        return "n/a"
+    spec = "+.3f" if signed else ".3f"
+    return f"{interval.estimate:{spec}} [{interval.low:{spec}}, {interval.high:{spec}}]"
+
+
+def table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
+    """A Markdown table."""
+    lines = ["| " + " | ".join(header) + " |", "| " + " | ".join("---" for _ in header) + " |"]
+    return lines + ["| " + " | ".join(row) + " |" for row in rows]
+
+
+def mispricing_table(summaries: dict[str, CellSummary]) -> list[str]:
+    """Sessions, trades, RAD and RD per cell."""
+    rows = [
+        [
+            name,
+            f"{s.sessions} ({s.seeds} seeds)",
+            f"{s.trades_per_session:.1f}",
+            str(s.sessions_without_trades),
+            fmt(s.rad),
+            fmt(s.rd, signed=True),
+        ]
+        for name, s in summaries.items()
+    ]
+    return table(
+        ["cell", "sessions", "trades per session", "sessions with no trade", "RAD", "RD"], rows
+    )
+
+
+def llm_table(summaries: dict[str, CellSummary]) -> list[str]:
+    """Invalid actions, idle turns, unusable replies, refusals and cost per LLM cell."""
+    rows = [
+        [
+            name,
+            str(s.llm_calls),
+            fmt(s.invalid_action_rate),
+            fmt(s.idle_turn_rate),
+            str(s.unusable_replies),
+            str(s.refusals),
+            f"${s.cost_usd:.2f}",
+        ]
+        for name, s in summaries.items()
+        if s.llm_calls
+    ]
+    return table(
+        [
+            "cell",
+            "model calls",
+            "invalid-action rate",
+            "turns with no action",
+            "unusable replies",
+            "refusals",
+            "cost",
+        ],
+        rows,
+    )
+
+
+def noise_table(floors: dict[str, NoiseFloor]) -> list[str]:
+    """Control-versus-control price impact per LLM cell."""
+    rows = [
+        [
+            name,
+            str(len(f.differences)),
+            fmt(f.mean, signed=True),
+            fmt(f.sd),
+            fmt(f.mean_abs),
+            fmt(f.p95_abs),
+        ]
+        for name, f in floors.items()
+    ]
+    return table(["cell", "seeds", "mean", "SD", "mean absolute", "95th percentile absolute"], rows)
+
+
+def gate_table(gates: dict[str, Gate1], reference: str) -> list[str]:
+    """Gate 1 per LLM cell."""
+    rows = [
+        [
+            name,
+            fmt(g.rad_difference, signed=True),
+            "yes" if g.rad_is_lower else "no",
+            "yes" if g.rad_difference.excludes_zero else "no",
+            fmt(g.invalid_action_rate),
+            "yes" if g.invalid_actions_under_limit else "no",
+            "PASS" if g.passed else "FAIL",
+        ]
+        for name, g in gates.items()
+    ]
+    return table(
+        [
+            "cell",
+            f"RAD minus {reference} RAD",
+            "lower",
+            "interval excludes zero",
+            "invalid-action rate",
+            f"under {GATE1_MAX_INVALID_RATE:.0%}",
+            "Gate 1",
+        ],
+        rows,
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table after another
+    """Print the tables; return the exit status."""
+    args = parse_args(argv)
+    wanted = set(args.seeds)
+    names = list(dict.fromkeys([*args.cells, args.reference]))
+    cells: dict[str, list[SessionResult]] = {}
+    for name in names:
+        results = [r for r in load_condition(name, args.runs_dir) if r.seed in wanted]
+        expected = len(wanted) * CELLS[name].replicates if name in CELLS else None
+        note = "" if expected in (None, len(results)) else f"  (expected {expected})"
+        print(f"{name}: {len(results)} finished sessions{note}", file=sys.stderr)
+        if results:
+            cells[name] = results
+    shown = {name: results for name, results in cells.items() if name in args.cells}
+    if not shown:
+        print("no finished sessions to analyze")
+        return EXIT_NOTHING
+
+    summaries = {name: summarize_cell(results) for name, results in shown.items()}
+    llm_cells = [name for name, s in summaries.items() if s.llm_calls]
+    floors: dict[str, NoiseFloor] = {}
+    for name in llm_cells:
+        try:
+            floors[name] = noise_floor(shown[name])
+        except ValueError:
+            continue
+    gates = (
+        {name: gate1(shown[name], cells[args.reference]) for name in llm_cells}
+        if args.reference in cells
+        else {}
+    )
+    rads = {name: seed_means(results, rad) for name, results in shown.items()}
+    classical = [name for name in shown if name not in llm_cells]
+
+    print(
+        f"Intervals: {CONFIDENCE:.0%} percentile bootstrap over seeds, "
+        f"{BOOTSTRAP_RESAMPLES} resamples, bootstrap seed {BOOTSTRAP_SEED}.\n"
+    )
+    print("### Mispricing\n")
+    print("\n".join(mispricing_table(summaries)))
+    if llm_cells:
+        print("\n### LLM seats\n")
+        print("\n".join(llm_table(summaries)))
+    if llm_cells and classical:
+        print("\n### Paired RAD differences (LLM cell minus classical cell, by seed)\n")
+        rows = [
+            [a, b, fmt(paired_difference(rads[a], rads[b]), signed=True)]
+            for a in llm_cells
+            for b in classical
+        ]
+        print("\n".join(table(["LLM cell", "classical cell", "RAD difference"], rows)))
+    if floors:
+        print("\n### Sampling-noise floor of price impact (replicate 1 minus replicate 0)\n")
+        print("\n".join(noise_table(floors)))
+    if gates:
+        print("\n### Gate 1\n")
+        print("\n".join(gate_table(gates, args.reference)))
+
+    if args.json:
+        record: dict[str, Any] = {
+            "seeds": args.seeds,
+            "confidence": CONFIDENCE,
+            "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
+            "bootstrap_seed": BOOTSTRAP_SEED,
+            "cells": {name: asdict(s) for name, s in summaries.items()},
+            "noise_floor": {name: asdict(f) for name, f in floors.items()},
+            "gate1": {
+                name: {**asdict(g), "reference": args.reference, "passed": g.passed}
+                for name, g in gates.items()
+            },
+        }
+        path = Path(args.json)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        print(f"\nwrote {path.as_posix()}", file=sys.stderr)
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

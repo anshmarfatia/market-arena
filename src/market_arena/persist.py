@@ -174,6 +174,15 @@ def _scenario_from_dict(d: dict[str, Any]) -> Scenario:
     )
 
 
+def load_condition(condition: str, runs_dir: str | Path = RUNS_DIR) -> list[SessionResult]:
+    """Every finished session saved under a condition, by seed then replicate.
+
+    A condition with no saved sessions gives an empty list.
+    """
+    directory = Path(runs_dir) / validate_condition(condition)
+    return [load_session(path) for path in sorted(directory.glob("seed*/rep*.json"))]
+
+
 def journal_path(path: str | Path) -> Path:
     """Where the journal of the session saved at `path` is kept while it runs."""
     path = Path(path)
