@@ -3,6 +3,7 @@
 Usage:
     python scripts/run_baseline.py --agent belief --sessions 25
     python scripts/run_baseline.py --agent belief --imbalance-shift 4
+    python scripts/run_baseline.py --agent zi --start-cash 1000
 """
 
 from __future__ import annotations
@@ -13,7 +14,12 @@ import statistics
 from market_arena.agents import BeliefLearner, ZeroIntelligence
 from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT
 from market_arena.metrics import rad, rd
-from market_arena.session import AgentFactory, run_session
+from market_arena.session import (
+    ROBUSTNESS_START_CASH,
+    AgentFactory,
+    SessionConfig,
+    run_session,
+)
 
 AGENTS = ("zi", "belief")
 
@@ -36,6 +42,13 @@ def main() -> None:
         help="belief only: price units added at full bid-side imbalance "
         f"(default {DEFAULT_IMBALANCE_SHIFT:g}, the frozen baseline value)",
     )
+    parser.add_argument(
+        "--start-cash",
+        type=float,
+        default=None,
+        help=f"cash per trader (default {SessionConfig().start_cash:g}, the frozen baseline "
+        f"value; {ROBUSTNESS_START_CASH:g} is the robustness condition)",
+    )
     parser.add_argument("--sessions", type=int, default=25)
     parser.add_argument("--seats", type=int, default=8)
     args = parser.parse_args()
@@ -50,12 +63,18 @@ def main() -> None:
     condition = f"{args.agent}-baseline"
     if args.imbalance_shift is not None and shift != DEFAULT_IMBALANCE_SHIFT:
         condition = f"belief-shift{shift:g}"
+    config = SessionConfig()
+    if args.start_cash is not None and args.start_cash != config.start_cash:
+        if args.start_cash <= 0:
+            parser.error("--start-cash must be positive")
+        config = SessionConfig(start_cash=args.start_cash)
+        condition = f"{condition}-cash{args.start_cash:g}"
     factories = [make_factory(args.agent, shift)] * args.seats
     print(f"condition: {condition}")
     rads: list[float] = []
     print(f"{'seed':>4}  {'FV*':>7}  {'payoff':>7}  {'trades':>6}  {'RAD':>6}  {'RD':>7}")
     for seed in range(args.sessions):
-        result = run_session(seed, factories, condition=condition)
+        result = run_session(seed, factories, config, condition=condition)
         n_trades = sum(1 for e in result.events if e["kind"] == "trade")
         r, d = rad(result), rd(result)
         if r is None or d is None:

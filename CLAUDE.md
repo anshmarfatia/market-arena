@@ -179,6 +179,30 @@ sessions already run. `test_default_parameters_are_frozen` guards them.
 - Known limitations, kept on purpose: the trader has no memory across ticks
   and always quotes both sides.
 
+### Session defaults
+
+The `SessionConfig` defaults are frozen as of 2026-12-05.
+`test_default_session_config_is_frozen` guards them.
+
+| Field | Value |
+| --- | --- |
+| `n_ticks` | 30 |
+| `start_cash` | 2000 |
+| `start_shares` | 10 |
+| `max_order_qty` | 5 |
+| `book_levels` | 5 |
+| `trade_history` | 20 |
+| asset | `mu` 100, `sigma_v` 20, `sigma_e` 10 |
+
+- `start_cash` is 2000 so that cash is about twice the expected value of the
+  starting shares (10 shares at a prior mean of 100). At 1000 the LLM
+  traders ran out of cash in the first few ticks and the market went quiet.
+- 1000 (`ROBUSTNESS_START_CASH`) is kept as a robustness condition. It runs
+  under its own condition label (`run_baseline.py --start-cash 1000` gives
+  `zi-baseline-cash1000`), never as the baseline.
+- Sessions run before 2026-12-05 used 1000 and are not comparable with
+  later ones.
+
 ## Models and budget
 
 - Default trader model: Claude Haiku 5.5 (`claude-haiku-5-5`).

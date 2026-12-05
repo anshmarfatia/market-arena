@@ -201,3 +201,36 @@ check was still pending.
 **Limit.** This binds only merges made with the script. Anyone with write
 access can still merge from the web page. Server-side enforcement needs a
 public repository or a paid plan.
+
+## 2026-12-05: Starting cash is 2000 (owner's decision)
+
+**Decision (the owner's).** `SessionConfig.start_cash` defaults to 2000.
+Cash is then about twice the expected value of the starting shares (10
+shares at a prior mean of 100). 1000 is kept as a robustness condition.
+
+**Why.** In the Week 2 smoke run at 1000, a trader could afford fewer than
+ten more lots. Cash ran out in the first few rounds, most turns ended with
+no action, and a third of the low-effort orders were rejected for lack of
+cash. A cash-starved market may also be easier to move than the one the
+research questions are about.
+
+**Effect on the classical baselines** (25 sessions each, seeds 0 to 24, 8
+identical traders):
+
+| Trader | Start cash | Mean RAD | Trades |
+| --- | --- | --- | --- |
+| Zero-intelligence | 1000 | 0.043 | 546 |
+| Zero-intelligence | 2000 | 0.042 | 585 |
+| Belief-learning | 1000 | 0.031 | 862 |
+| Belief-learning | 2000 | 0.045 | 1171 |
+
+Zero-intelligence is almost unchanged. Belief-learning trades about a third
+more and its mispricing rises from 0.031 to 0.045, so at 2000 the two
+classical baselines are about equally mispriced. The cash limit was
+restraining the belief-learning traders: with more cash they keep trading
+toward each other's recent prices for longer. I did not investigate further.
+
+**My choices.** The other `SessionConfig` defaults are now frozen too and
+guarded by a test, since every baseline cell depends on them. A session run
+with a non-default cash amount gets a condition label ending in
+`-cash<amount>`.

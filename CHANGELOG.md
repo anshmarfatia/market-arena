@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the default `SessionConfig.start_cash` is 2000, up from 1000,
+  so that cash is about twice the expected value of the starting shares.
+  1000 is kept as a robustness condition (`ROBUSTNESS_START_CASH`,
+  `run_baseline.py --start-cash 1000`). Sessions run with the old default
+  are not comparable with new ones.
 - **Breaking:** `SessionResult` now carries `config`, `agent_names` (one per
   seat) and a `condition` label, so `save_session(result)` no longer takes
   the config and `load_session` returns just the result. `run_session` takes

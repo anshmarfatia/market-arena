@@ -22,6 +22,8 @@ AgentFactory = Callable[[int, np.random.Generator, AssetParams], Agent]
 Event = dict[str, Any]
 
 DEFAULT_CONDITION = "unlabeled"
+# The default until 2026-12-05, kept as a cash-constrained robustness condition.
+ROBUSTNESS_START_CASH = 1000.0
 # Event kinds the session itself writes. An agent may not report these.
 ENGINE_EVENT_KINDS = frozenset({"order", "trade", "cancel", "reject"})
 # A condition names a directory under runs/, so it must be one safe path part.
@@ -30,10 +32,16 @@ _CONDITION_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 @dataclass(frozen=True)
 class SessionConfig:
-    """The rules of a session: its length, endowments, limits and asset."""
+    """The rules of a session: its length, endowments, limits and asset.
+
+    The defaults are frozen (see CLAUDE.md): every baseline cell uses them.
+    `start_cash` is about twice the expected value of the starting shares
+    (10 shares at a prior mean of 100), so that cash does not run out in the
+    first few ticks. A robustness condition passes `ROBUSTNESS_START_CASH`.
+    """
 
     n_ticks: int = 30
-    start_cash: float = 1000.0
+    start_cash: float = 2000.0
     start_shares: int = 10
     max_order_qty: int = 5
     book_levels: int = 5
