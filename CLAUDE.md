@@ -48,11 +48,13 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/asset.py` payoff, signals, benchmark
 - `src/market_arena/session.py` session loop, accounts, validation, event log
 - `src/market_arena/persist.py` save / load a session and its config as JSON
-- `src/market_arena/agents/` agent interface (`base.py`) and traders
+- `src/market_arena/agents/` agent interface (`base.py`) and traders,
+  including the LLM trader (`llm_trader.py`)
 - `src/market_arena/metrics.py` RAD and RD
 - `src/market_arena/llm/` Anthropic client wrapper, `FakeClient`, price table
   (`prices.toml`)
 - `scripts/` command-line entry points
+- `docs/decisions.md` design choices and their reasons
 - `tests/` pytest suite
 
 ## Conventions
@@ -60,6 +62,9 @@ short paper. Correctness and reproducibility matter more than speed.
 - Every agent implements `act(obs: Observation) -> list[Action]`. Agents get
   information only through `Observation`; they never touch the book directly.
 - An invalid action is logged as a `reject` event and skipped. It never raises.
+- An agent that records its own turns (the LLM trader) implements
+  `drain_events()`; the session writes those events to its log. An unusable
+  model reply is an `llm_call` event with an outcome other than `ok`.
 - Prices and quantities are integers.
 - Secrets live in `.env` (git-ignored). Never print or commit an API key.
 - Raw session logs go in `runs/` (git-ignored). Commit only small summaries.

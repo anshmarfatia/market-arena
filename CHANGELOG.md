@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `LLMTrader` (`agents/llm_trader.py`): a trader that makes one model call
+  per tick. The system prompt states the market rules under a neutral cover
+  story and one of three personas (value, momentum, market maker); the user
+  message renders the `Observation` as compact text with the trader's own
+  last few turns. Replies are JSON constrained by structured outputs and
+  validated again locally; an unusable reply becomes no action and is counted.
+- `llm_call` events in the session log: user message, raw reply, outcome,
+  model, effort, `max_tokens`, temperature, token counts (input, output,
+  thinking, cache read and write), cost and latency for every model call.
+- `EventSource`: an optional agent method, `drain_events()`, through which an
+  agent reports events about its own turns to the session log.
+- `LLMClient.complete(..., schema=...)` sends a JSON schema as the structured
+  output format. `CallRecord.thinking_tokens` records thinking tokens when
+  the API reports them.
+- `docs/decisions.md`: design choices and their reasons.
 - `market_arena.llm`: `AnthropicClient`, a thin wrapper over the Anthropic
   SDK with a cached system prompt, retries on rate limits and transient
   errors only, a per-call record of tokens, latency and cost, and a hard

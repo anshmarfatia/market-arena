@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-from market_arena.agents.base import Agent, Cancel, Limit, Observation, OwnOrder
+from market_arena.agents.base import Agent, Cancel, EventSource, Limit, Observation, OwnOrder
 from market_arena.asset import AssetParams, Scenario, draw_scenario
 from market_arena.orderbook import OrderBook
 
@@ -22,6 +22,8 @@ AgentFactory = Callable[[int, np.random.Generator, AssetParams], Agent]
 Event = dict[str, Any]
 
 DEFAULT_CONDITION = "unlabeled"
+# Event kinds the session itself writes. An agent may not report these.
+ENGINE_EVENT_KINDS = frozenset({"order", "trade", "cancel", "reject"})
 # A condition names a directory under runs/, so it must be one safe path part.
 _CONDITION_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -91,6 +93,10 @@ def run_session(
     `condition` is a label stored on the result; it does not affect the
     session. It is checked before the session starts so a bad label cannot
     waste a run.
+
+    Raises:
+        ValueError: If `condition` is not a safe label, or an agent reports
+            an event of a kind the session itself writes.
     """
     validate_condition(condition)
     config = config or SessionConfig()
@@ -133,7 +139,16 @@ def run_session(
                 recent_trades=tuple(trades_seen[-config.trade_history :]),
                 own_orders=tuple(OwnOrder(o.order_id, o.side, o.price, o.qty) for o in own),
             )
-            for action in agents[seat].act(obs):
+            agent = agents[seat]
+            actions = agent.act(obs)
+            # What the agent reports about this turn is logged before the
+            # actions it led to, so the log reads in causal order.
+            if isinstance(agent, EventSource):
+                for kind, data in agent.drain_events():
+                    if kind in ENGINE_EVENT_KINDS:
+                        raise ValueError(f"agent in seat {seat} reported engine event {kind!r}")
+                    log(kind, tick, seat, **data)
+            for action in actions:
                 if isinstance(action, Cancel):
                     order = book.get(action.order_id)
                     if order is None or order.owner != seat:

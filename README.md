@@ -10,8 +10,8 @@ swapping the agent in one seat leaves the payoff, the signals, the turn order
 and every other agent's random stream unchanged.
 
 **Status: week 2 of 8.** The market engine, the asset, zero-intelligence and
-belief-learning baseline traders, session persistence, the LLM client wrapper
-and the test suite are in place. LLM traders, attacks and detection are not
+belief-learning baseline traders, session persistence, the LLM client wrapper,
+the LLM trader and the test suite are in place. Attacks and detection are not
 built yet.
 
 ## Research questions
@@ -60,10 +60,11 @@ price, payoff, trade count and mispricing (RAD, RD) for each seed.
 | `src/market_arena/asset.py` | Payoff, private signals, benchmark price |
 | `src/market_arena/session.py` | Session loop, accounts, order validation, event log |
 | `src/market_arena/persist.py` | Save and load a session and its config as JSON under `runs/<condition>/` |
-| `src/market_arena/agents/` | Agent interface, zero-intelligence and belief-learning baselines |
+| `src/market_arena/agents/` | Agent interface, zero-intelligence and belief-learning baselines, LLM trader |
 | `src/market_arena/metrics.py` | Mispricing metrics (RAD, RD) |
 | `src/market_arena/llm/` | Budgeted Anthropic client, offline `FakeClient`, price table |
 | `scripts/run_baseline.py` | Run baseline sessions from the command line |
+| `docs/decisions.md` | Design choices and the reasons for them |
 | `tests/` | Engine, session, persistence, trader and LLM client tests |
 
 ## Roadmap

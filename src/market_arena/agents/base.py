@@ -2,12 +2,16 @@
 
 Every trader (zero-intelligence, rule-based, LLM, manipulator) implements the
 same `act` method, so the session loop never needs to know which kind it has.
+
+An agent that has something to record about its own turn (an LLM trader's
+prompt, reply and token counts) also implements `EventSource`. The session
+collects those events after each `act` call and writes them to its log.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol, runtime_checkable
 
 from market_arena.orderbook import Side
 
@@ -56,6 +60,9 @@ class Cancel:
 
 Action = Limit | Cancel
 
+# An event an agent reports about its own turn: (kind, JSON-serializable data).
+AgentEvent = tuple[str, dict[str, Any]]
+
 
 class Agent(Protocol):
     """The interface every trader implements."""
@@ -64,4 +71,13 @@ class Agent(Protocol):
 
     def act(self, obs: Observation) -> list[Action]:
         """Return this tick's actions, applied in order."""
+        ...
+
+
+@runtime_checkable
+class EventSource(Protocol):
+    """An agent that reports events about its own turns for the session log."""
+
+    def drain_events(self) -> list[AgentEvent]:
+        """Return the events recorded since the last call, and forget them."""
         ...

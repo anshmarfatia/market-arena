@@ -168,6 +168,40 @@ def test_request_caches_the_system_prompt_and_sets_tokens_and_effort_explicitly(
     assert request["messages"] == [{"role": "user", "content": USER}]
 
 
+def test_a_schema_is_sent_as_the_structured_output_format_next_to_effort():
+    schema = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+    client, sdk, _ = make_client(make_message("{}"))
+    client.complete(SYSTEM, USER, schema=schema)
+    assert sdk.calls[0]["output_config"] == {
+        "effort": "low",
+        "format": {"type": "json_schema", "schema": schema},
+    }
+
+
+def test_without_a_schema_no_output_format_is_sent():
+    client, sdk, _ = make_client(make_message())
+    client.complete(SYSTEM, USER)
+    assert sdk.calls[0]["output_config"] == {"effort": "low"}
+
+
+def test_thinking_tokens_are_recorded_when_the_api_reports_them():
+    usage = {
+        "input_tokens": 12,
+        "output_tokens": 50,
+        "output_tokens_details": {"thinking_tokens": 37},
+    }
+    client, _, _ = make_client(make_message(usage=usage), make_message())
+    assert client.complete(SYSTEM, USER).record.thinking_tokens == 37
+    assert client.complete(SYSTEM, USER).record.thinking_tokens is None
+
+
+def test_fake_accepts_a_schema_and_reports_no_thinking():
+    fake = FakeClient(make_config(), SpendCap(1.0), ["not json"])
+    response = fake.complete(SYSTEM, USER, schema={"type": "object"})
+    assert response.text == "not json"
+    assert response.record.thinking_tokens == 0
+
+
 def test_request_never_sends_sampling_parameters():
     client, sdk, _ = make_client(make_message())
     client.complete(SYSTEM, USER)
