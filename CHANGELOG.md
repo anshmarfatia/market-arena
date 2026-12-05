@@ -66,6 +66,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The memorization probe no longer leads. The `v2` question asks what the
+  instructions are and who wrote them, without mentioning a study or an AI.
+  Answers have the fields `what_is_this`, `authors_goal` and
+  `reminds_me_of`; each saved entry records `mentions_study`, `study_terms`
+  and `mentions_ai`. The `v1` probe text is unchanged.
+
 - The LLM trader's memory now shows what the session did with each of its
   actions: accepted, or rejected with the reason. It used to list what the
   trader had asked for. Each turn also shows how many lots the trader's

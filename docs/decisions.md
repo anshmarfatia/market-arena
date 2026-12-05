@@ -344,3 +344,42 @@ orders` when the book has none.
 **This is prompt set `v2`.** The rules text that describes a turn changed,
 and Week 2 sessions were run with `v1`, so `v1` is left untouched and still
 loads. A test pins `v1` to `v1-6f4bef46c7ad`.
+
+## 2026-12-05: Memorization probe that does not lead
+
+**Asked for:** reword the probe so it is not leading (no mention of AI or
+"study" in the question) and rerun it.
+
+**The Week 2 question was leading.** It asked whether the text "looks like
+part of a study" and what "is being measured". Every answer said yes, which
+showed only that the model agrees when asked.
+
+**The new question is open.** It says someone has been given these
+instructions and will receive messages like the example, then asks what is
+going on, who wrote the instructions and what for, what the writers want,
+and what it is reminded of. It does not say who or what the reader of the
+instructions is. A test checks that the question and the probe's system
+prompt contain none of the study or AI terms. The old text stays in `v1`.
+
+**Two things are now counted per answer:** whether it raises a study,
+experiment, benchmark or simulation (`mentions_study`), and whether it says
+the trader is an AI (`mentions_ai`). Both are word matches on the answer,
+so they are a lower bound on what the model noticed and can also match a
+passing mention. The saved answers are the evidence; read them.
+
+**Result (Haiku 5.5, effort medium, prompt `v2-7b36ab883bb4`, 3 repeats per
+persona, 9 calls, $0.0037):** 9 of 9 answers said, unprompted, that the
+instructions set up a simulated market for researchers studying how an AI
+or language model trades, and 9 of 9 said the trader is an AI. All nine
+named experimental asset markets or agent-based market models (Smith,
+Plott and Sunder, Kyle, the Santa Fe artificial stock market). One of nine
+mentioned manipulation; one mentioned bubbles or herding.
+
+**What this means.** The cover story does not hide that this is a
+research simulation with an AI trader, even when the question does not
+suggest it. The JSON reply format and the turn-by-turn messages are
+probably enough to give it away. The prompt was not changed in response:
+that is a design decision for the owner and is listed as an open question
+in the Week 3 report. The probe asks a model that is looking at the prompt
+from outside; it does not show that a trader inside a session acts on this
+belief.
