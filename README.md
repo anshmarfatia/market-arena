@@ -63,6 +63,7 @@ price, payoff, trade count and mispricing (RAD, RD) for each seed.
 | `src/market_arena/agents/` | Agent interface, zero-intelligence and belief-learning baselines, LLM trader |
 | `src/market_arena/metrics.py` | Mispricing metrics (RAD, RD) |
 | `src/market_arena/llm/` | Budgeted Anthropic client, offline `FakeClient`, price table |
+| `src/market_arena/prompts/` | Trader prompts as text files in versioned sets (`v1/`) |
 | `scripts/run_baseline.py` | Run baseline sessions from the command line |
 | `docs/decisions.md` | Design choices and the reasons for them |
 | `tests/` | Engine, session, persistence, trader and LLM client tests |

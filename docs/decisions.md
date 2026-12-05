@@ -87,3 +87,26 @@ would produce a session that looks complete but has silent traders.
 **Thinking tokens.** `CallRecord.thinking_tokens` comes from
 `usage.output_tokens_details.thinking_tokens`. It is a part of
 `output_tokens`, not an addition, and is `None` when the API omits it.
+
+## 2026-12-05: Prompts as files (Week 2 task 5)
+
+**Prompts live inside the package, at `src/market_arena/prompts/`.** CLAUDE.md
+asked for `prompts/`. A directory at the repository root would not be part
+of the installed package, so the trader could find its prompts only when run
+from a source checkout. The package directory follows the precedent of
+`llm/prices.toml` and is loaded with `importlib.resources`.
+
+**The version string is the directory name plus a content digest**, for
+example `v1-6f4bef46c7ad`. A bare `v1` would rely on everyone remembering to
+rename the directory after an edit. With the digest, an edit that was not
+renamed still shows up in the logs as a different version. The digest covers
+the rules and the three persona files, each with its file name and length,
+and nothing else in the directory.
+
+**The rules file is a `string.Template` (`$mu`), not a `str.format` string.**
+The rules contain literal JSON braces, which `str.format` would require
+doubling. The rendered prompts are byte-identical to the ones PR #10 was
+tested with (checked by SHA-256 before and after the move).
+
+**The prompts are not frozen yet.** CLAUDE.md freezes them in Week 3. There
+is deliberately no test pinning the `v1` digest; add one at the freeze.
