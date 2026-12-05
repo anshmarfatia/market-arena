@@ -108,6 +108,7 @@ def run_session(
     *,
     condition: str = DEFAULT_CONDITION,
     replicate: int = 0,
+    on_event: Callable[[Event], None] | None = None,
 ) -> SessionResult:
     """Run one session with one agent per factory and return its result.
 
@@ -115,6 +116,10 @@ def run_session(
     `condition` and `replicate` are labels stored on the result; they do not
     affect the session. Both are checked before the session starts so a bad
     label cannot waste a run.
+
+    `on_event`, if given, is called with each event as soon as it is logged,
+    so a caller can write the session to disk while it runs. It must not
+    change the event.
 
     Raises:
         ValueError: If `condition` is not a safe label, `replicate` is
@@ -145,7 +150,10 @@ def run_session(
     tick_prices: list[float | None] = []
 
     def log(kind: str, tick: int, seat: int, **data: object) -> None:
-        events.append({"seq": len(events), "tick": tick, "seat": seat, "kind": kind, **data})
+        event = {"seq": len(events), "tick": tick, "seat": seat, "kind": kind, **data}
+        events.append(event)
+        if on_event is not None:
+            on_event(event)
 
     for tick in range(config.n_ticks):
         tick_trades: list[tuple[int, int]] = []

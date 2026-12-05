@@ -3,9 +3,19 @@ import math
 
 import pytest
 
-from market_arena.agents import ZeroIntelligence
+from market_arena.agents import Limit, ZeroIntelligence
 from market_arena.asset import AssetParams
-from market_arena.persist import FORMAT_VERSION, load_session, save_session
+from market_arena.persist import (
+    FORMAT_VERSION,
+    SessionJournal,
+    journal_path,
+    load_session,
+    run_and_save,
+    save_session,
+    session_path,
+    session_status,
+    set_aside_incomplete,
+)
 from market_arena.session import SessionConfig, run_session
 
 
@@ -184,3 +194,102 @@ def test_a_version_2_file_loads_as_replicate_zero(tmp_path):
     del payload["result"]["replicate"]
     path.write_text(json.dumps(payload), encoding="utf-8")
     assert load_session(path) == result
+
+
+# ---- journal and incomplete sessions -----------------------------------------
+
+
+class Crashing:
+    """Quotes for two turns, then fails, like a client error mid-session."""
+
+    name = "crashing"
+
+    def __init__(self):
+        self.turns = 0
+
+    def act(self, obs):
+        self.turns += 1
+        if self.turns > 2:
+            raise RuntimeError("the model stopped answering")
+        return [Limit("buy", 90 + self.turns, 1)]
+
+
+def read_journal(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_on_event_sees_every_event_in_order_as_it_is_logged():
+    seen = []
+    result = run_session(2, zi_factories(), SessionConfig(n_ticks=5), on_event=seen.append)
+    assert seen == result.events
+    assert [e["seq"] for e in seen] == list(range(len(seen)))
+
+
+def test_on_event_does_not_change_the_session():
+    plain = run_session(2, zi_factories())
+    watched = run_session(2, zi_factories(), on_event=lambda event: None)
+    assert plain == watched
+
+
+def test_run_and_save_matches_run_then_save_and_removes_the_journal(tmp_path):
+    result, path = run_and_save(4, zi_factories(), condition="zi-baseline", runs_dir=tmp_path)
+    assert path == tmp_path / "zi-baseline" / "seed0004" / "rep00.json"
+    assert result == run_session(4, zi_factories(), condition="zi-baseline")
+    assert load_session(path) == result
+    assert [p.name for p in path.parent.iterdir()] == ["rep00.json"]
+    assert json.loads(path.read_text(encoding="utf-8"))["status"] == "complete"
+    assert session_status(path) == "complete"
+
+
+def test_a_session_that_fails_leaves_a_journal_marked_incomplete(tmp_path):
+    factories = [lambda seat, rng, params: Crashing()] * 2
+    config = SessionConfig(n_ticks=6)
+    with pytest.raises(RuntimeError, match="stopped answering"):
+        run_and_save(1, factories, config, condition="llm-test", replicate=1, runs_dir=tmp_path)
+    path = session_path("llm-test", 1, 1, tmp_path)
+    assert not path.exists()
+    assert session_status(path) == "incomplete"
+    header, *events = read_journal(journal_path(path))
+    assert header["status"] == "incomplete"
+    assert (header["seed"], header["replicate"], header["condition"]) == (1, 1, "llm-test")
+    assert header["config"]["n_ticks"] == 6
+    assert [e["kind"] for e in events] == ["order"] * 4  # two turns each before the failure
+    assert [e["seq"] for e in events] == [0, 1, 2, 3]
+
+
+def test_an_incomplete_session_is_rerun_from_the_start_and_its_journal_kept(tmp_path):
+    crashing = [lambda seat, rng, params: Crashing()] * 2
+    for _ in range(2):
+        with pytest.raises(RuntimeError):
+            run_and_save(1, crashing, condition="llm-test", runs_dir=tmp_path)
+    result, path = run_and_save(1, zi_factories(2), condition="llm-test", runs_dir=tmp_path)
+    assert result == run_session(1, zi_factories(2), condition="llm-test")
+    assert sorted(p.name for p in path.parent.iterdir()) == [
+        "rep00.incomplete-01.jsonl",
+        "rep00.incomplete-02.jsonl",
+        "rep00.json",
+    ]
+
+
+def test_a_finished_session_is_never_rerun_in_place(tmp_path):
+    run_and_save(0, zi_factories(), runs_dir=tmp_path)
+    with pytest.raises(FileExistsError, match="finished session"):
+        run_and_save(0, zi_factories(), runs_dir=tmp_path)
+
+
+def test_status_of_a_session_that_never_ran_is_missing(tmp_path):
+    path = session_path("zi-baseline", 9, runs_dir=tmp_path)
+    assert session_status(path) == "missing"
+    assert set_aside_incomplete(path) is None
+
+
+def test_journal_refuses_to_append_to_an_existing_file(tmp_path):
+    path = tmp_path / "rep00.partial.jsonl"
+    with SessionJournal(path, {"seed": 0}) as journal:
+        journal.write({"seq": 0})
+    assert read_journal(path) == [
+        {"format": FORMAT_VERSION, "status": "incomplete", "seed": 0},
+        {"seq": 0},
+    ]
+    with pytest.raises(FileExistsError):
+        SessionJournal(path, {"seed": 0})

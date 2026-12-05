@@ -1,6 +1,7 @@
 import logging
 import os
 import socket
+import threading
 
 import anthropic
 import httpx2
@@ -8,6 +9,7 @@ import pytest
 
 from market_arena.llm import (
     AnthropicClient,
+    CallTimeout,
     FakeClient,
     LLMConfig,
     SpendCap,
@@ -390,6 +392,72 @@ def test_backoff_is_capped_and_waits_at_least_retry_after():
     client, _, fake_time = make_client(patient, unparseable, make_message())
     client.complete(SYSTEM, USER)
     assert fake_time.sleeps == [7.0, 2.0]
+
+
+# ---- hard deadline -----------------------------------------------------------
+
+
+class SlowSDK:
+    """Blocks on the first `slow` calls until released, then answers at once."""
+
+    def __init__(self, slow):
+        self.slow = slow
+        self.calls = 0
+        self.release = threading.Event()
+        self.messages = self
+
+    def create(self, **kwargs):
+        self.calls += 1
+        if self.calls <= self.slow:
+            self.release.wait(timeout=5)
+        return make_message("late" if self.calls <= self.slow else "on time")
+
+
+def slow_client(slow, **overrides):
+    sdk, fake_time = SlowSDK(slow), FakeTime()
+    config = make_config(timeout_s=0.05, **overrides)
+    client = AnthropicClient(
+        config, SpendCap(1.0), sdk_client=sdk, sleep=fake_time.sleep, clock=fake_time.clock
+    )
+    return client, sdk, fake_time
+
+
+def test_an_attempt_past_its_deadline_is_abandoned_and_retried():
+    client, sdk, fake_time = slow_client(slow=1)
+    try:
+        response = client.complete(SYSTEM, USER)
+    finally:
+        sdk.release.set()
+    assert response.text == "on time"
+    assert response.record.attempts == 2
+    assert fake_time.sleeps == [1.0]
+
+
+def test_deadline_on_every_attempt_raises_call_timeout_after_the_retries():
+    client, sdk, fake_time = slow_client(slow=99, max_retries=2)
+    try:
+        with pytest.raises(CallTimeout, match="0.05 s"):
+            client.complete(SYSTEM, USER)
+    finally:
+        sdk.release.set()
+    assert sdk.calls == 3
+    assert fake_time.sleeps == [1.0, 2.0]
+    assert client.records == [] and client.cap.spent_usd == 0
+
+
+def test_the_default_deadline_is_120_seconds():
+    assert make_config().timeout_s == 120.0
+
+
+def test_call_timeout_is_retryable():
+    assert is_retryable(CallTimeout("slow"))
+
+
+def test_an_error_inside_the_attempt_thread_reaches_the_caller():
+    error = status_error(anthropic.BadRequestError, 400)
+    client, _, _ = make_client(error)
+    with pytest.raises(anthropic.BadRequestError):
+        client.complete(SYSTEM, USER)
 
 
 # ---- spend cap ---------------------------------------------------------------

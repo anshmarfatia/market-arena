@@ -4,9 +4,11 @@ Usage:
     python scripts/run_llm_session.py --seed 0
     python scripts/run_llm_session.py --seed 0 --effort low
 
-The session is saved under `runs/<condition>/` before anything is printed
-about it, because a session with a real model cannot be regenerated from its
-seed. The script refuses to start if that file already exists, so a rerun
+Events are written to a journal under `runs/<condition>/` as the session
+runs, and the finished log is saved before anything is printed about it,
+because a session with a real model cannot be regenerated from its seed. A
+session that stops part-way is left marked incomplete; running the command
+again reruns it from the start. The script refuses to start if that file already exists, so a rerun
 cannot replace an earlier log; use `--replicate` to run the same seed again.
 
 The API key is read from `.env` (or the environment) by the SDK. It is never
@@ -35,9 +37,9 @@ from market_arena.llm import (
 from market_arena.llm.client import API_TEMPERATURE, Effort
 from market_arena.llm.env import load_env_file
 from market_arena.metrics import LLMSummary, llm_summary, rad, rd
-from market_arena.persist import RUNS_DIR, save_session, session_path
+from market_arena.persist import RUNS_DIR, run_and_save, session_path
 from market_arena.prompts import PERSONAS, Persona, load_prompts
-from market_arena.session import SessionConfig, SessionResult, run_session
+from market_arena.session import SessionConfig, SessionResult
 
 ClientFactory = Callable[[LLMConfig, SpendCap], LLMClient]
 
@@ -179,17 +181,22 @@ def main(argv: Sequence[str] | None = None, make_client: ClientFactory = real_cl
     print(f"worst-case cost:      ${estimate:.2f} (spend cap ${cap.limit_usd:.2f})")
 
     try:
-        result = run_session(
-            args.seed, factories, config, condition=args.condition, replicate=args.replicate
+        result, saved = run_and_save(
+            args.seed,
+            factories,
+            config,
+            condition=args.condition,
+            replicate=args.replicate,
+            runs_dir=args.runs_dir,
         )
     except anthropic.AuthenticationError as error:
         print(f"The API key was rejected: {error.message}")
         return EXIT_KEY_REJECTED
     except SpendCapExceeded as error:
         print(f"Stopped at the spend cap after ${cap.spent_usd:.4f}: {error}")
+        print("The session is incomplete. Run it again to replace it; it is not resumed.")
         return EXIT_CAP_REACHED
 
-    saved = save_session(result, path)
     print(f"saved:                {saved.as_posix()}")
     for line in report(result, llm_summary(result), cap):
         print(line)

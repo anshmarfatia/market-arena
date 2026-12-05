@@ -278,3 +278,36 @@ stored as `runs/<condition>/seed0003/rep00.json`.
   a field, and refusing version 2 would have made the Week 2 logs
   unreadable for no gain.
 - **Replicates are numbered from 0 and written with two digits.**
+
+## 2026-12-05: Hard call deadline and incremental session logs
+
+**Asked for:** a hard per-call timeout of 120 s with retry; events written
+to disk as the session runs; unfinished sessions marked incomplete and
+rerun, never resumed.
+
+**The deadline is enforced with a thread, not the SDK timeout.** The SDK
+timeout applies to each network phase (connect, read, write) separately, so
+a slow trickle of bytes can outlast it, and it did not stop the two stalled
+calls in Week 2. Each attempt now runs in a daemon thread that the caller
+waits on for at most `timeout_s`. A thread cannot be killed, so an abandoned
+attempt keeps running in the background until the SDK gives up.
+
+**Cost of an abandoned attempt is unknown.** If the server finished the
+request after the deadline, it was billed and nothing here records it. The
+spend figures are therefore a lower bound whenever a `CallTimeout` occurred.
+The `attempts` field of each call shows where that could have happened.
+
+**The deadline is per attempt.** With 4 retries and backoff, one call can
+still take about 10 minutes before the session fails.
+
+**Events go to a journal file, and the finished log is written at the
+end.** JSON cannot be appended to, so events are appended to
+`rep00.partial.jsonl` (one JSON object per line, flushed each time) and the
+usual `rep00.json` is written once the session completes, after which the
+journal is deleted. "Incomplete" is therefore a fact about the files (a
+journal without a finished log), and the journal's header line also says
+`"status": "incomplete"`. Finished logs say `"status": "complete"`.
+
+**The journal of a failed attempt is kept** as `rep00.incomplete-01.jsonl`
+when the session is rerun. It is the only record of calls that were paid
+for. Analyses read only `rep*.json` files and never see it.

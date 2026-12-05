@@ -39,6 +39,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   model the trader prompt for each persona, ask whether it looks like part
   of a study and what is being measured, and save the answers under
   `runs/probe/`.
+- A hard wall-clock deadline on every model call attempt (`timeout_s`, 120 s
+  by default). An attempt that passes it raises `CallTimeout` and is retried.
+- `persist.run_and_save`: journals a session's events to
+  `rep00.partial.jsonl` as it runs, then writes the finished log. A session
+  that stops part-way stays marked incomplete and is rerun from the start,
+  never resumed. `session_status`, `set_aside_incomplete`, `SessionJournal`.
+- `run_session(..., on_event=...)` is called with each event as it is logged.
 - `docs/decisions.md`: design choices and their reasons.
 - `market_arena.llm`: `AnthropicClient`, a thin wrapper over the Anthropic
   SDK with a cached system prompt, retries on rate limits and transient
