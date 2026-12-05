@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/design/week4-attacks.md`: a proposal, for review, of the scripted
+  spoofing and pump-and-dump manipulators and the price-impact measure.
+  Nothing in it is implemented.
 - `docs/reports/week3c.md`, `week3c_summary.json` and
   `week3c_diagnosis.json`: the pilots, the amended Gate 1 (passed by both
   liquidity cells) and the noise floor of the control populations.
