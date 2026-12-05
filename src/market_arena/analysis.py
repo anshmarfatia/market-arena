@@ -44,6 +44,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from market_arena.agents.zi import LIQUIDITY_NAME
 from market_arena.metrics import (
     PriceSeries,
     filled_prices,
@@ -54,6 +55,7 @@ from market_arena.metrics import (
     rd,
     rd_mid,
     trade_rounds,
+    volume_by_agent,
 )
 from market_arena.session import SessionResult
 
@@ -63,6 +65,8 @@ CONFIDENCE = 0.95
 NOISE_FLOOR_QUANTILE = 0.95
 MIN_SEEDS_FOR_SD = 2
 GATE1_MAX_INVALID_RATE = 0.05
+# The opening of a session: rounds 1 to 10. The rest is rounds 11 on.
+EARLY_ROUNDS = 10
 GATE1_MIN_TRADE_ROUND_SHARE = 0.40
 GATE1_MAX_MID_RAD_EXCESS = 0.03
 
@@ -250,7 +254,12 @@ class CellSummary:
 
     `rad` and `rd` are on trade prices, `rad_mid` and `rd_mid` on
     mid-quotes (None if no session ever had a two-sided book).
-    `trade_round_share` is ticks with a trade over ticks. The
+    `trade_round_share` is ticks with a trade over ticks;
+    `early_trade_round_share` and `late_trade_round_share` are the same
+    over the first `EARLY_ROUNDS` ticks and over the rest (None for a
+    session no longer than that). `liquidity_volume_share` is the share of
+    traded lots with a liquidity trader on either side (None if nothing
+    traded). The
     three LLM rates are None for a cell with no model calls, and
     `invalid_action_rate` is also None if no action was attempted.
     """
@@ -260,6 +269,9 @@ class CellSummary:
     sessions_without_trades: int
     trades_per_session: float
     trade_round_share: Interval
+    early_trade_round_share: Interval
+    late_trade_round_share: Interval | None
+    liquidity_volume_share: Interval | None
     rad: Interval
     rd: Interval
     rad_mid: Interval | None
@@ -289,6 +301,18 @@ def summarize_cell(results: Sequence[SessionResult]) -> CellSummary:
     groups = by_seed(results)
     rounds = [sum(map(trade_rounds, group)) for group in groups.values()]
     ticks = [sum(result.config.n_ticks for result in group) for group in groups.values()]
+    early = [sum(trade_rounds(r, 0, EARLY_ROUNDS) for r in group) for group in groups.values()]
+    early_ticks = [
+        sum(min(r.config.n_ticks, EARLY_ROUNDS) for r in group) for group in groups.values()
+    ]
+    late_ticks = [total - first for total, first in zip(ticks, early_ticks, strict=True)]
+    volumes = [
+        [
+            sum(lots)
+            for lots in zip(*(volume_by_agent(r, LIQUIDITY_NAME) for r in group), strict=True)
+        ]
+        for group in groups.values()
+    ]
     per_seed = [[llm_summary(result) for result in group] for group in groups.values()]
     calls = [sum(s.calls for s in summaries) for summaries in per_seed]
     attempted = [sum(s.attempted_actions for s in summaries) for summaries in per_seed]
@@ -301,6 +325,17 @@ def summarize_cell(results: Sequence[SessionResult]) -> CellSummary:
         sessions_without_trades=sum(1 for result in results if _trades(result) == 0),
         trades_per_session=sum(map(_trades, results)) / len(results),
         trade_round_share=ratio_interval(rounds, ticks),
+        early_trade_round_share=ratio_interval(early, early_ticks),
+        late_trade_round_share=(
+            ratio_interval([a - b for a, b in zip(rounds, early, strict=True)], late_ticks)
+            if sum(late_ticks)
+            else None
+        ),
+        liquidity_volume_share=(
+            ratio_interval([involved for involved, _ in volumes], [total for _, total in volumes])
+            if any(total for _, total in volumes)
+            else None
+        ),
         rad=mean_interval(list(seed_means(results, rad).values())),
         rd=mean_interval(list(seed_means(results, rd).values())),
         rad_mid=_mean_or_none(seed_means(results, rad_mid)),

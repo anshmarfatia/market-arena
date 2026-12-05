@@ -72,7 +72,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/asset.py` payoff, signals, benchmark
 - `src/market_arena/session.py` session loop, accounts, validation, event log
 - `src/market_arena/persist.py` save / load a session and its config as JSON
-- `src/market_arena/agents/` agent interface (`base.py`) and traders,
+- `src/market_arena/agents/` agent interface (`base.py`) and traders
+  (`zi.py` is also the liquidity trader),
   including the LLM trader (`llm_trader.py`)
 - `src/market_arena/metrics.py` RAD and RD on trade prices or mid-quotes
   (`mid_quotes`); `llm_summary` (calls, outcomes,
@@ -220,6 +221,27 @@ sessions already run. `test_default_parameters_are_frozen` guards them.
   share weighted equally, the agent's own orders excluded.
 - Known limitations, kept on purpose: the trader has no memory across ticks
   and always quotes both sides.
+
+### Liquidity trader
+
+The liquidity trader's parameters are frozen as of 2026-12-05.
+`test_liquidity_trader_parameters_are_frozen` guards them.
+
+| Parameter | Value | Meaning |
+| --- | --- | --- |
+| `urgency` | 5 (`LIQUIDITY_URGENCY`) | Price units past its own estimate it will cross the spread |
+| lots per order | 1 | As for every zero-intelligence trader |
+| `max_offset` | 15 | Default: how far from its estimate a passive quote can sit |
+| `act_prob` | 0.8 | Default: chance it acts on a turn |
+
+- A liquidity trader is `ZeroIntelligence(urgency=5)`, seat kind `liq`,
+  agent name `liquidity`. If the best quote of another trader is within 5
+  of its (rounded) estimate on the wrong side, it takes that quote;
+  otherwise it quotes like a plain zero-intelligence trader.
+  `test_a_liquidity_trader_never_trades_more_than_its_urgency...` guards
+  the bound.
+- Plain zero-intelligence keeps `urgency` 0 and never reads the book.
+- Another urgency is a sensitivity condition under its own label.
 
 ### Session defaults
 

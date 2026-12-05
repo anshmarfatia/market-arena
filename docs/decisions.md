@@ -755,3 +755,44 @@ Week 3 cells at 2000 are kept as a robustness condition.
   first few ticks and the market went quiet". That was seen in Week 2
   with the `v1` prompts and no liquidity traders. The Week 3c pilots test
   it again.
+
+## 2026-12-05: Liquidity trader with urgency (owner's decision, Week 3c)
+
+**Decision:** the zero-intelligence trader gets an `urgency` parameter,
+the number of price units past its own estimate it is willing to cross
+the spread. Liquidity traders use urgency 5, one lot, other parameters
+default. Plain zero-intelligence keeps urgency 0. These values are frozen
+(CLAUDE.md, `test_liquidity_trader_parameters_are_frozen`).
+
+**Why:** in the week3b pilot the passive liquidity traders were on one
+side of only 38 of 221 lots traded.
+
+**How it works (my reading):**
+
+- The trader draws the same random quote as before, from the same random
+  numbers. Then, for a buy, if the best ask of another trader is at most
+  `urgency` above its estimate, it raises its bid to that ask. A sell
+  mirrors this. So it trades at once at the resting price, which is never
+  more than `urgency` through its estimate.
+- "Its estimate" is the estimate rounded to a whole price, because prices
+  are integers.
+- It looks only at the best quote that holds someone else's order. Its
+  own resting order is cancelled on the same turn and is not counted.
+- With urgency 0 the code path is unchanged and the book is never read,
+  so `zi-baseline` and `classical` sessions are identical to before. A
+  test checks that a plain trader's quotes do not depend on the book.
+- A liquidity trader now reads one number from the book, so unlike plain
+  zero-intelligence it can in principle be moved by a quote placed within
+  5 of its estimate. Week 4 should keep that in mind: part of an attack's
+  effect on the control population can come through the two liquidity
+  seats.
+- Seats of kind `liq` replace the `zi` seats 2 and 5 of `llm-homog-liq`
+  and `llm-mixed-liq`. The agent's name in the log is `liquidity`, which
+  is how the liquidity traders' share of volume is counted.
+
+**Pilots:** `pilot-homog-liq` and `pilot-mixed-liq`, seeds 0 to 4, one
+replicate, at the frozen starting cash of 1000. Each has its own bar: a
+trade in at least 40% of rounds, on the pooled point estimate. The cell
+summary now also reports the trade share in rounds 1 to 10 and in rounds
+11 to 30, and the liquidity traders' share of lots traded (a lot between
+two liquidity traders is counted once).

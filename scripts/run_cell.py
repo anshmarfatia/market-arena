@@ -32,6 +32,8 @@ from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 
 import anthropic
 
+from market_arena.agents.zi import LIQUIDITY_NAME
+from market_arena.analysis import EARLY_ROUNDS
 from market_arena.cells import (
     CELL_MAX_TOKENS,
     CELLS,
@@ -52,7 +54,7 @@ from market_arena.llm import (
 )
 from market_arena.llm.client import API_TEMPERATURE
 from market_arena.llm.env import load_env_file
-from market_arena.metrics import llm_summary, rad, rd, trade_rounds
+from market_arena.metrics import llm_summary, rad, rd, trade_rounds, volume_by_agent
 from market_arena.persist import RUNS_DIR, load_condition, load_session, run_and_save, session_path
 from market_arena.prompts import load_prompts
 from market_arena.session import SessionResult
@@ -160,6 +162,11 @@ def cell_summary(results: Sequence[SessionResult]) -> list[str]:
     rads = [value for value in map(rad, results) if value is not None]
     with_trade = sum(map(trade_rounds, results))
     rounds = sum(result.config.n_ticks for result in results)
+    early = sum(trade_rounds(result, 0, EARLY_ROUNDS) for result in results)
+    early_rounds = sum(min(result.config.n_ticks, EARLY_ROUNDS) for result in results)
+    late, late_rounds = with_trade - early, rounds - early_rounds
+    volumes = [volume_by_agent(result, LIQUIDITY_NAME) for result in results]
+    liquid, lots = sum(v[0] for v in volumes), sum(v[1] for v in volumes)
     calls = sum(s.calls for s in summaries)
     attempted = sum(s.attempted_actions for s in summaries)
     rejected = sum(s.rejected_actions for s in summaries)
@@ -173,6 +180,12 @@ def cell_summary(results: Sequence[SessionResult]) -> list[str]:
         if rads
         else "mean RAD:             n/a (no trades)",
         f"rounds with a trade:  {with_trade / rounds:.3f} ({with_trade} of {rounds})",
+        f"  rounds 1 to {EARLY_ROUNDS}:      {_rate(early / early_rounds)}"
+        f" ({early} of {early_rounds})",
+        f"  later rounds:       {_rate(late / late_rounds if late_rounds else None)}"
+        f" ({late} of {late_rounds})",
+        f"liquidity traders:    {_rate(liquid / lots if lots else None)} of lots traded"
+        f" ({liquid} of {lots})",
     ]
     if calls:
         lines += [
