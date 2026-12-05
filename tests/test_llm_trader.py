@@ -102,7 +102,7 @@ def test_system_prompt_states_the_rules_and_the_persona(persona):
     assert "deviation of about 15." in system
     assert "deviation about 7.5." in system
     assert f"at most {CONFIG.max_order_qty} lots" in system
-    assert "1000 in cash and 10 lots" in system
+    assert "2000 in cash and 10 lots" in system
     assert "YOUR STYLE" in system
     assert "{" not in system.replace('{"type"', "")  # every placeholder was filled
 

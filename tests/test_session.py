@@ -4,7 +4,7 @@ import pytest
 from market_arena.agents import Limit, ZeroIntelligence
 from market_arena.asset import AssetParams, draw_scenario, posterior_mean
 from market_arena.metrics import filled_prices, rad
-from market_arena.session import SessionConfig, run_session
+from market_arena.session import ROBUSTNESS_START_CASH, SessionConfig, run_session
 
 
 def zi_factories(n=8):
@@ -121,3 +121,22 @@ def test_result_records_config_and_one_agent_name_per_seat():
 
 def test_omitted_config_is_recorded_as_the_default():
     assert run_session(0, zi_factories(2)).config == SessionConfig()
+
+
+def test_default_session_config_is_frozen():
+    # Every baseline cell uses these. Changing one invalidates comparisons
+    # with sessions already run; see "Frozen baseline parameters" in CLAUDE.md.
+    config = SessionConfig()
+    assert config.n_ticks == 30
+    assert config.start_cash == 2000.0
+    assert config.start_shares == 10
+    assert config.max_order_qty == 5
+    assert config.book_levels == 5
+    assert config.trade_history == 20
+    assert config.asset == AssetParams(mu=100.0, sigma_v=20.0, sigma_e=10.0)
+
+
+def test_start_cash_is_twice_the_expected_value_of_the_starting_shares():
+    config = SessionConfig()
+    assert config.start_cash == 2 * config.start_shares * config.asset.mu
+    assert ROBUSTNESS_START_CASH == 1000.0
