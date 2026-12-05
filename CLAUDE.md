@@ -82,6 +82,11 @@ short paper. Correctness and reproducibility matter more than speed.
 - Secrets live in `.env` (git-ignored). Never print or commit an API key.
 - Raw session logs go in `runs/` (git-ignored), one file per session at
   `runs/<condition>/seed0003/rep00.json`. Commit only small summaries.
+- Run LLM sessions with `persist.run_and_save`. It journals events to
+  `rep00.partial.jsonl` while the session runs. A journal with no finished
+  log beside it marks an incomplete session. An incomplete session is rerun
+  from the start, never resumed, and never enters an analysis. Its journal
+  is kept as `rep00.incomplete-01.jsonl`.
 - A replicate is a repeated run of the same condition and seed. Replicates
   share the scenario, the turn order and every classical seat's random
   stream. They differ only in the model's sampled replies.
@@ -231,6 +236,9 @@ The `SessionConfig` defaults are frozen as of 2026-12-05.
   it to a new directory and edit the copy.
 - All model calls go through `market_arena.llm` (`AnthropicClient`, or
   `FakeClient` in tests). Do not call the SDK directly anywhere else.
+- Every call attempt has a hard wall-clock deadline of 120 s
+  (`LLMConfig.timeout_s`) and is retried when it passes it. A request
+  abandoned this way may still be billed; that cost is not in the logs.
 - **Temperature cannot be set.** The current API rejects the `temperature`
   parameter on every model, so all calls sample at the default of 1.0.
   `LLMConfig.temperature` must be given and must be 1.0; it is recorded, not

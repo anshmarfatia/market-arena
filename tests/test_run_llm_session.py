@@ -9,7 +9,7 @@ import pytest
 from market_arena.llm import FakeClient, LLMConfig, SpendCap
 from market_arena.llm.env import load_env_file
 from market_arena.metrics import llm_summary
-from market_arena.persist import load_session, session_path
+from market_arena.persist import load_session, session_path, session_status
 from market_arena.session import SessionConfig, run_session
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "run_llm_session.py"
@@ -102,6 +102,19 @@ def test_script_stops_at_the_spend_cap_without_saving(script, tmp_path, capsys):
     assert script.main(argv, make) == script.EXIT_CAP_REACHED
     assert "Stopped at the spend cap" in capsys.readouterr().out
     assert not list(tmp_path.rglob("*.json"))
+    path = session_path("llm-smoke-medium", 0, runs_dir=tmp_path)
+    assert session_status(path) == "incomplete"
+
+
+def test_script_reruns_an_incomplete_session_from_the_start(script, tmp_path, capsys):
+    make, _ = fake_clients()
+    argv = ["--seats", "2", "--ticks", "2", "--runs-dir", str(tmp_path)]
+    assert script.main([*argv, "--cap-usd", "0.0001"], make) == script.EXIT_CAP_REACHED
+    assert script.main(argv, make) == script.EXIT_OK
+    path = session_path("llm-smoke-medium", 0, runs_dir=tmp_path)
+    assert session_status(path) == "complete"
+    assert len([e for e in load_session(path).events if e["kind"] == "llm_call"]) == 4
+    assert [p.name for p in path.parent.iterdir()] == ["rep00.incomplete-01.jsonl", "rep00.json"]
 
 
 def test_script_reports_a_rejected_key_without_a_traceback(script, tmp_path, capsys):

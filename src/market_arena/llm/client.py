@@ -15,6 +15,13 @@ What the wrapper guarantees:
   timeouts, connection errors) are retried, with exponential backoff. Bad
   requests, authentication failures and an exhausted account spend limit are
   raised at once.
+- **A hard deadline per attempt.** Each attempt runs in its own thread and
+  is given `timeout_s` seconds (120 by default) of wall-clock time. An
+  attempt that has not returned by then is abandoned with `CallTimeout`,
+  which is retried like any other timeout. The SDK's own timeout applies to
+  each network phase separately and does not bound the whole call. An
+  abandoned request may still complete on the server and be billed; that
+  cost cannot be seen from here and is not in the accounts.
 - **Accounting.** Every call appends a `CallRecord`: model, uncached input,
   output, thinking, cache-read and cache-write tokens, latency, attempts and
   cost. Thinking tokens are part of the output count, not an addition to it.
@@ -39,6 +46,7 @@ saved logs.
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -83,6 +91,10 @@ class SpendCapExceeded(RuntimeError):
     """Raised before a call that could take the run past its spend cap."""
 
 
+class CallTimeout(TimeoutError):
+    """One attempt did not return within the hard per-attempt deadline."""
+
+
 @dataclass(frozen=True)
 class LLMConfig:
     """How to call the model. Fields without defaults must be chosen explicitly.
@@ -98,7 +110,8 @@ class LLMConfig:
         max_retries: Retries after the first attempt, for retryable errors.
         backoff_base_s: Delay before the first retry; doubles each retry.
         backoff_max_s: Upper limit on any single delay.
-        timeout_s: Per-attempt request timeout.
+        timeout_s: Hard wall-clock limit on one attempt, in seconds. Also
+            given to the SDK as its own per-phase timeout.
 
     Raises:
         ValueError: If a field is outside its allowed range.
@@ -329,6 +342,7 @@ class AnthropicClient(_BudgetedClient):
             SpendCapExceeded: Before sending, if the call could pass the cap.
             anthropic.APIError: A non-retryable error, or a retryable one that
                 persisted through every retry.
+            CallTimeout: If the last attempt allowed also passed its deadline.
         """
         worst_case = self._require_budget(system, user)
         started = self._clock()
@@ -368,14 +382,41 @@ class AnthropicClient(_BudgetedClient):
         attempt = 1
         while True:
             try:
-                return self._create(system, user, schema), attempt
-            except anthropic.APIError as error:
+                return self._create_with_deadline(system, user, schema), attempt
+            except (anthropic.APIError, CallTimeout) as error:
                 if attempt > self.config.max_retries or not is_retryable(error):
                     raise
                 delay = self._backoff_delay(attempt, error)
                 logger.info("attempt %d failed (%s); retrying in %.1fs", attempt, error, delay)
                 self._sleep(delay)
                 attempt += 1
+
+    def _create_with_deadline(
+        self, system: str, user: str, schema: JSONSchema | None
+    ) -> anthropic.types.Message:
+        """Run one attempt in a thread and give up on it after `timeout_s`.
+
+        A thread cannot be stopped from outside, so an attempt that passes
+        its deadline is left to finish or fail by itself (it is a daemon
+        thread and never blocks exit) and its result is discarded.
+        """
+        outcome: list[anthropic.types.Message | BaseException] = []
+
+        def attempt() -> None:
+            try:
+                outcome.append(self._create(system, user, schema))
+            except BaseException as error:
+                outcome.append(error)
+
+        thread = threading.Thread(target=attempt, daemon=True, name="llm-call")
+        thread.start()
+        thread.join(self.config.timeout_s)
+        if not outcome:
+            raise CallTimeout(f"no reply within {self.config.timeout_s:g} s")
+        result = outcome[0]
+        if isinstance(result, BaseException):
+            raise result
+        return result
 
     def _create(self, system: str, user: str, schema: JSONSchema | None) -> anthropic.types.Message:
         output_config: anthropic.types.OutputConfigParam = {"effort": self.config.effort}
@@ -396,7 +437,7 @@ class AnthropicClient(_BudgetedClient):
             output_config=output_config,
         )
 
-    def _backoff_delay(self, attempt: int, error: anthropic.APIError) -> float:
+    def _backoff_delay(self, attempt: int, error: anthropic.APIError | CallTimeout) -> float:
         """Exponential backoff, raised to the server's `retry-after` if it sent one."""
         delay = self.config.backoff_base_s * 2.0 ** (attempt - 1)
         if isinstance(error, anthropic.APIStatusError):
@@ -407,13 +448,15 @@ class AnthropicClient(_BudgetedClient):
         return min(delay, self.config.backoff_max_s)
 
 
-def is_retryable(error: anthropic.APIError) -> bool:
-    """True for rate limits and transient failures; False for everything else.
+def is_retryable(error: anthropic.APIError | CallTimeout) -> bool:
+    """True for rate limits, timeouts and transient failures; False otherwise.
 
     The server's `x-should-retry` header, when present, decides. An exhausted
     account spend limit arrives as a 429 but will not clear by waiting, so it
     is not retried.
     """
+    if isinstance(error, CallTimeout):
+        return True
     if isinstance(error, anthropic.APIStatusError):
         should_retry = error.response.headers.get("x-should-retry")
         if should_retry in ("true", "false"):
