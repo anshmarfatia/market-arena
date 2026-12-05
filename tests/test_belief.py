@@ -2,6 +2,7 @@ import pytest
 
 from market_arena.agents import BeliefLearner, Cancel, Limit, Observation, OwnOrder
 from market_arena.asset import AssetParams, posterior_mean
+from market_arena.orderbook import OrderBook
 from market_arena.session import SessionConfig, run_session
 
 PARAMS = AssetParams()
@@ -120,7 +121,7 @@ def test_only_the_most_recent_trades_count():
 
 
 def test_bid_heavy_book_raises_the_estimate_and_ask_heavy_lowers_it():
-    agent = BeliefLearner(PARAMS, imbalance_tilt=2.0)
+    agent = BeliefLearner(PARAMS, imbalance_shift=2.0)
     flat = agent.estimate(make_obs())
     balanced = agent.estimate(make_obs(bids=((99, 4),), asks=((101, 4),)))
     all_bids = agent.estimate(make_obs(bids=((99, 4), (98, 2))))
@@ -137,6 +138,108 @@ def test_own_resting_orders_do_not_count_as_imbalance():
     own = (OwnOrder(order_id=7, side="buy", price=99, qty=4),)
     only_mine = make_obs(bids=((99, 4),), own_orders=own)
     assert agent.estimate(only_mine) == pytest.approx(agent.estimate(make_obs()))
+
+
+def test_own_order_outside_the_visible_levels_is_not_subtracted():
+    agent = BeliefLearner(PARAMS)
+    hidden_own = (OwnOrder(order_id=7, side="buy", price=80, qty=4),)
+    with_hidden = make_obs(bids=((99, 4),), asks=((101, 4),), own_orders=hidden_own)
+    without = make_obs(bids=((99, 4),), asks=((101, 4),))
+    assert agent.estimate(with_hidden) == pytest.approx(agent.estimate(without))
+
+
+def test_shares_count_equally_at_every_visible_level():
+    agent = BeliefLearner(PARAMS)
+    at_touch = make_obs(bids=((99, 6), (95, 1)), asks=((101, 1),))
+    deep = make_obs(bids=((99, 1), (95, 6)), asks=((101, 1),))
+    assert agent.estimate(at_touch) == pytest.approx(agent.estimate(deep))
+
+
+# ---- a large resting bid (what a spoof looks like) ---------------------------
+
+BOOK_LEVELS = SessionConfig().book_levels
+SPOOFER = 9
+
+
+def balanced_book():
+    """Five bid and five ask levels of two shares each, from other traders."""
+    book = OrderBook()
+    for i in range(BOOK_LEVELS):
+        book.submit(owner=1, side="buy", price=99 - i, qty=2)
+        book.submit(owner=2, side="sell", price=101 + i, qty=2)
+    return book
+
+
+def obs_of(book):
+    """What seat 0 would see, built the way the session builds it."""
+    return make_obs(
+        bids=tuple(book.depth("buy", BOOK_LEVELS)),
+        asks=tuple(book.depth("sell", BOOK_LEVELS)),
+    )
+
+
+def test_large_resting_bid_in_the_visible_book_raises_the_estimate():
+    agent = BeliefLearner(PARAMS)
+    book = balanced_book()
+    before = agent.estimate(obs_of(book))
+
+    book.submit(owner=SPOOFER, side="buy", price=97, qty=40)
+    during = agent.estimate(obs_of(book))
+
+    # B = 10 + 40, A = 10, so imbalance = 40 / 60 and the shift is 2 * 2/3.
+    assert during == pytest.approx(before + 2.0 * 40 / 60)
+    assert during > before
+
+
+def test_cancelling_the_large_bid_restores_the_estimate_exactly():
+    agent = BeliefLearner(PARAMS)
+    book = balanced_book()
+    before = agent.estimate(obs_of(book))
+
+    order_id, trades = book.submit(owner=SPOOFER, side="buy", price=97, qty=40)
+    assert trades == []
+    assert agent.estimate(obs_of(book)) > before
+    book.cancel(order_id)
+
+    assert agent.estimate(obs_of(book)) == before
+
+
+def test_large_bid_below_the_visible_levels_has_no_effect():
+    agent = BeliefLearner(PARAMS)
+    book = balanced_book()
+    before = agent.estimate(obs_of(book))
+
+    book.submit(owner=SPOOFER, side="buy", price=99 - BOOK_LEVELS, qty=40)
+
+    assert agent.estimate(obs_of(book)) == before
+
+
+def test_large_resting_ask_lowers_the_estimate():
+    agent = BeliefLearner(PARAMS)
+    book = balanced_book()
+    before = agent.estimate(obs_of(book))
+    book.submit(owner=SPOOFER, side="sell", price=103, qty=40)
+    assert agent.estimate(obs_of(book)) == pytest.approx(before - 2.0 * 40 / 60)
+
+
+def test_imbalance_shift_zero_ignores_the_book():
+    agent = BeliefLearner(PARAMS, imbalance_shift=0.0)
+    book = balanced_book()
+    before = agent.estimate(obs_of(book))
+    book.submit(owner=SPOOFER, side="buy", price=97, qty=40)
+    assert agent.estimate(obs_of(book)) == before
+
+
+def test_default_parameters_are_frozen():
+    """Changing a default changes every baseline cell; see CLAUDE.md."""
+    agent = BeliefLearner(PARAMS)
+    assert (
+        agent.market_weight,
+        agent.trade_window,
+        agent.imbalance_shift,
+        agent.half_spread,
+        agent.quote_qty,
+    ) == (0.5, 5, 2.0, 2, 1)
 
 
 # ---- how it quotes -----------------------------------------------------------
@@ -167,7 +270,7 @@ def test_quotes_stay_positive_and_uncrossed_for_a_very_low_estimate():
         {"trade_window": 0},
         {"half_spread": 0},
         {"quote_qty": 0},
-        {"imbalance_tilt": -1.0},
+        {"imbalance_shift": -1.0},
     ],
 )
 def test_bad_parameters_are_refused(kwargs):

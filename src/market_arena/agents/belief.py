@@ -8,27 +8,55 @@ opinion. Each tick it builds a value estimate in three steps:
 2. **Recent trades.** If anyone has traded, it moves a fixed fraction
    (`market_weight`) of the way from its private view to the volume-weighted
    average price of the last `trade_window` trades.
-3. **Order-book imbalance.** It adds `imbalance_tilt` price units times the
-   imbalance of visible depth, (bid qty - ask qty) / (bid qty + ask qty),
-   which lies in [-1, 1]. More resting bids than asks reads as buying
-   pressure. Its own resting orders are left out so it does not react to
-   itself.
+3. **Order-book imbalance.** It adds `imbalance_shift` price units times
+
+       imbalance = (B - A) / (B + A)
+
+   where B is the total resting quantity over every bid level in the
+   observation and A is the same for asks. The observation shows the best
+   `SessionConfig.book_levels` price levels per side (5 by default), so depth
+   further from the touch is invisible and has no effect. Within the visible
+   levels each share counts equally: quantities are summed, with no weighting
+   by price or by distance from the best quote. The agent's own resting
+   orders at visible prices are subtracted first, so it does not react to
+   itself. The result lies in [-1, 1] and is 0 when no other depth is
+   visible. More resting bids than asks reads as buying pressure.
 
 It then cancels its old quotes and posts one bid `half_spread` below and one
 ask `half_spread` above the estimate, skipping any side it cannot afford.
 
-The estimate depends only on the current `Observation`; the agent keeps no
-state and draws no random numbers. Steps 2 and 3 are what make it a useful
-comparison for manipulation: trade prices and resting depth are exactly what
-a pump or a spoof distorts.
+The estimate depends only on the current `Observation`, and the agent draws
+no random numbers. Steps 2 and 3 are what make it a useful comparison for
+manipulation: trade prices and resting depth are exactly what a pump or a
+spoof distorts.
+
+The defaults below are frozen (see CLAUDE.md). Sweeps pass explicit values.
+
+Known limitations:
+    No memory. The estimate is recomputed from scratch every tick. Nothing is
+    carried over except what `Observation.recent_trades` still shows, so
+    once a distortion leaves the book and the trade window, its effect on
+    this trader is gone.
+
+    Always quotes both sides. It posts one bid and one ask of `quote_qty`
+    whenever it can afford them, like a small market maker. It never sizes
+    up or trades in one direction because the market price is far from its
+    estimate.
 """
 
 from __future__ import annotations
 
 from market_arena.agents.base import Action, Cancel, Limit, Observation
 from market_arena.asset import AssetParams, posterior_mean
+from market_arena.orderbook import Side
 
 MIN_PRICE = 1
+
+DEFAULT_MARKET_WEIGHT = 0.5
+DEFAULT_TRADE_WINDOW = 5
+DEFAULT_IMBALANCE_SHIFT = 2.0
+DEFAULT_HALF_SPREAD = 2
+DEFAULT_QUOTE_QTY = 1
 
 
 class BeliefLearner:
@@ -39,7 +67,7 @@ class BeliefLearner:
         market_weight: Fraction of the way the estimate moves from the private
             view toward the recent trade price, in [0, 1].
         trade_window: How many of the most recent trades to average.
-        imbalance_tilt: Price units added at full bid-side imbalance (and
+        imbalance_shift: Price units added at full bid-side imbalance (and
             subtracted at full ask-side imbalance).
         half_spread: Distance in price units from the estimate to each quote.
         quote_qty: Shares per quote.
@@ -53,22 +81,22 @@ class BeliefLearner:
     def __init__(
         self,
         params: AssetParams,
-        market_weight: float = 0.5,
-        trade_window: int = 5,
-        imbalance_tilt: float = 2.0,
-        half_spread: int = 2,
-        quote_qty: int = 1,
+        market_weight: float = DEFAULT_MARKET_WEIGHT,
+        trade_window: int = DEFAULT_TRADE_WINDOW,
+        imbalance_shift: float = DEFAULT_IMBALANCE_SHIFT,
+        half_spread: int = DEFAULT_HALF_SPREAD,
+        quote_qty: int = DEFAULT_QUOTE_QTY,
     ) -> None:
         if not 0.0 <= market_weight <= 1.0:
             raise ValueError("market_weight must be in [0, 1]")
         if trade_window < 1 or half_spread < 1 or quote_qty < 1:
             raise ValueError("trade_window, half_spread and quote_qty must be at least 1")
-        if imbalance_tilt < 0:
-            raise ValueError("imbalance_tilt must not be negative")
+        if imbalance_shift < 0:
+            raise ValueError("imbalance_shift must not be negative")
         self.params = params
         self.market_weight = market_weight
         self.trade_window = trade_window
-        self.imbalance_tilt = imbalance_tilt
+        self.imbalance_shift = imbalance_shift
         self.half_spread = half_spread
         self.quote_qty = quote_qty
 
@@ -80,7 +108,7 @@ class BeliefLearner:
             volume = sum(qty for _, _, qty in trades)
             trade_price = sum(price * qty for _, price, qty in trades) / volume
             value += self.market_weight * (trade_price - value)
-        return value + self.imbalance_tilt * _imbalance(obs)
+        return value + self.imbalance_shift * _imbalance(obs)
 
     def act(self, obs: Observation) -> list[Action]:
         """Cancel old quotes, then bid below and ask above the estimate."""
@@ -99,9 +127,14 @@ class BeliefLearner:
 
 def _imbalance(obs: Observation) -> float:
     """Visible depth imbalance in [-1, 1], excluding the agent's own orders."""
-    own_bids = sum(o.qty for o in obs.own_orders if o.side == "buy")
-    own_asks = sum(o.qty for o in obs.own_orders if o.side == "sell")
-    bid_qty = max(0, sum(qty for _, qty in obs.bids) - own_bids)
-    ask_qty = max(0, sum(qty for _, qty in obs.asks) - own_asks)
+    bid_qty = _others_qty(obs.bids, obs, "buy")
+    ask_qty = _others_qty(obs.asks, obs, "sell")
     total = bid_qty + ask_qty
     return (bid_qty - ask_qty) / total if total else 0.0
+
+
+def _others_qty(levels: tuple[tuple[int, int], ...], obs: Observation, side: Side) -> int:
+    """Total quantity at the visible `levels`, minus the agent's own orders there."""
+    visible_prices = {price for price, _ in levels}
+    own = sum(o.qty for o in obs.own_orders if o.side == side and o.price in visible_prices)
+    return sum(qty for _, qty in levels) - own
