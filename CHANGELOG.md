@@ -9,14 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `save_session` / `load_session`: write a session and its config to JSON
-  under `runs/` and read it back exactly.
+- `save_session` / `load_session`: write a session to JSON under `runs/` and
+  read it back exactly.
 - Engineering standards: ruff lint and format rules, mypy strict on `src/`,
   coverage reporting, pre-commit hooks, CI on Python 3.11 and 3.12,
   `.gitattributes`, `.editorconfig` and a pull request template.
 
 ### Changed
 
+- **Breaking:** `SessionResult` now carries `config`, `agent_names` (one per
+  seat) and a `condition` label, so `save_session(result)` no longer takes
+  the config and `load_session` returns just the result. `run_session` takes
+  a keyword-only `condition` (default `"unlabeled"`).
+- Default save path is now `runs/<condition>/session-seed0003.json`.
+- Session log format version is now 2. Version 1 files are refused.
 - Existing code brought up to the new standards: docstrings on every public
   module, class and function, named constants in place of magic numbers, and
   full type annotations. No behavior change.

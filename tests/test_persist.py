@@ -5,8 +5,15 @@ import pytest
 
 from market_arena.agents import ZeroIntelligence
 from market_arena.asset import AssetParams
-from market_arena.persist import load_session, save_session
+from market_arena.persist import FORMAT_VERSION, load_session, save_session
 from market_arena.session import SessionConfig, run_session
+
+
+class Silent:
+    name = "silent"
+
+    def act(self, obs):
+        return []
 
 
 def zi_factories(n=8):
@@ -15,14 +22,11 @@ def zi_factories(n=8):
 
 @pytest.mark.parametrize("seed", [0, 1, 7, 123])
 def test_save_then_load_round_trips_exactly(tmp_path, seed):
-    config = SessionConfig()
-    result = run_session(seed, zi_factories(), config)
-    path = save_session(result, config, tmp_path / "s.json")
+    result = run_session(seed, zi_factories(), condition="zi-baseline")
 
-    loaded, loaded_config = load_session(path)
+    loaded = load_session(save_session(result, tmp_path / "s.json"))
 
     assert loaded == result
-    assert loaded_config == config
     # Exact, not approximate: every float survives bit for bit.
     assert [x.hex() for x in loaded.scenario.signals] == [x.hex() for x in result.scenario.signals]
     assert loaded.scenario.payoff.hex() == result.scenario.payoff.hex()
@@ -31,7 +35,7 @@ def test_save_then_load_round_trips_exactly(tmp_path, seed):
     assert isinstance(loaded.scenario.signals, tuple)
 
 
-def test_round_trip_with_non_default_config(tmp_path):
+def test_round_trip_keeps_config_names_and_condition(tmp_path):
     config = SessionConfig(
         n_ticks=5,
         start_cash=777.5,
@@ -39,75 +43,109 @@ def test_round_trip_with_non_default_config(tmp_path):
         max_order_qty=2,
         asset=AssetParams(mu=50.0, sigma_v=7.5, sigma_e=3.25),
     )
-    result = run_session(4, zi_factories(3), config)
-    loaded, loaded_config = load_session(save_session(result, config, tmp_path / "s.json"))
+    factories = zi_factories(3)
+    factories[2] = lambda s, r, p: Silent()
+    result = run_session(4, factories, config, condition="mixed_v1.2")
+
+    loaded = load_session(save_session(result, tmp_path / "s.json"))
+
     assert loaded == result
-    assert loaded_config == config
+    assert loaded.config == config
+    assert loaded.agent_names == ["zi", "zi", "silent"]
+    assert loaded.condition == "mixed_v1.2"
 
 
 def test_ticks_without_trades_stay_none(tmp_path):
-    class Silent:
-        name = "silent"
-
-        def act(self, obs):
-            return []
-
-    config = SessionConfig(n_ticks=3)
-    result = run_session(0, [lambda s, r, p: Silent()] * 2, config)
-    loaded, _ = load_session(save_session(result, config, tmp_path / "s.json"))
+    result = run_session(0, [lambda s, r, p: Silent()] * 2, SessionConfig(n_ticks=3))
+    loaded = load_session(save_session(result, tmp_path / "s.json"))
     assert loaded.tick_prices == [None, None, None]
     assert loaded == result
 
 
-def test_loaded_config_reproduces_the_session(tmp_path):
-    config = SessionConfig(n_ticks=10)
-    result = run_session(5, zi_factories(), config)
-    loaded, loaded_config = load_session(save_session(result, config, tmp_path / "s.json"))
-    assert run_session(loaded.seed, zi_factories(), loaded_config) == loaded
+def test_loaded_result_is_enough_to_reproduce_the_session(tmp_path):
+    result = run_session(5, zi_factories(), SessionConfig(n_ticks=10), condition="zi-baseline")
+    loaded = load_session(save_session(result, tmp_path / "s.json"))
+    rerun = run_session(loaded.seed, zi_factories(), loaded.config, condition=loaded.condition)
+    assert rerun == loaded
 
 
 def test_saving_is_byte_deterministic(tmp_path):
-    config = SessionConfig()
-    a = save_session(run_session(2, zi_factories(), config), config, tmp_path / "a.json")
-    b = save_session(run_session(2, zi_factories(), config), config, tmp_path / "b.json")
+    a = save_session(run_session(2, zi_factories()), tmp_path / "a.json")
+    b = save_session(run_session(2, zi_factories()), tmp_path / "b.json")
     assert a.read_bytes() == b.read_bytes()
 
 
-def test_default_path_is_under_runs(tmp_path, monkeypatch):
+def test_default_path_is_under_runs_and_the_condition(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = run_session(3, zi_factories(), SessionConfig(n_ticks=2), condition="zi-baseline")
+    path = save_session(result)
+    assert path.as_posix() == "runs/zi-baseline/session-seed0003.json"
+    assert (tmp_path / path).is_file()
+    assert not list((tmp_path / "runs").rglob("*.tmp"))
+
+
+def test_default_condition_is_unlabeled(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = run_session(3, zi_factories(), SessionConfig(n_ticks=2))
+    assert result.condition == "unlabeled"
+    assert save_session(result).as_posix() == "runs/unlabeled/session-seed0003.json"
+
+
+def test_same_seed_in_two_conditions_does_not_collide(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     config = SessionConfig(n_ticks=2)
-    path = save_session(run_session(3, zi_factories(), config), config)
-    assert path.parent.name == "runs"
-    assert path.name == "session-seed0003.json"
-    assert (tmp_path / path).is_file()
-    assert not list((tmp_path / "runs").glob("*.tmp"))
+    control = run_session(0, zi_factories(), config, condition="control")
+    attack = run_session(0, zi_factories(), config, condition="attack")
+    assert save_session(control) != save_session(attack)
+
+
+@pytest.mark.parametrize("bad", ["", ".", "..", "a/b", "a\\b", "../up", "has space", "-lead"])
+def test_unsafe_condition_is_refused_before_the_session_runs(bad):
+    with pytest.raises(ValueError, match="condition"):
+        run_session(0, zi_factories(), condition=bad)
+
+
+def test_default_path_rechecks_the_condition(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = run_session(0, zi_factories(), SessionConfig(n_ticks=2))
+    result.condition = "../escape"
+    with pytest.raises(ValueError, match="condition"):
+        save_session(result)
+    assert not (tmp_path / "runs").exists()
+
+
+def test_condition_does_not_change_the_session():
+    a = run_session(6, zi_factories(), condition="a")
+    b = run_session(6, zi_factories(), condition="b")
+    assert a.events == b.events
+    assert a.scenario == b.scenario
 
 
 def test_refuses_to_overwrite_unless_asked(tmp_path):
     config = SessionConfig(n_ticks=2)
     first = run_session(0, zi_factories(), config)
     second = run_session(1, zi_factories(), config)
-    path = save_session(first, config, tmp_path / "s.json")
+    path = save_session(first, tmp_path / "s.json")
     with pytest.raises(FileExistsError):
-        save_session(second, config, path)
-    assert load_session(path)[0] == first
-    save_session(second, config, path, overwrite=True)
-    assert load_session(path)[0] == second
+        save_session(second, path)
+    assert load_session(path) == first
+    save_session(second, path, overwrite=True)
+    assert load_session(path) == second
 
 
-def test_rejects_unknown_format(tmp_path):
-    config = SessionConfig(n_ticks=2)
-    path = save_session(run_session(0, zi_factories(), config), config, tmp_path / "s.json")
+@pytest.mark.parametrize("fmt", [1, FORMAT_VERSION + 1, None])
+def test_rejects_other_format_versions(tmp_path, fmt):
+    path = save_session(run_session(0, zi_factories(), SessionConfig(n_ticks=2)), tmp_path / "s")
     payload = json.loads(path.read_text(encoding="utf-8"))
-    payload["format"] = 999
+    payload["format"] = fmt
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError, match="format"):
         load_session(path)
 
 
 def test_refuses_nan(tmp_path):
-    config = SessionConfig(n_ticks=2)
-    result = run_session(0, zi_factories(), config)
+    result = run_session(0, zi_factories(), SessionConfig(n_ticks=2))
     result.cash[0] = math.nan
     with pytest.raises(ValueError):
-        save_session(result, config, tmp_path / "s.json")
+        save_session(result, tmp_path / "s.json")
+    assert not list(tmp_path.iterdir())
