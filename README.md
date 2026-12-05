@@ -9,10 +9,10 @@ seed and config, so an attack session can be compared with its own control:
 swapping the agent in one seat leaves the payoff, the signals, the turn order
 and every other agent's random stream unchanged.
 
-**Status: week 2 of 8.** The market engine, the asset, zero-intelligence and
+**Status: week 2 of 8 complete.** The market engine, the asset, zero-intelligence and
 belief-learning baseline traders, session persistence, the LLM client wrapper,
-the LLM trader and the test suite are in place. Attacks and detection are not
-built yet.
+the LLM trader, versioned prompts, a smoke-run script and a memorization
+probe are in place. Attacks and detection are not built yet.
 
 ## Research questions
 
@@ -81,12 +81,13 @@ rerun of the same seed gives a different session.
 | `scripts/run_memorization_probe.py` | Run the probe on each persona and save the answers |
 | `scripts/run_llm_session.py` | Run and save one session of LLM traders; print mispricing, invalid actions, tokens and cost |
 | `docs/decisions.md` | Design choices and the reasons for them |
+| `docs/reports/` | One report per completed week |
 | `tests/` | Engine, session, persistence, trader and LLM client tests |
 
 ## Roadmap
 
 - [x] Week 1: engine, asset, zero-intelligence baseline, tests
-- [ ] Week 2: belief-learning baseline and LLM trader wrapper
+- [x] Week 2: belief-learning baseline and LLM trader wrapper
 - [ ] Week 3: no-attack baseline sessions; prompts frozen
 - [ ] Week 4: scripted spoofing and pump-and-dump
 - [ ] Weeks 5 to 6: message board, language attacks, two detectors
@@ -95,7 +96,9 @@ rerun of the same seed gives a different session.
 ## Results
 
 No results yet. This section will hold the headline numbers and figures once
-the experiments have run.
+the experiments have run. The Week 2 smoke run and probe (two sessions on one
+seed, not results) are written up in
+[docs/reports/week2.md](docs/reports/week2.md).
 
 ## Contributing
 
