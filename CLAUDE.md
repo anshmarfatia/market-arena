@@ -92,6 +92,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week
+- `docs/design/` proposals awaiting the owner's review; not implemented
+  until approved
 - `tests/` pytest suite
 
 ## Conventions
