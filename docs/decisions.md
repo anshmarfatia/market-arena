@@ -179,3 +179,25 @@ answer per persona would say little. Nine calls cost under half a cent.
 **The probe text is in the prompt set but outside the trader version.** It
 has its own digest (`probe_digest`) in the saved record. Adding or editing
 it does not change `prompt_version`.
+
+## 2026-12-05: Required checks are enforced by a merge script
+
+**Asked for:** require the CI and PR-title checks on `main` through the
+GitHub API.
+
+**What happened.** Both the branch-protection API and the rulesets API
+answer `403 Upgrade to GitHub Pro or make this repository public`. The
+repository is private on the free plan, where GitHub does not offer either
+feature.
+
+**Decision.** I did not make the repository public or change the plan;
+both are the owner's call. Instead `scripts/merge_pr.sh` enforces the rule
+from the client: it waits until `test (3.11)`, `test (3.12)` and
+`conventional-title` have all reported for the PR, refuses to merge unless
+all passed, and merges with `--match-head-commit` so a later push cannot
+slip in. This closes the gap that let #13 merge while a re-triggered title
+check was still pending.
+
+**Limit.** This binds only merges made with the script. Anyone with write
+access can still merge from the web page. Server-side enforcement needs a
+public repository or a paid plan.
