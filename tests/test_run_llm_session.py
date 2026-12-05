@@ -10,6 +10,7 @@ from market_arena.llm import FakeClient, LLMConfig, SpendCap
 from market_arena.llm.env import load_env_file
 from market_arena.metrics import llm_summary
 from market_arena.persist import load_session, session_path, session_status
+from market_arena.prompts import load_prompts
 from market_arena.session import SessionConfig, run_session
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "run_llm_session.py"
@@ -69,7 +70,7 @@ def test_script_runs_a_session_saves_it_and_reports(script, tmp_path, capsys):
     assert "of which thinking:  0" in out
     assert f"cost:                 ${summary.cost_usd:.4f} (cap $1.00)" in out
     assert f"saved:                {path.as_posix()}" in out
-    assert "prompt version:       v1-" in out
+    assert f"prompt version:       {load_prompts().version}" in out
 
 
 def test_script_takes_effort_personas_and_condition(script, tmp_path, capsys):

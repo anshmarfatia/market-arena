@@ -8,7 +8,10 @@ Each turn the trader sends two things to its `LLMClient`:
   the same on every turn of a session, so it is served from the prompt cache
   after the first call.
 - a **user message**: the `Observation` rendered as compact text, plus the
-  trader's own last few turns (its only memory).
+  trader's own last few turns (its only memory). Each remembered action is
+  marked accepted or rejected, with the session's reason, taken from
+  `Observation.last_results`. The message also says how many lots the
+  trader's uncommitted cash buys at the cheapest sell price.
 
 The reply is constrained by `REPLY_SCHEMA` (structured outputs) to a JSON
 object with a short `reasoning` string and a list of `actions`. The trader
@@ -34,8 +37,9 @@ The trader draws no random numbers. With a real model the reply is sampled,
 so a session is reproducible only from its saved log (see CLAUDE.md).
 
 Known limitations:
-    The trader is not told which of its actions the session rejected. It can
-    only infer this from its resting orders and balances on the next turn.
+    The trader is told whether each order was accepted, not whether it has
+    traded since. It sees fills only in its balances, its resting orders and
+    the recent trades.
 
     Errors from the client (a network failure that outlasts its retries, or
     `SpendCapExceeded`) are not caught: they end the session.
@@ -48,7 +52,14 @@ import json
 from collections import deque
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
-from market_arena.agents.base import Action, AgentEvent, Cancel, Limit, Observation
+from market_arena.agents.base import (
+    Action,
+    ActionResult,
+    AgentEvent,
+    Cancel,
+    Limit,
+    Observation,
+)
 from market_arena.asset import AssetParams
 from market_arena.llm.client import JSONSchema, LLMClient, LLMResponse
 from market_arena.prompts import Persona, PromptSet, load_prompts
@@ -63,6 +74,19 @@ Outcome = Literal["ok", "invalid", "truncated", "refusal"]
 OUTCOMES: tuple[Outcome, ...] = get_args(Outcome)
 
 LLM_CALL_EVENT = "llm_call"
+UNUSABLE_REPLY_NOTE = "no action (your reply could not be used)"
+
+# The session's reject codes, in the words shown to the trader.
+REJECT_REASONS = {
+    "insufficient_cash": "not enough uncommitted cash",
+    "insufficient_shares": "not enough uncommitted lots",
+    "qty_cap": "more lots than one order may have",
+    "non_positive": "price and quantity must be at least 1",
+    "self_match": "it would trade with your own resting order",
+    "cancel_unknown": "you have no resting order with that id",
+    "bad_side": "side must be buy or sell",
+    "non_integer": "price and quantity must be whole numbers",
+}
 DEFAULT_MEMORY_TURNS = 3
 DEFAULT_MAX_ACTIONS = 8
 
@@ -145,6 +169,7 @@ def render_observation(obs: Observation, memory: list[str]) -> str:
     Rounds are shown counting from 1. `memory` holds one line per remembered
     turn, oldest first.
     """
+    best_ask = obs.asks[0][0] if obs.asks else None
     free_cash = obs.cash - sum(o.price * o.qty for o in obs.own_orders if o.side == "buy")
     free_lots = obs.shares - sum(o.qty for o in obs.own_orders if o.side == "sell")
     asks = ", ".join(f"{price} x {qty}" for price, qty in obs.asks)
@@ -156,11 +181,13 @@ def render_observation(obs: Observation, memory: list[str]) -> str:
         f"Your assay report: {obs.signal:.1f}",
         f"Cash: {obs.cash:g} (uncommitted {free_cash:g})",
         f"Lots: {obs.shares} (uncommitted {free_lots})",
+        "Lots your uncommitted cash buys at the cheapest sell price: "
+        + ("no sell orders" if best_ask is None else f"{int(free_cash // best_ask)} at {best_ask}"),
         f"Sell orders on the book, cheapest first: {asks or 'none'}",
         f"Buy orders on the book, highest first: {bids or 'none'}",
         f"Recent trades: {trades or 'none'}",
         f"Your resting orders: {own or 'none'}",
-        "Your last turns: " + ("; ".join(memory) if memory else "none yet"),
+        "Your last turns:" + ("".join(f"\n- {line}" for line in memory) if memory else " none yet"),
     ]
     return "\n".join(lines)
 
@@ -215,15 +242,22 @@ def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def describe_actions(actions: list[Action]) -> str:
-    """One short phrase listing actions, as shown back to the trader."""
-    if not actions:
+def describe_results(results: tuple[ActionResult, ...] | list[ActionResult]) -> str:
+    """One phrase listing what became of a turn's actions, as shown to the trader."""
+    if not results:
         return "no action"
-    parts = [
-        f"{a.side} {a.qty} @ {a.price}" if isinstance(a, Limit) else f"cancel #{a.order_id}"
-        for a in actions
-    ]
-    return ", ".join(parts)
+    parts = []
+    for result in results:
+        action = result.action
+        if isinstance(action, Limit):
+            text = f"{action.side} {action.qty} @ {action.price}"
+        else:
+            text = f"cancel #{action.order_id}"
+        if result.reason is None:
+            parts.append(f"{text} (accepted)")
+        else:
+            parts.append(f"{text} (REJECTED: {REJECT_REASONS.get(result.reason, result.reason)})")
+    return "; ".join(parts)
 
 
 class LLMTrader:
@@ -269,23 +303,31 @@ class LLMTrader:
         self.system_sha256 = hashlib.sha256(self.system.encode("utf-8")).hexdigest()
         self.name = f"llm-{persona}"
         self._memory: deque[str] = deque(maxlen=memory_turns)
+        # The last turn, waiting for the session's verdict on its actions:
+        # (tick, whether the reply was usable).
+        self._pending: tuple[int, bool] | None = None
         self._events: list[AgentEvent] = []
         self._system_logged = False
 
     def act(self, obs: Observation) -> list[Action]:
         """Ask the model what to do this turn; an unusable reply means no action."""
+        self._remember_last_turn(obs)
         user = render_observation(obs, list(self._memory))
         response = self.client.complete(self.system, user, schema=REPLY_SCHEMA)
         outcome, error, reasoning, actions = self._interpret(response)
-        if outcome == "ok":
-            summary = describe_actions(actions)
-        else:
-            summary = "no action (your reply could not be used)"
-        self._memory.append(f"round {obs.tick + 1}: {summary}")
+        self._pending = (obs.tick, outcome == "ok")
         self._events.append(
             (LLM_CALL_EVENT, self._call_data(user, response, outcome, error, reasoning, actions))
         )
         return actions
+
+    def _remember_last_turn(self, obs: Observation) -> None:
+        """Add the previous turn to memory, now that its results are known."""
+        if self._pending is None:
+            return
+        tick, usable = self._pending
+        summary = describe_results(obs.last_results) if usable else UNUSABLE_REPLY_NOTE
+        self._memory.append(f"round {tick + 1}: {summary}")
 
     def drain_events(self) -> list[AgentEvent]:
         """Return the `llm_call` events recorded since the last call, and forget them."""

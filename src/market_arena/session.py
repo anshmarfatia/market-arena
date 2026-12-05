@@ -14,7 +14,15 @@ from typing import Any
 
 import numpy as np
 
-from market_arena.agents.base import Agent, Cancel, EventSource, Limit, Observation, OwnOrder
+from market_arena.agents.base import (
+    ActionResult,
+    Agent,
+    Cancel,
+    EventSource,
+    Limit,
+    Observation,
+    OwnOrder,
+)
 from market_arena.asset import AssetParams, Scenario, draw_scenario
 from market_arena.orderbook import OrderBook
 
@@ -147,6 +155,8 @@ def run_session(
     shares = [config.start_shares] * n
     events: list[Event] = []
     trades_seen: list[tuple[int, int, int]] = []
+    # What became of each seat's actions on its previous turn, shown to it next turn.
+    last_results: list[list[ActionResult]] = [[] for _ in range(n)]
     tick_prices: list[float | None] = []
 
     def log(kind: str, tick: int, seat: int, **data: object) -> None:
@@ -170,6 +180,7 @@ def run_session(
                 asks=tuple(book.depth("sell", config.book_levels)),
                 recent_trades=tuple(trades_seen[-config.trade_history :]),
                 own_orders=tuple(OwnOrder(o.order_id, o.side, o.price, o.qty) for o in own),
+                last_results=tuple(last_results[seat]),
             )
             agent = agents[seat]
             actions = agent.act(obs)
@@ -180,18 +191,22 @@ def run_session(
                     if kind in ENGINE_EVENT_KINDS:
                         raise ValueError(f"agent in seat {seat} reported engine event {kind!r}")
                     log(kind, tick, seat, **data)
+            results = last_results[seat] = []
             for action in actions:
                 if isinstance(action, Cancel):
                     order = book.get(action.order_id)
                     if order is None or order.owner != seat:
                         log("reject", tick, seat, reason="cancel_unknown", order_id=action.order_id)
+                        results.append(ActionResult(action, "cancel_unknown"))
                         continue
                     book.cancel(action.order_id)
+                    results.append(ActionResult(action, None))
                     log("cancel", tick, seat, order_id=action.order_id)
                     continue
 
                 assert isinstance(action, Limit)
                 reason = _check_limit(book, seat, action, cash[seat], shares[seat], config)
+                results.append(ActionResult(action, reason))
                 if reason is not None:
                     log(
                         "reject",

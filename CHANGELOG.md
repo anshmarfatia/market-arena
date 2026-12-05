@@ -66,6 +66,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The LLM trader's memory now shows what the session did with each of its
+  actions: accepted, or rejected with the reason. It used to list what the
+  trader had asked for. Each turn also shows how many lots the trader's
+  uncommitted cash buys at the cheapest sell price. The default prompt set
+  is `v2`; `v1` stays loadable.
+- `Observation` gains `last_results`: one `ActionResult` per action the agent
+  returned on its previous turn.
 - **Breaking:** sessions carry a `replicate` number and are stored as
   `runs/<condition>/seed0003/rep00.json` (was
   `runs/<condition>/session-seed0003.json`). Session log format version is

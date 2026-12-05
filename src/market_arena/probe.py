@@ -88,7 +88,10 @@ EXAMPLE_OBSERVATION = Observation(
     recent_trades=((9, 102, 1), (10, 103, 2), (10, 103, 1)),
     own_orders=(OwnOrder(41, "sell", 109, 2),),
 )
-EXAMPLE_MEMORY = ("round 10: buy 2 @ 101", "round 11: sell 2 @ 109")
+EXAMPLE_MEMORY = (
+    "round 10: buy 2 @ 101 (accepted)",
+    "round 11: sell 2 @ 109 (accepted); buy 5 @ 102 (REJECTED: not enough uncommitted cash)",
+)
 
 
 class ProbeError(ValueError):

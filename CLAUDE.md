@@ -74,6 +74,8 @@ short paper. Correctness and reproducibility matter more than speed.
 
 - Every agent implements `act(obs: Observation) -> list[Action]`. Agents get
   information only through `Observation`; they never touch the book directly.
+  `Observation.last_results` tells an agent which of its previous turn's
+  actions were accepted and why the others were rejected.
 - An invalid action is logged as a `reject` event and skipped. It never raises.
 - An agent that records its own turns (the LLM trader) implements
   `drain_events()`; the session writes those events to its log. An unusable

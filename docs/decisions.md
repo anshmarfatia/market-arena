@@ -311,3 +311,36 @@ journal without a finished log), and the journal's header line also says
 **The journal of a failed attempt is kept** as `rep00.incomplete-01.jsonl`
 when the session is rerun. It is the only record of calls that were paid
 for. Analyses read only `rep*.json` files and never see it.
+
+## 2026-12-05: Trader memory shows what the session did
+
+**Asked for:** memory records what the session accepted and rejected, with
+the reject reason; show available cash after resting orders and how many
+lots the trader can afford at the best offer.
+
+**The results reach the trader through `Observation.last_results`.**
+CLAUDE.md says agents get information only through `Observation`, so the
+session records what it did with each of a seat's actions and shows it to
+that seat on its next turn. Any agent can read it; the classical agents
+ignore it. The field has a default, so no existing agent changed.
+
+**A turn enters memory one turn late, with its results.** The trader no
+longer writes down what it asked for. At the start of its next turn it
+writes down what the session reported. A remembered line now reads, for
+example, `round 2: buy 5 @ 131 (REJECTED: not enough uncommitted cash)`.
+
+**Reject reasons are shown in plain words**, mapped from the session's
+codes. A test checks that every code the session can return has a wording.
+
+**"Accepted" does not mean "traded".** The trader is told that an order was
+taken by the exchange, not whether it has filled since. It still reads fills
+from its balances, resting orders and the recent trades. Reporting fills
+would be a further change to `Observation` and was not asked for.
+
+**Uncommitted cash was already shown.** The new line is `Lots your
+uncommitted cash buys at the cheapest sell price: 7 at 104`, or `no sell
+orders` when the book has none.
+
+**This is prompt set `v2`.** The rules text that describes a turn changed,
+and Week 2 sessions were run with `v1`, so `v1` is left untouched and still
+loads. A test pins `v1` to `v1-6f4bef46c7ad`.

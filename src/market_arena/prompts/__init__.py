@@ -19,7 +19,13 @@ with byte-identical prompt files. Line endings are normalized to LF before
 hashing, so the version is the same on every platform.
 
 To change a prompt after sessions have been run with it, copy the directory
-to a new name (`v2/`) and edit the copy.
+to a new name and edit the copy. Older sets stay in the package so that the
+logs that name them can still be matched to their text.
+
+Sets:
+    v1: Week 2 smoke runs and probe.
+    v2: adds accepted/rejected results to the trader's memory and the number
+        of lots it can afford.
 """
 
 from __future__ import annotations
@@ -36,7 +42,7 @@ from typing import Literal, get_args
 Persona = Literal["value", "momentum", "market_maker"]
 
 PERSONAS: tuple[Persona, ...] = get_args(Persona)
-DEFAULT_PROMPT_SET = "v1"
+DEFAULT_PROMPT_SET = "v2"
 RULES_FILE = "rules.txt"
 DIGEST_LENGTH = 12
 
