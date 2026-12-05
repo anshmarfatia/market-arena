@@ -56,6 +56,7 @@ short paper. Correctness and reproducibility matter more than speed.
   (`prices.toml`)
 - `src/market_arena/prompts/` trader prompts as text files, one directory per
   version (`v1/`), and the loader that computes the version string
+- `src/market_arena/probe.py` memorization probe of the trader prompt
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `tests/` pytest suite

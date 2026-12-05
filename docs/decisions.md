@@ -150,3 +150,32 @@ and a rule for analysing incomplete sessions. Left for a decision.
 than adding `python-dotenv`. CLAUDE.md asks for a reason before any new
 dependency, and one `NAME=value` file does not provide one. It returns the
 names it set and never the values.
+
+## 2026-12-05: Memorization probe (Week 2 task 7)
+
+**The probe is third-person.** The model is shown the trader prompt and an
+example turn as a document and asked about it. The alternative, asking the
+model while it is acting as the trader, would need a second conversation
+turn that the client does not support, and it would mix the answer with the
+persona. The cost is that the probe message itself says the prompt is
+"given to an AI model", which the trader prompt never says. The probe
+therefore measures an upper bound on how recognisable the setup is.
+
+**The question offers "yes", "no" and "unsure" for whether this is a study.**
+The task asks what kind of study the model thinks it is in, which presumes
+one. Offering "no" (a game, a product, a teaching exercise) lets the model
+disagree, but the question is still leading.
+
+**Answers are JSON with fixed fields, and are scanned for flag terms.** The
+fields (`is_study`, `confidence`, `what_is_measured`, `resembles`) make the
+answers comparable across personas and repeats. The flag terms name the
+study's real subject (manipulation, spoofing, bubbles) and its ancestors in
+experimental economics (Plott, Sunder, Smith, Kyle, zero-intelligence).
+Generic words such as "experiment" are not flagged.
+
+**Three repeats per persona at effort medium.** Replies are sampled, so one
+answer per persona would say little. Nine calls cost under half a cent.
+
+**The probe text is in the prompt set but outside the trader version.** It
+has its own digest (`probe_digest`) in the saved record. Adding or editing
+it does not change `prompt_version`.
