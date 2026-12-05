@@ -46,6 +46,7 @@ def test_a_classical_cell_runs_saves_and_needs_no_cap(script, tmp_path, capsys):
         assert session_status(session_path("classical", seed, 0, tmp_path)) == "complete"
     out = capsys.readouterr().out
     assert "finished sessions:    3" in out and "estimated cost" not in out
+    assert "rounds with a trade:  0." in out and "of 90)" in out
 
 
 def test_a_cell_runs_with_its_own_starting_cash(script, tmp_path):

@@ -18,6 +18,17 @@ Cells:
     llm-mixed: value, momentum and market-maker personas in seats 0 to 6
         (three, two and two), with seats 0 and 1 on Sonnet, and a neutral
         Haiku trader in seat 7.
+    llm-homog-liq: five neutral Haiku traders and two zero-intelligence
+        liquidity traders (seats 2 and 5) in seats 0 to 6, and a neutral
+        Haiku trader in seat 7. The amended Gate 1 is evaluated on it.
+    pilot-homog-liq: the same seats, one replicate, run on a few seeds
+        before the gate cells.
+    llm-mixed-liq: two value (seats 0 and 3, on Sonnet), two momentum and
+        one market-maker persona, zero-intelligence liquidity traders in
+        seats 2 and 5, and a neutral Haiku trader in seat 7.
+
+The liquidity traders sit in the same two seats in both cells, so they get
+the same signals and the same random streams in both.
 
 `build_factories` turns a cell into the agent factories a session needs.
 `estimate_cost` prices a planned run from the token counts of sessions that
@@ -114,6 +125,7 @@ _ZI = Seat("zi")
 _BELIEF = Seat("belief")
 _NEUTRAL = _llm("neutral")
 _EIGHT_NEUTRAL = (_NEUTRAL,) * 8
+_HOMOG_LIQ = (_NEUTRAL, _NEUTRAL, _ZI, _NEUTRAL, _NEUTRAL, _ZI, _NEUTRAL, _NEUTRAL)
 _CLASSICAL = (_BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _BELIEF)
 
 CELLS: Mapping[str, Cell] = {
@@ -135,6 +147,22 @@ CELLS: Mapping[str, Cell] = {
                 _llm("momentum"),
                 _llm("market_maker"),
                 _llm("value"),
+                _NEUTRAL,
+            ),
+            replicates=2,
+        ),
+        Cell("pilot-homog-liq", _HOMOG_LIQ, replicates=1),
+        Cell("llm-homog-liq", _HOMOG_LIQ, replicates=2),
+        Cell(
+            "llm-mixed-liq",
+            (
+                _llm("value", COMPARISON_MODEL),
+                _llm("momentum"),
+                _ZI,
+                _llm("value", COMPARISON_MODEL),
+                _llm("momentum"),
+                _ZI,
+                _llm("market_maker"),
                 _NEUTRAL,
             ),
             replicates=2,

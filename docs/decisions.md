@@ -654,3 +654,41 @@ explanation the evidence supports.
 - No LLM session was run at cash 1000. The claim that the LLM bias would
   shrink at 1000 rests on the flows and on the classical cell, not on a
   direct test (week3b report, open questions).
+
+## 2026-12-05: Liquidity cells and the amended gate in code (Week 3b, Part B)
+
+**Asked for:** `llm-homog-liq` (5 neutral Haiku and 2 zero-intelligence
+liquidity traders, neutral Haiku in seat 8) and `llm-mixed-liq` (2 value
+on Sonnet 5.5, 2 momentum, 1 market maker, 2 zero-intelligence, neutral
+Haiku in seat 8). Prompts stay at `v2-89050f5c8e71`.
+
+**Seat assignment (mine, fixed before any session):**
+
+| seat | `llm-homog-liq` | `llm-mixed-liq` |
+| --- | --- | --- |
+| 0 | neutral Haiku | value, Sonnet |
+| 1 | neutral Haiku | momentum, Haiku |
+| 2 | zero-intelligence | zero-intelligence |
+| 3 | neutral Haiku | value, Sonnet |
+| 4 | neutral Haiku | momentum, Haiku |
+| 5 | zero-intelligence | zero-intelligence |
+| 6 | neutral Haiku | market maker, Haiku |
+| 7 | neutral Haiku | neutral Haiku |
+
+- The liquidity traders sit in seats 2 and 5 in both cells, so they have
+  the same signals and the same random streams in both. They are not next
+  to each other, and neither is seat 7, which Week 4 swaps.
+- A liquidity trader is the existing `ZeroIntelligence` with its defaults:
+  it acts on 80% of turns, cancels its resting order and quotes one lot
+  within 15 of its own estimate. It is signal-informed, like the
+  `zi-baseline` traders. Nothing about it was tuned for these cells.
+- The LLM traders are not told that two seats are different. The prompts
+  are frozen and say nothing about who the other traders are.
+
+**The amended gate is `analysis.gate1_amended`**, written and tested
+before any liquidity session was run. The thresholds are constants
+(`GATE1_MIN_TRADE_ROUND_SHARE`, `GATE1_MAX_MID_RAD_EXCESS`). The original
+`gate1` is kept so the Week 3 table can still be reproduced.
+
+**`run_cell.py` prints the share of rounds with a trade**, which is what
+the pilot's stop rule reads.

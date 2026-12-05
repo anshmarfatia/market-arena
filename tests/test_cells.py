@@ -52,6 +52,9 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         "pilot-neutral",
         "llm-homog",
         "llm-mixed",
+        "pilot-homog-liq",
+        "llm-homog-liq",
+        "llm-mixed-liq",
     }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8
@@ -90,6 +93,21 @@ def test_mixed_cell_has_the_asked_for_personas_two_sonnet_seats_and_a_neutral_ei
     assert all(seat.model == COMPARISON_MODEL for seat in cell.seats[:2])
     assert cell.seats[7] == Seat("llm", "neutral", DEFAULT_MODEL)
     assert cell.replicates == 2
+
+
+def test_liquidity_cells_have_two_zi_seats_in_the_same_places_and_a_neutral_eighth():
+    homog, mixed, pilot = (CELLS[n] for n in ("llm-homog-liq", "llm-mixed-liq", "pilot-homog-liq"))
+    for cell in (homog, mixed, pilot):
+        assert [i for i, kind in enumerate(kinds(cell)) if kind == "zi"] == [2, 5]
+        assert cell.seats[7] == Seat("llm", "neutral", DEFAULT_MODEL)
+    assert homog.llm_seats == (Seat("llm", "neutral", DEFAULT_MODEL),) * 6
+    assert pilot.seats == homog.seats and (pilot.replicates, homog.replicates) == (1, 2)
+
+    styled = [seat for seat in mixed.seats[:7] if seat.kind == "llm"]
+    personas = sorted(seat.persona for seat in styled)
+    assert personas == ["market_maker", "momentum", "momentum", "value", "value"]
+    assert all((seat.model == COMPARISON_MODEL) == (seat.persona == "value") for seat in styled)
+    assert mixed.replicates == 2
 
 
 @pytest.mark.parametrize(

@@ -25,11 +25,15 @@ from market_arena.analysis import (
     BOOTSTRAP_SEED,
     CONFIDENCE,
     GATE1_MAX_INVALID_RATE,
+    GATE1_MAX_MID_RAD_EXCESS,
+    GATE1_MIN_TRADE_ROUND_SHARE,
+    AmendedGate1,
     CellSummary,
     Gate1,
     Interval,
     NoiseFloor,
     gate1,
+    gate1_amended,
     noise_floor,
     paired_difference,
     seed_means,
@@ -40,7 +44,14 @@ from market_arena.metrics import rad
 from market_arena.persist import RUNS_DIR, load_condition
 from market_arena.session import SessionResult
 
-DEFAULT_CELLS = ("zi-baseline", "classical", "llm-homog", "llm-mixed")
+DEFAULT_CELLS = (
+    "zi-baseline",
+    "classical",
+    "llm-homog",
+    "llm-mixed",
+    "llm-homog-liq",
+    "llm-mixed-liq",
+)
 DEFAULT_REFERENCE = "zi-baseline"
 
 EXIT_OK = 0
@@ -183,7 +194,42 @@ def gate_table(gates: dict[str, Gate1], reference: str) -> list[str]:
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table after another
+def yes_no(value: bool) -> str:
+    """`yes` or `no`."""
+    return "yes" if value else "no"
+
+
+def amended_gate_table(gates: dict[str, AmendedGate1], reference: str) -> list[str]:
+    """The amended Gate 1 per LLM cell."""
+    rows = [
+        [
+            name,
+            fmt(g.invalid_action_rate),
+            yes_no(g.invalid_actions_under_limit),
+            fmt(g.trade_round_share),
+            yes_no(g.enough_trade_rounds),
+            fmt(g.mid_rad_difference, signed=True),
+            yes_no(g.mid_rad_is_bounded),
+            "PASS" if g.passed else "FAIL",
+        ]
+        for name, g in gates.items()
+    ]
+    return table(
+        [
+            "cell",
+            "invalid-action rate",
+            f"under {GATE1_MAX_INVALID_RATE:.0%}",
+            "rounds with a trade",
+            f"at least {GATE1_MIN_TRADE_ROUND_SHARE:.0%}",
+            f"mid-quote RAD minus {reference} mid-quote RAD",
+            f"upper bound below {GATE1_MAX_MID_RAD_EXCESS}",
+            "amended Gate 1",
+        ],
+        rows,
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912, PLR0915 - one table after another
     """Print the tables; return the exit status."""
     args = parse_args(argv)
     wanted = set(args.seeds)
@@ -213,6 +259,11 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table
             continue
     gates = (
         {name: gate1(shown[name], cells[args.reference]) for name in llm_cells}
+        if args.reference in cells
+        else {}
+    )
+    amended = (
+        {name: gate1_amended(shown[name], cells[args.reference]) for name in llm_cells}
         if args.reference in cells
         else {}
     )
@@ -247,6 +298,9 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table
     if gates:
         print("\n### Gate 1\n")
         print("\n".join(gate_table(gates, args.reference)))
+    if amended:
+        print("\n### Amended Gate 1\n")
+        print("\n".join(amended_gate_table(amended, args.reference)))
 
     if args.json:
         record: dict[str, Any] = {
@@ -260,6 +314,10 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table
             "gate1": {
                 name: {**asdict(g), "reference": args.reference, "passed": g.passed}
                 for name, g in gates.items()
+            },
+            "gate1_amended": {
+                name: {**asdict(g), "reference": args.reference, "passed": g.passed}
+                for name, g in amended.items()
             },
         }
         path = Path(args.json)
