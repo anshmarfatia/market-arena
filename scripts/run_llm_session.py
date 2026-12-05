@@ -38,7 +38,7 @@ from market_arena.llm.client import API_TEMPERATURE, Effort
 from market_arena.llm.env import load_env_file
 from market_arena.metrics import LLMSummary, llm_summary, rad, rd
 from market_arena.persist import RUNS_DIR, run_and_save, session_path
-from market_arena.prompts import PERSONAS, Persona, load_prompts
+from market_arena.prompts import PERSONAS, STYLED_PERSONAS, Persona, load_prompts
 from market_arena.session import SessionConfig, SessionResult
 
 ClientFactory = Callable[[LLMConfig, SpendCap], LLMClient]
@@ -69,7 +69,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     parser.add_argument(
         "--personas",
-        default=",".join(PERSONAS),
+        default=",".join(STYLED_PERSONAS),
         help="comma-separated personas, repeated across the seats in order",
     )
     parser.add_argument("--cap-usd", type=float, default=DEFAULT_CAP_USD)

@@ -473,7 +473,7 @@ def test_llm_traders_trade_and_conserve_cash_and_shares():
     assert sum(result.cash) == pytest.approx(4 * CONFIG.start_cash)
     assert sum(result.shares) == 4 * CONFIG.start_shares
     assert min(result.cash) >= 0 and min(result.shares) >= 0
-    assert result.agent_names == ["llm-value", "llm-momentum", "llm-market_maker", "llm-value"]
+    assert result.agent_names == ["llm-value", "llm-momentum", "llm-market_maker", "llm-neutral"]
 
 
 def test_every_turn_is_logged_once_before_the_actions_it_led_to():

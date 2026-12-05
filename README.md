@@ -77,6 +77,8 @@ rerun of the same seed gives a different session.
 | `src/market_arena/llm/` | Budgeted Anthropic client, offline `FakeClient`, price table |
 | `src/market_arena/prompts/` | Trader prompts as text files in versioned sets (`v1/`) |
 | `scripts/run_baseline.py` | Run baseline sessions from the command line |
+| `src/market_arena/cells.py` | The experimental cells (who sits in each seat) and the cost estimate for a run |
+| `scripts/run_cell.py` | Run a cell over a range of seeds in parallel; skips finished sessions and reruns unfinished ones |
 | `src/market_arena/probe.py` | Memorization probe: what the model thinks the trader prompt is for |
 | `scripts/run_memorization_probe.py` | Run the probe on each persona and save the answers |
 | `scripts/run_llm_session.py` | Run and save one session of LLM traders; print mispricing, invalid actions, tokens and cost |

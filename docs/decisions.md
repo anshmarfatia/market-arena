@@ -383,3 +383,68 @@ that is a design decision for the owner and is listed as an open question
 in the Week 3 report. The probe asks a model that is looking at the prompt
 from outside; it does not show that a trader inside a session acts on this
 belief.
+
+## 2026-12-05: Cells, the neutral persona and the cell runner
+
+**Asked for:** a pilot of 7 neutral Haiku traders plus a neutral Haiku in
+seat 8, then three baseline cells on seeds 0 to 24.
+
+**"Neutral" is a fourth persona with no style.** Its text is `YOUR STYLE /
+You have no assigned style. Trade in whatever way you judge best.` Keeping
+the heading keeps the prompt's shape the same as for the styled personas.
+It was added to `v2`, which no session had been run with. `v1` has no such
+file; the loader treats any persona beyond the three styled ones as
+optional, so `v1` still loads with the version its logs recorded
+(`v1-6f4bef46c7ad`, pinned by a test).
+
+**Every cell has eight seats.** "4 belief-learning and 3 zero-intelligence,
+belief-learning in seat 8" is read the same way as the LLM cells: seven
+background seats plus the eighth. So the classical cell has five
+belief-learning traders in all. Seats 0 to 6 alternate, starting with
+belief-learning.
+
+**Mixed cell seats, fixed:** value, momentum, market maker, value, momentum,
+market maker, value in seats 0 to 6; seats 0 (value) and 1 (momentum) run on
+Sonnet 5.5; seat 7 is neutral Haiku. The two Sonnet seats were given
+different personas so that model and persona are not confounded in one
+style. Turn order is redrawn every tick, so the seat number itself carries
+no advantage.
+
+**A `zi-baseline` cell (eight zero-intelligence traders) is run as well.**
+Gate 1 compares LLM markets with "zero-intelligence markets", and the
+classical cell asked for is a mix. It costs nothing.
+
+**The pilot is its own cell (`pilot-neutral`), not the first five seeds of
+`llm-homog`.** The pilot decides whether the cells run at all, so reusing
+its sessions would put sessions selected on their outcome into the cell.
+
+**Sessions run in parallel threads; seats within a session do not.** A
+session depends only on its seed, its config and the model's replies, so
+running several at once changes nothing in any of them. A test checks that
+classical sessions are identical with one worker and with four.
+
+**The spend cap now reserves.** With one shared cap and several sessions in
+flight, "check, then call, then add" could let several calls through on the
+last of the money. `SpendCap.reserve` sets aside a call's worst-case cost
+under a lock before it is sent, and `settle` replaces the reservation with
+the real cost. The cap can therefore stop a run a little early, by at most
+the worst case of the calls in flight.
+
+**Cost estimates come from saved sessions.** The expected cost is the mean
+token use per call of each model in earlier sessions, priced at that
+model's rates. A model with no earlier sessions is priced from the other
+model's token counts and the estimate says so. The worst case assumes every
+call uses all of `max_tokens`.
+
+**Cells use the defaults:** effort medium, `max_tokens` 2048, the default
+`SessionConfig`. Each call gets up to 8 retries instead of 4, because a cell
+makes thousands of calls and a call that fails for good costs its whole
+session.
+
+**`--yes` and the rule to wait for confirmation.** CLAUDE.md says to print
+an estimated cost and wait for confirmation before more than 5 LLM
+sessions. The script enforces the first half and refuses to start without
+`--yes`. For this run the owner said in advance to work autonomously under
+a $40 cap and to print the estimate before each cell, so `--yes` is passed
+without waiting. That is the owner's instruction for this run, not a change
+to the rule.
