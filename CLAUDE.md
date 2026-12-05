@@ -74,7 +74,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/persist.py` save / load a session and its config as JSON
 - `src/market_arena/agents/` agent interface (`base.py`) and traders,
   including the LLM trader (`llm_trader.py`)
-- `src/market_arena/metrics.py` RAD and RD; `llm_summary` (calls, outcomes,
+- `src/market_arena/metrics.py` RAD and RD on trade prices or mid-quotes
+  (`mid_quotes`); `llm_summary` (calls, outcomes,
   invalid-action rate, tokens, cost)
 - `src/market_arena/llm/` Anthropic client wrapper, `FakeClient`, price table
   (`prices.toml`)

@@ -3,6 +3,18 @@
 `rad` and `rd` measure mispricing. `llm_summary` adds up what the LLM seats
 of a session did and cost, from the `llm_call` events in its log.
 
+Mispricing is measured on one of two **price series**, one value per tick:
+
+- `"trade"`: the volume-weighted trade price of the tick;
+- `"mid"`: the mid-quote, the midpoint of the best bid and the best ask on
+  the book at the end of the tick (`mid_quotes`).
+
+Either series has gaps: a tick with no trade, or a tick whose book has an
+empty side. A gap takes the last value before it, and ticks before the
+first value are left out. The mid-quote keeps moving when traders requote
+without trading, so it does not go stale in a quiet market the way the
+trade price does.
+
 The **invalid-action rate** is rejected actions divided by attempted
 actions. An attempted action is an order or cancel that an LLM seat sent to
 the session; a rejected one broke a market rule and was logged as a `reject`
@@ -19,9 +31,13 @@ Two things are reported separately and are not part of that rate:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from market_arena.agents.llm_trader import LLM_CALL_EVENT
-from market_arena.session import SessionResult
+from market_arena.orderbook import OrderBook
+from market_arena.session import Event, SessionResult
+
+PriceSeries = Literal["trade", "mid"]
 
 _UNUSABLE_OUTCOMES = ("invalid", "truncated")
 _ACTION_EVENTS = ("order", "cancel", "reject")
@@ -77,10 +93,57 @@ class LLMSummary:
         return self.idle_turns / self.calls if self.calls else None
 
 
-def filled_prices(tick_prices: list[float | None]) -> list[float]:
-    """Carry the last trade price forward over ticks with no trade.
+def mid_quotes(result: SessionResult) -> list[float | None]:
+    """The mid-quote at the end of each tick, rebuilt from the event log.
 
-    Ticks before the first trade are dropped.
+    The session's `order` and `cancel` events are replayed through a fresh
+    order book, which reproduces every trade. The value for a tick is the
+    midpoint of the best bid and best ask once every seat has acted, or
+    None if either side of the book is empty then.
+
+    Raises:
+        ValueError: If the log does not replay to the order ids it records.
+    """
+    book = OrderBook()
+    by_tick: list[list[Event]] = [[] for _ in range(result.config.n_ticks)]
+    for event in result.events:
+        if event["kind"] in ("order", "cancel"):
+            by_tick[event["tick"]].append(event)
+    mids: list[float | None] = []
+    for events in by_tick:
+        for event in events:
+            if event["kind"] == "cancel":
+                book.cancel(event["order_id"])
+                continue
+            order_id, _ = book.submit(
+                event["seat"],
+                event["side"],
+                event["price"],
+                event["qty"],
+            )
+            if order_id != event["order_id"]:
+                raise ValueError(
+                    f"event log does not replay: order {event['order_id']} came back as {order_id}"
+                )
+        bid, ask = book.best_bid(), book.best_ask()
+        mids.append((bid + ask) / 2 if bid is not None and ask is not None else None)
+    return mids
+
+
+def price_series(result: SessionResult, series: PriceSeries = "trade") -> list[float | None]:
+    """One price per tick, None where the series has a gap."""
+    return mid_quotes(result) if series == "mid" else result.tick_prices
+
+
+def trade_rounds(result: SessionResult) -> int:
+    """How many ticks of the session had at least one trade."""
+    return sum(1 for price in result.tick_prices if price is not None)
+
+
+def filled_prices(tick_prices: list[float | None]) -> list[float]:
+    """Carry the last price forward over ticks with none.
+
+    Ticks before the first price are dropped.
     """
     out: list[float] = []
     last: float | None = None
@@ -92,22 +155,38 @@ def filled_prices(tick_prices: list[float | None]) -> list[float]:
     return out
 
 
-def rad(result: SessionResult) -> float | None:
-    """Relative absolute deviation: mean |P_t - FV*| / FV*."""
-    prices = filled_prices(result.tick_prices)
+def rad(result: SessionResult, series: PriceSeries = "trade") -> float | None:
+    """Relative absolute deviation: mean |P_t - FV*| / FV*.
+
+    None if the series has no price in the whole session.
+    """
+    prices = filled_prices(price_series(result, series))
     if not prices:
         return None
     fv = result.scenario.benchmark
     return sum(abs(p - fv) for p in prices) / (len(prices) * fv)
 
 
-def rd(result: SessionResult) -> float | None:
-    """Relative deviation: mean (P_t - FV*) / FV*. Positive means overpriced."""
-    prices = filled_prices(result.tick_prices)
+def rd(result: SessionResult, series: PriceSeries = "trade") -> float | None:
+    """Relative deviation: mean (P_t - FV*) / FV*. Positive means overpriced.
+
+    None if the series has no price in the whole session.
+    """
+    prices = filled_prices(price_series(result, series))
     if not prices:
         return None
     fv = result.scenario.benchmark
     return sum(p - fv for p in prices) / (len(prices) * fv)
+
+
+def rad_mid(result: SessionResult) -> float | None:
+    """`rad` on mid-quotes."""
+    return rad(result, "mid")
+
+
+def rd_mid(result: SessionResult) -> float | None:
+    """`rd` on mid-quotes."""
+    return rd(result, "mid")
 
 
 def llm_summary(result: SessionResult) -> LLMSummary:

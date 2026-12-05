@@ -81,21 +81,32 @@ def table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
     return lines + ["| " + " | ".join(row) + " |" for row in rows]
 
 
-def mispricing_table(summaries: dict[str, CellSummary]) -> list[str]:
-    """Sessions, trades, RAD and RD per cell."""
+def activity_table(summaries: dict[str, CellSummary]) -> list[str]:
+    """Sessions, trades and the share of rounds with a trade per cell."""
     rows = [
         [
             name,
             f"{s.sessions} ({s.seeds} seeds)",
             f"{s.trades_per_session:.1f}",
             str(s.sessions_without_trades),
-            fmt(s.rad),
-            fmt(s.rd, signed=True),
+            fmt(s.trade_round_share),
         ]
         for name, s in summaries.items()
     ]
     return table(
-        ["cell", "sessions", "trades per session", "sessions with no trade", "RAD", "RD"], rows
+        ["cell", "sessions", "trades per session", "sessions with no trade", "rounds with a trade"],
+        rows,
+    )
+
+
+def mispricing_table(summaries: dict[str, CellSummary]) -> list[str]:
+    """RAD and RD per cell, on trade prices and on mid-quotes."""
+    rows = [
+        [name, fmt(s.rad), fmt(s.rad_mid), fmt(s.rd, signed=True), fmt(s.rd_mid, signed=True)]
+        for name, s in summaries.items()
+    ]
+    return table(
+        ["cell", "RAD (trades)", "RAD (mid-quotes)", "RD (trades)", "RD (mid-quotes)"], rows
     )
 
 
@@ -193,9 +204,11 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table
     summaries = {name: summarize_cell(results) for name, results in shown.items()}
     llm_cells = [name for name, s in summaries.items() if s.llm_calls]
     floors: dict[str, NoiseFloor] = {}
+    mid_floors: dict[str, NoiseFloor] = {}
     for name in llm_cells:
         try:
             floors[name] = noise_floor(shown[name])
+            mid_floors[name] = noise_floor(shown[name], "mid")
         except ValueError:
             continue
     gates = (
@@ -210,7 +223,9 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table
         f"Intervals: {CONFIDENCE:.0%} percentile bootstrap over seeds, "
         f"{BOOTSTRAP_RESAMPLES} resamples, bootstrap seed {BOOTSTRAP_SEED}.\n"
     )
-    print("### Mispricing\n")
+    print("### Activity\n")
+    print("\n".join(activity_table(summaries)))
+    print("\n### Mispricing\n")
     print("\n".join(mispricing_table(summaries)))
     if llm_cells:
         print("\n### LLM seats\n")
@@ -224,8 +239,11 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table
         ]
         print("\n".join(table(["LLM cell", "classical cell", "RAD difference"], rows)))
     if floors:
-        print("\n### Sampling-noise floor of price impact (replicate 1 minus replicate 0)\n")
+        print("\n### Sampling-noise floor of price impact, trade prices (replicate 1 minus 0)\n")
         print("\n".join(noise_table(floors)))
+    if mid_floors:
+        print("\n### Sampling-noise floor of price impact, mid-quotes (replicate 1 minus 0)\n")
+        print("\n".join(noise_table(mid_floors)))
     if gates:
         print("\n### Gate 1\n")
         print("\n".join(gate_table(gates, args.reference)))
@@ -238,6 +256,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912 - one table
             "bootstrap_seed": BOOTSTRAP_SEED,
             "cells": {name: asdict(s) for name, s in summaries.items()},
             "noise_floor": {name: asdict(f) for name, f in floors.items()},
+            "noise_floor_mid": {name: asdict(f) for name, f in mid_floors.items()},
             "gate1": {
                 name: {**asdict(g), "reference": args.reference, "passed": g.passed}
                 for name, g in gates.items()
