@@ -60,9 +60,11 @@ def test_tables_cover_mispricing_llm_rates_noise_floor_and_gate_1(analyze, runs,
     assert status == analyze.EXIT_OK
     captured = capsys.readouterr()
     out = captured.out
-    for heading in ("### Mispricing", "### LLM seats", "### Paired RAD", "### Sampling-noise floor",
+    for heading in ("### Activity", "### Mispricing", "### LLM seats", "### Paired RAD",
+                    "price impact, trade prices", "price impact, mid-quotes",
                     "### Gate 1"):  # fmt: skip
         assert heading in out
+    assert "| RAD (trades) | RAD (mid-quotes) |" in out
     assert "| zi-baseline | 3 (3 seeds) |" in out
     assert "| llm-homog | 6 (3 seeds) |" in out
     assert "llm-mixed: 0 finished sessions  (expected 6)" in captured.err
@@ -74,6 +76,9 @@ def test_tables_cover_mispricing_llm_rates_noise_floor_and_gate_1(analyze, runs,
     assert set(saved["noise_floor"]) == set(saved["gate1"]) == {"llm-homog"}
     assert saved["gate1"]["llm-homog"]["reference"] == "zi-baseline"
     assert len(saved["noise_floor"]["llm-homog"]["differences"]) == 3
+    assert len(saved["noise_floor_mid"]["llm-homog"]["differences"]) == 3
+    assert 0 < saved["cells"]["zi-baseline"]["trade_round_share"]["estimate"] <= 1
+    assert saved["cells"]["zi-baseline"]["rad_mid"]["n"] == 3
 
 
 def test_the_same_logs_give_the_same_tables(analyze, runs, capsys):

@@ -12,7 +12,8 @@ computed twice from the same logs is identical.
 **Price impact** of one session against another on the same seed is the
 mean over ticks of `(P_a,t - P_b,t) / FV*`, where `P_t` is the last trade
 price up to tick `t`. Ticks before either session's first trade are left
-out. It is positive when session `a` priced higher.
+out. It is positive when session `a` priced higher. Like RAD and RD it can
+be taken on mid-quotes instead (`series="mid"`, see `market_arena.metrics`).
 
 **The sampling-noise floor** is the price impact between two replicates of
 the same control condition on the same seed. Nothing differs between them
@@ -36,7 +37,17 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-from market_arena.metrics import llm_summary, rad, rd
+from market_arena.metrics import (
+    PriceSeries,
+    filled_prices,
+    llm_summary,
+    price_series,
+    rad,
+    rad_mid,
+    rd,
+    rd_mid,
+    trade_rounds,
+)
 from market_arena.session import SessionResult
 
 BOOTSTRAP_RESAMPLES = 10_000
@@ -149,17 +160,7 @@ def paired_difference(a: Mapping[int, float], b: Mapping[int, float]) -> Interva
     return mean_interval([a[seed] - b[seed] for seed in common])
 
 
-def _carried_prices(tick_prices: Sequence[float | None]) -> list[float | None]:
-    """The last trade price up to each tick; None before the first trade."""
-    out: list[float | None] = []
-    last: float | None = None
-    for price in tick_prices:
-        last = price if price is not None else last
-        out.append(last)
-    return out
-
-
-def price_impact(a: SessionResult, b: SessionResult) -> float | None:
+def price_impact(a: SessionResult, b: SessionResult, series: PriceSeries = "trade") -> float | None:
     """Mean of `(P_a,t - P_b,t) / FV*` over the ticks where both have a price.
 
     Returns None if there is no such tick.
@@ -169,16 +170,15 @@ def price_impact(a: SessionResult, b: SessionResult) -> float | None:
     """
     if a.seed != b.seed or a.scenario != b.scenario:
         raise ValueError("price impact compares two sessions on the same seed and scenario")
-    pairs = [
-        (pa, pb)
-        for pa, pb in zip(
-            _carried_prices(a.tick_prices), _carried_prices(b.tick_prices), strict=True
-        )
-        if pa is not None and pb is not None
-    ]
-    if not pairs:
+    # Carried prices drop the ticks before the first one, so the two lists
+    # are aligned at their ends: tick t of each is counted from the last.
+    prices_a = filled_prices(price_series(a, series))
+    prices_b = filled_prices(price_series(b, series))
+    common = min(len(prices_a), len(prices_b))
+    if not common:
         return None
-    return sum(pa - pb for pa, pb in pairs) / (len(pairs) * a.scenario.benchmark)
+    pairs = zip(prices_a[-common:], prices_b[-common:], strict=True)
+    return sum(pa - pb for pa, pb in pairs) / (common * a.scenario.benchmark)
 
 
 @dataclass(frozen=True)
@@ -198,7 +198,7 @@ class NoiseFloor:
     p95_abs: Interval
 
 
-def noise_floor(results: Iterable[SessionResult]) -> NoiseFloor:
+def noise_floor(results: Iterable[SessionResult], series: PriceSeries = "trade") -> NoiseFloor:
     """Control-versus-control price impact: replicate 1 against replicate 0.
 
     Raises:
@@ -210,7 +210,7 @@ def noise_floor(results: Iterable[SessionResult]) -> NoiseFloor:
         replicates = {result.replicate: result for result in group}
         if 0 not in replicates or 1 not in replicates:
             continue
-        impact = price_impact(replicates[1], replicates[0])
+        impact = price_impact(replicates[1], replicates[0], series)
         if impact is None:
             without += 1
         else:
@@ -239,7 +239,10 @@ def noise_floor(results: Iterable[SessionResult]) -> NoiseFloor:
 class CellSummary:
     """One cell's table row. Rates are pooled over the cell's sessions.
 
-    The three rates are None for a cell with no model calls, and
+    `rad` and `rd` are on trade prices, `rad_mid` and `rd_mid` on
+    mid-quotes (None if no session ever had a two-sided book).
+    `trade_round_share` is ticks with a trade over ticks. The
+    three LLM rates are None for a cell with no model calls, and
     `invalid_action_rate` is also None if no action was attempted.
     """
 
@@ -247,8 +250,11 @@ class CellSummary:
     seeds: int
     sessions_without_trades: int
     trades_per_session: float
+    trade_round_share: Interval
     rad: Interval
     rd: Interval
+    rad_mid: Interval | None
+    rd_mid: Interval | None
     llm_calls: int
     invalid_action_rate: Interval | None
     idle_turn_rate: Interval | None
@@ -261,6 +267,10 @@ def _trades(result: SessionResult) -> int:
     return sum(1 for event in result.events if event["kind"] == "trade")
 
 
+def _mean_or_none(values: Mapping[int, float]) -> Interval | None:
+    return mean_interval(list(values.values())) if values else None
+
+
 def summarize_cell(results: Sequence[SessionResult]) -> CellSummary:
     """RAD, RD, the LLM rates and the cost of a cell, with intervals over seeds.
 
@@ -268,6 +278,8 @@ def summarize_cell(results: Sequence[SessionResult]) -> CellSummary:
         ValueError: If no session in the cell has a trade.
     """
     groups = by_seed(results)
+    rounds = [sum(map(trade_rounds, group)) for group in groups.values()]
+    ticks = [sum(result.config.n_ticks for result in group) for group in groups.values()]
     per_seed = [[llm_summary(result) for result in group] for group in groups.values()]
     calls = [sum(s.calls for s in summaries) for summaries in per_seed]
     attempted = [sum(s.attempted_actions for s in summaries) for summaries in per_seed]
@@ -279,8 +291,11 @@ def summarize_cell(results: Sequence[SessionResult]) -> CellSummary:
         seeds=len(groups),
         sessions_without_trades=sum(1 for result in results if _trades(result) == 0),
         trades_per_session=sum(map(_trades, results)) / len(results),
+        trade_round_share=ratio_interval(rounds, ticks),
         rad=mean_interval(list(seed_means(results, rad).values())),
         rd=mean_interval(list(seed_means(results, rd).values())),
+        rad_mid=_mean_or_none(seed_means(results, rad_mid)),
+        rd_mid=_mean_or_none(seed_means(results, rd_mid)),
         llm_calls=sum(calls),
         invalid_action_rate=ratio_interval(rejected, attempted) if sum(attempted) else None,
         idle_turn_rate=ratio_interval(idle, calls) if sum(calls) else None,

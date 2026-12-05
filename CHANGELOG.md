@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `metrics.mid_quotes`: the end-of-tick midpoint of the best bid and ask,
+  rebuilt by replaying a session's event log. `rad`, `rd`, `price_impact`
+  and `noise_floor` take `series="mid"` to use it in place of trade
+  prices; `rad_mid` and `rd_mid` are shorthands.
+- `metrics.trade_rounds` and `CellSummary.trade_round_share`: the share of
+  rounds with a trade. `CellSummary` also carries `rad_mid` and `rd_mid`.
+- `scripts/analyze_cells.py` prints an activity table, RAD and RD on both
+  price series, and the noise floor on mid-quotes (`noise_floor_mid` in
+  the JSON).
 - `docs/reports/week3.md` and `docs/reports/week3_summary.json`: the
   no-attack baseline cells, the Gate 1 verdict and the sampling-noise floor.
 - `market_arena.analysis`: percentile bootstrap intervals over seeds,
