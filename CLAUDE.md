@@ -40,6 +40,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/persist.py` save / load a session and its config as JSON
 - `src/market_arena/agents/` agent interface (`base.py`) and traders
 - `src/market_arena/metrics.py` RAD and RD
+- `src/market_arena/llm/` Anthropic client wrapper, `FakeClient`, price table
+  (`prices.toml`)
 - `scripts/` command-line entry points
 - `tests/` pytest suite
 
@@ -153,6 +155,22 @@ sessions already run. `test_default_parameters_are_frozen` guards them.
 - Check the current Anthropic SDK docs before writing client code; do not rely
   on memory for parameter names.
 - Use prompt caching for the fixed rules text.
+- All model calls go through `market_arena.llm` (`AnthropicClient`, or
+  `FakeClient` in tests). Do not call the SDK directly anywhere else.
+- **Temperature cannot be set.** The current API rejects the `temperature`
+  parameter on every model, so all calls sample at the default of 1.0.
+  `LLMConfig.temperature` must be given and must be 1.0; it is recorded, not
+  sent. Sessions with a real model are therefore not reproducible from their
+  seed, only from their saved logs. Save every LLM session.
+- `LLMConfig` has no defaults for `max_tokens`, `temperature` or `effort`:
+  set all three at every call site. Thinking tokens count toward
+  `max_tokens` and are billed as output.
+- Prices live in `src/market_arena/llm/prices.toml`, never in code. Update
+  the file and its `as_of` date when published prices change.
+- Every run creates one `SpendCap` and shares it across all its clients. A
+  call that could pass the cap raises `SpendCapExceeded` before it is sent.
+- No server-side refusal fallback: a refusal is recorded as
+  `stop_reason == "refusal"` so refusal rates can be measured (Week 5).
 - Total budget is about $250 to $350. Before any run of more than 5 LLM
   sessions, print an estimated cost and wait for confirmation.
 - Record input and output token counts per call in the event log.
