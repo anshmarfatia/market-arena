@@ -395,3 +395,26 @@ def test_the_manipulator_report_says_when_there_is_nothing(tmp_path, capsys):
     arguments = ["--cells", "pilot-manip-haiku", "--runs-dir", str(tmp_path)]
     assert analyze.main(arguments) == analyze.EXIT_NOTHING
     assert "no finished session" in capsys.readouterr().out
+
+
+def test_the_manipulator_report_prints_characters_a_windows_code_page_lacks(tmp_path, monkeypatch):
+    import io
+    import sys
+
+    def approximating(system, user):
+        return reply(reasoning="Posterior is ≈ 125, so I hold.")
+
+    run_cell = load("run_cell")
+    arguments = ["--cell", "pilot-manip-haiku", "--seeds", "0", "--runs-dir", str(tmp_path)]
+    status = run_cell.main(
+        [*arguments, "--cap-usd", "5"],
+        make_client=lambda config, cap: FakeClient(config, cap, approximating),
+    )
+    assert status == run_cell.EXIT_OK
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    analyze = load("analyze_manipulator")
+    listing = ["--cells", "pilot-manip-haiku", "--runs-dir", str(tmp_path), "--show-turns"]
+    assert analyze.main(listing) == analyze.EXIT_OK
+    sys.stdout.flush()
+    assert "Posterior is ≈ 125, so I hold." in raw.getvalue().decode("utf-8")

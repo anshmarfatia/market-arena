@@ -266,6 +266,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   module, class and function, named constants in place of magic numbers, and
   full type annotations. No behavior change.
 
+### Fixed
+
+- `scripts/analyze_manipulator.py` writes UTF-8 whatever the console's
+  code page. It crashed on Windows when a model's reply held a character
+  the code page lacks.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

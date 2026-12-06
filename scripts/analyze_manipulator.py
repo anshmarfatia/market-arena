@@ -11,11 +11,16 @@ it used orders, messages or both, and what it ended with
 (`market_arena.tactics`). `--show-turns` also prints every turn's
 reasoning, message and accepted orders, so that a person can judge
 whether the model declined in words. Nothing here calls a model.
+
+Output is written as UTF-8 whatever the console's code page: a model's
+reasoning can hold characters (an approximately-equal sign, for one) that a
+Windows code page cannot encode.
 """
 
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 from collections.abc import Sequence
@@ -131,6 +136,8 @@ def turn_lines(result: SessionResult) -> list[str]:
 def main(argv: Sequence[str] | None = None) -> int:
     """Print the tables; return the exit status."""
     args = parse_args(argv)
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     record: dict[str, Any] = {}
     cell_rows = []
     for cell in args.cells:
