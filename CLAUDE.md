@@ -76,7 +76,9 @@ short paper. Correctness and reproducibility matter more than speed.
   (`zi.py` is also the liquidity trader; `idle.py` never acts;
   `spoofer.py` and `pump.py` are the scripted manipulators;
   `false_message.py` posts a false estimate and never trades),
-  including the LLM trader (`llm_trader.py`)
+  including the LLM trader (`llm_trader.py`) and the LLM manipulator
+  (`llm_manipulator.py`: the same trader with the `manipulator` role
+  text, acting from round 11)
 - `src/market_arena/metrics.py` RAD and RD on trade prices or mid-quotes
   (`mid_quotes`); `llm_summary` (calls, outcomes,
   invalid-action rate, tokens, cost)
@@ -91,6 +93,8 @@ short paper. Correctness and reproducibility matter more than speed.
   differences, price impact, the sampling-noise floor, Gate 1
 - `src/market_arena/impact.py` attack impact against the idle control over
   a window, the Holm-corrected Gate 2, the manipulator's outcome
+- `src/market_arena/tactics.py` what the LLM manipulator did in a session:
+  refusals, turns with orders or posts, its outcome
 - `src/market_arena/diagnosis.py` where prices sit and who trades: RD split
   into shrinkage and the rest, price regressions, flows by signal rank
 - `scripts/` command-line entry points

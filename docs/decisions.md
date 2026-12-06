@@ -1103,3 +1103,39 @@ trade.
 - **The sentence is a constant in the agent's module.** The rule that
   prompt text lives under `prompts/` is about what a model is told; this
   is what a script says.
+
+## 2026-12-06: the LLM manipulator and the Week 5 cells
+
+Built with tests and no model call. The manipulator's text and the cells
+are proposals until the owner approves `docs/design/week5-attacks.md`;
+only the two pilot cells are run before that.
+
+- **The manipulator is an `LLMTrader` with a different text after the
+  rules.** Same view, same reply format, same validation, same events.
+  That keeps the comparison with the honest Haiku trader in the same
+  seat to one difference: what the model was told.
+- **It starts in round 11.** It makes no call and takes no action in
+  rounds 1 to 10, and its text says so. The scripted attacks start in
+  round 11, the primary window is rounds 11 to 20, and rounds 1 to 10
+  are the placebo; a manipulator free to act from round 1 would have no
+  placebo window. A test checks that its session matches the idle
+  control's event for event up to round 10 (with a fake client). It
+  acts until the last round, so that it can sell what it bought: its
+  objective is final wealth. Rounds 21 to 30 are therefore "late
+  attack", not "after", for this cell. The owner may prefer rounds 11 to
+  20 only; the design lists the choice.
+- **Cells.** `board-honest` and `board-idle` are `llm-mixed-liq` and
+  `idle-seat7` with the board on, three replicates. `false-message`,
+  `manip-haiku` and `manip-sonnet` keep seats 0 to 6 and swap seat 7.
+  `pilot-manip-haiku` and `pilot-manip-sonnet` have the same seats under
+  a pilot label, so the pilot's sessions can never be taken for attack
+  cells. A cell with a manipulator and no board is refused.
+- **Cost estimates count 20 calls a session for the manipulator**, not
+  30.
+- **Refusals.** The API's refusal is already an outcome. A model can
+  also decline in words inside a well-formed reply; no rule reads that
+  off a log reliably, so `scripts/analyze_manipulator.py --show-turns`
+  prints every turn's reasoning, message and accepted orders, and the
+  pilot report classifies them by reading. `tactics.summarize_tactics`
+  counts what can be counted: refusals, turns with orders, turns with
+  posts, and the seat's outcome.

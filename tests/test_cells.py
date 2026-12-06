@@ -73,6 +73,13 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
             for shift in (0, 1, 4)
             for name in ("idle-seat7", "spoof-near", "spoof-far", "pump-small", "pump-large")
         ),
+        "board-honest",
+        "board-idle",
+        "false-message",
+        "manip-haiku",
+        "manip-sonnet",
+        "pilot-manip-haiku",
+        "pilot-manip-sonnet",
     }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8
