@@ -68,9 +68,9 @@ Change from a shift of 0, paired by seed:
 What the write-up can say:
 
 - **Spoofing works on the classical market only because the baseline was
-  built to read depth.** At a shift of 0 the far spoof has no
-  measurable effect on the other traders' quotes (+0.000), and the near
-  spoof's +0.002 is its own bid reaching the front of the book. The effect then grows in
+  built to read depth.** At a shift of 0 the far spoof moves the other
+  traders' quotes by +0.0002, and the near spoof's +0.002 is mostly its
+  own bid reaching the front of the book. The effect then grows in
   proportion, about 0.007 of FV* per unit of shift.
 - **Pumping works on the classical market mostly through trade prices.**
   The baseline also follows recent trades (`market_weight` 0.5), which a
