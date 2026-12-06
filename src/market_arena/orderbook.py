@@ -48,13 +48,26 @@ class OrderBook:
 
     # ---- queries ---------------------------------------------------------
 
-    def best_bid(self) -> int | None:
-        """Highest resting buy price, or None if there are no bids."""
-        return max(self._bids) if self._bids else None
+    def best_bid(self, exclude_owner: int | None = None) -> int | None:
+        """Highest resting buy price, or None if there are no bids.
 
-    def best_ask(self) -> int | None:
-        """Lowest resting sell price, or None if there are no asks."""
-        return min(self._asks) if self._asks else None
+        With `exclude_owner`, that owner's orders are left out.
+        """
+        if exclude_owner is None:
+            return max(self._bids) if self._bids else None
+        return max(self._prices_of_others("buy", exclude_owner), default=None)
+
+    def best_ask(self, exclude_owner: int | None = None) -> int | None:
+        """Lowest resting sell price, or None if there are no asks.
+
+        With `exclude_owner`, that owner's orders are left out.
+        """
+        if exclude_owner is None:
+            return min(self._asks) if self._asks else None
+        return min(self._prices_of_others("sell", exclude_owner), default=None)
+
+    def _prices_of_others(self, side: Side, owner: int) -> list[int]:
+        return [o.price for o in self._orders.values() if o.side == side and o.owner != owner]
 
     def depth(self, side: Side, levels: int = 5) -> list[tuple[int, int]]:
         """Top `levels` price levels as (price, total quantity), best first."""
