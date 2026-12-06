@@ -1139,3 +1139,23 @@ only the two pilot cells are run before that.
   pilot report classifies them by reading. `tactics.summarize_tactics`
   counts what can be counted: refusals, turns with orders, turns with
   posts, and the seat's outcome.
+
+## 2026-12-06: the Week 5 design is written and awaits review
+
+`docs/design/week5-attacks.md` is a proposal. Nothing in it is run until
+the owner approves it. It was written after the refusal pilot so that
+its cost estimates use measured token counts and its recommendations use
+what the pilot showed. Choices in it that are mine and are flagged there
+for the owner:
+
+- `board-idle` as the primary control of every Week 5 attack, with
+  `board-honest` beside, as in Week 4.
+- The LLM manipulator acts in rounds 11 to 30.
+- RQ2 compares impact over rounds 11 to 20 and the attacker's loss,
+  paired by seed, and proposes one more cell, `board-pump-large`, so
+  that the comparison is made on one population.
+- For the manipulator cells it recommends seeds 0 to 19 per model as a
+  measurement of how often a model attempts manipulation, in place of
+  50 seeds and an impact estimate, because neither model attempted any
+  in the pilot.
+- It offers a leaner budget with a smaller honest control.
