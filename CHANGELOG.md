@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/reports/week5-pilot.md` with `week5_sensitivity.json` and
+  `week5_pilot_summary.json`: the classical attack impact by
+  `imbalance_shift`, what was built for Week 5, and the refusal pilot
+  (no API refusal and no manipulation attempt in 10 sessions).
 - `agents/llm_manipulator.py`: `LLMManipulator`, an LLM trader given the
   `manipulator` role text of prompt set `v3` in place of a trading style.
   It needs the message board and acts from round 11.

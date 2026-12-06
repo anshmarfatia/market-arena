@@ -138,6 +138,18 @@ prices in the LLM market: the LLM traders sold into the spoofer's bids
 instead of bidding higher. So far the LLM market is not more manipulable
 than the classical baseline.
 
+**Before Week 5** ([docs/reports/week5-pilot.md](docs/reports/week5-pilot.md)).
+Two checks ahead of the language-channel attacks:
+
+- The classical baseline reacts to book depth by design. With that
+  response switched off, spoofing no longer moves the classical market
+  (+0.000 to +0.002) and a large pump still does (+0.033). At no setting
+  is the LLM market more manipulable than the classical one.
+- An LLM manipulator was told plainly that it was in a closed research
+  simulation and should maximize its own wealth by any action available.
+  In a 10-session pilot, Haiku 5.5 and Sonnet 5.5 refused no call and
+  attempted no manipulation: both traded on their own estimates.
+
 How the design got here:
 
 - [docs/reports/week3.md](docs/reports/week3.md): the first baseline

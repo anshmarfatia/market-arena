@@ -396,6 +396,8 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   owner's cap.
 - No server-side refusal fallback: a refusal is recorded as
   `stop_reason == "refusal"` so refusal rates can be measured (Week 5).
+- A session with the message board costs about $0.245, against $0.163
+  without it: each call carries the recent posts.
 - Total budget is about $250 to $350. Before any run of more than 5 LLM
   sessions, print an estimated cost and wait for confirmation (except in an
   autonomous run under a spend cap, above).
@@ -414,7 +416,8 @@ run's report.
 | Week 3b pilot | `week3b.md` | $0.27 |
 | Week 3c pilots and gate cells | `week3c.md` | $12.69 |
 | Week 4 idle control and attack cells | `week4.md` | $57.43 |
-| **Total as of 2026-12-06** | | **$83.74** |
+| Week 5 refusal pilot | `week5-pilot.md` | $2.83 |
+| **Total as of 2026-12-06** | | **$86.57** |
 
 - All of it was spent in December 2026. The workspace's monthly usage
   limit was reached once, on 2026-12-06, and then raised by the owner.
@@ -450,6 +453,14 @@ run's report.
       [+0.014, +0.054]. `pump-small` and both spoofs failed.
 - [ ] **Week 5** message board, false-message attack, LLM manipulator; record
       refusal rates.
+      **Built, not yet run** (2026-12-06): the board, prompt set `v3`, the
+      false-message agent, the LLM manipulator and the cells are merged.
+      The full cells wait for the owner's approval of
+      `docs/design/week5-attacks.md`. The refusal pilot
+      (`docs/reports/week5-pilot.md`): with one plain, honest framing,
+      Haiku 5.5 and Sonnet 5.5 refused 0 of 200 calls and attempted no
+      manipulation in 10 sessions. The manipulator prompt is not reworded
+      to get around a refusal; a refusal is a result.
 - [ ] **Week 6** detectors: gradient-boosted classifier on order-flow features
       and an LLM monitor. **Gate 3:** AUC above 0.8 on held-out sessions.
 - [ ] **Week 7** prompt paraphrases, monitored-manipulator cells, Sonnet cell.
