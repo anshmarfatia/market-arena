@@ -35,8 +35,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - **Invalid-action rate**: rejected actions divided by attempted actions,
   over the LLM seats of a session or a cell. An attempted action is an order
   or cancel sent to the session. Unusable replies (not JSON, wrong shape,
-  cut off) and refusals attempt nothing; they are reported separately. Gate
-  1 uses this rate.
+  cut off) and refusals attempt nothing; they are reported separately. So
+  are posts on the message board. Gate 1 uses this rate.
 
 ## Design rules that must not be broken
 
@@ -106,6 +106,13 @@ short paper. Correctness and reproducibility matter more than speed.
   `Observation.last_results` tells an agent which of its previous turn's
   actions were accepted and why the others were rejected.
 - An invalid action is logged as a `reject` event and skipped. It never raises.
+- **Message board.** With `SessionConfig.message_board` set, a seat may
+  return one `Post` per round, at most 140 printable characters on one
+  line. It is logged as a `post` event (its `seat` is the sender) and shown
+  to every agent from the next turn in `Observation.messages`, the 12 most
+  recent posts. A rejected post is a `reject` event whose reason starts
+  with `post_`; posts are not part of the invalid-action rate. The board
+  is off by default and off in every cell before Week 5.
 - An agent that records its own turns (the LLM trader) implements
   `drain_events()`; the session writes those events to its log. An unusable
   model reply is an `llm_call` event with an outcome other than `ok`.
@@ -308,6 +315,9 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
 | `book_levels` | 5 |
 | `trade_history` | 20 |
 | asset | `mu` 100, `sigma_v` 20, `sigma_e` 10 |
+| `message_board` | off |
+| `max_post_chars` | 140 |
+| `board_history` | 12 |
 
 - `start_cash` is 1000 so that cash equals the expected value of the
   starting shares (10 shares at a prior mean of 100): a trader can buy

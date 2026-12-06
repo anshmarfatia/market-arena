@@ -6,6 +6,10 @@ same `act` method, so the session loop never needs to know which kind it has.
 An agent that has something to record about its own turn (an LLM trader's
 prompt, reply and token counts) also implements `EventSource`. The session
 collects those events after each `act` call and writes them to its log.
+
+When the session has a message board (`SessionConfig.message_board`), an
+agent may also return a `Post`, and `Observation.messages` shows it the most
+recent posts of every seat.
 """
 
 from __future__ import annotations
@@ -25,6 +29,15 @@ class OwnOrder:
     side: Side
     price: int
     qty: int
+
+
+@dataclass(frozen=True)
+class BoardPost:
+    """One message on the public board: when it was posted, by which seat, and its text."""
+
+    tick: int
+    seat: int
+    text: str
 
 
 @dataclass(frozen=True)
@@ -52,6 +65,10 @@ class Observation:
     `last_results` holds one entry per action the agent returned on its
     previous turn, in order; it is empty on the first turn and after a turn
     with no actions.
+
+    `messages` holds the most recent posts on the message board, oldest
+    first, the agent's own included. It is empty when the session has no
+    board.
     """
 
     tick: int
@@ -65,6 +82,7 @@ class Observation:
     recent_trades: tuple[tuple[int, int, int], ...]  # (tick, price, qty), oldest first
     own_orders: tuple[OwnOrder, ...]
     last_results: tuple[ActionResult, ...] = ()
+    messages: tuple[BoardPost, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -83,7 +101,18 @@ class Cancel:
     order_id: int
 
 
-Action = Limit | Cancel
+@dataclass(frozen=True)
+class Post:
+    """Post one message on the public board.
+
+    The session accepts at most one post per seat per round, of at most
+    `SessionConfig.max_post_chars` printable characters.
+    """
+
+    text: str
+
+
+Action = Limit | Cancel | Post
 
 
 def best_of_others(

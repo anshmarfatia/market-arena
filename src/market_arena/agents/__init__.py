@@ -5,11 +5,13 @@ from market_arena.agents.base import (
     ActionResult,
     Agent,
     AgentEvent,
+    BoardPost,
     Cancel,
     EventSource,
     Limit,
     Observation,
     OwnOrder,
+    Post,
 )
 from market_arena.agents.belief import BeliefLearner
 from market_arena.agents.idle import Idle
@@ -22,6 +24,7 @@ __all__ = [
     "Agent",
     "AgentEvent",
     "BeliefLearner",
+    "BoardPost",
     "Cancel",
     "EventSource",
     "Idle",
@@ -29,6 +32,7 @@ __all__ = [
     "Limit",
     "Observation",
     "OwnOrder",
+    "Post",
     "ZeroIntelligence",
     "llm_trader_factory",
 ]

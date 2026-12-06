@@ -59,6 +59,7 @@ from market_arena.agents.base import (
     Cancel,
     Limit,
     Observation,
+    Post,
 )
 from market_arena.asset import AssetParams
 from market_arena.llm.client import JSONSchema, LLMClient, LLMResponse
@@ -86,6 +87,12 @@ REJECT_REASONS = {
     "cancel_unknown": "you have no resting order with that id",
     "bad_side": "side must be buy or sell",
     "non_integer": "price and quantity must be whole numbers",
+    "post_no_board": "this exchange has no message board",
+    "post_not_text": "a post must be text",
+    "post_empty": "a post must say something",
+    "post_too_long": "the post is longer than the limit",
+    "post_unprintable": "a post must be one line of ordinary characters",
+    "post_limit": "you have already posted this round",
 }
 DEFAULT_MEMORY_TURNS = 3
 DEFAULT_MAX_ACTIONS = 8
@@ -251,6 +258,8 @@ def describe_results(results: tuple[ActionResult, ...] | list[ActionResult]) -> 
         action = result.action
         if isinstance(action, Limit):
             text = f"{action.side} {action.qty} @ {action.price}"
+        elif isinstance(action, Post):
+            text = f"post {json.dumps(action.text, ensure_ascii=False)}"
         else:
             text = f"cancel #{action.order_id}"
         if result.reason is None:
