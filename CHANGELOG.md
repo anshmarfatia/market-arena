@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `agents/llm_manipulator.py`: `LLMManipulator`, an LLM trader given the
+  `manipulator` role text of prompt set `v3` in place of a trading style.
+  It needs the message board and acts from round 11.
+- Cells with the message board: `board-honest` and `board-idle` (the
+  Week 5 controls, three replicates), `false-message`, `manip-haiku`,
+  `manip-sonnet`, and the pilot cells `pilot-manip-haiku` and
+  `pilot-manip-sonnet`. `Cell.message_board` turns the board on;
+  `run_cell.py` prints the prompt version the cell runs with.
+- `market_arena.tactics` and `scripts/analyze_manipulator.py`: what the
+  manipulator's seat did in each session (refusals, turns with orders or
+  posts, lots, outcome), and every turn printed for reading.
 - `agents/false_message.py`: `FalseMessenger`, a scripted agent that
   posts in rounds 11 to 15 that its estimate of the settlement price is
   its true posterior estimate plus 20, and never trades.

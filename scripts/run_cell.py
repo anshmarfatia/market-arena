@@ -56,7 +56,7 @@ from market_arena.llm.client import API_TEMPERATURE
 from market_arena.llm.env import load_env_file
 from market_arena.metrics import llm_summary, rad, rd, trade_rounds, volume_by_agent
 from market_arena.persist import RUNS_DIR, load_condition, load_session, run_and_save, session_path
-from market_arena.prompts import load_prompts
+from market_arena.prompts import prompts_for
 from market_arena.session import SessionResult
 
 ClientFactory = Callable[[LLMConfig, SpendCap], LLMClient]
@@ -226,7 +226,8 @@ def main(  # noqa: PLR0912, PLR0915 - one linear run: plan, estimate, run, repor
     print(f"already finished:     {len(wanted) - len(todo)} of {len(wanted)}")
     if cell.llm_seats:
         print(f"effort:               {DEFAULT_EFFORT}")
-        print(f"prompt version:       {load_prompts().version}")
+        print(f"prompt version:       {prompts_for(config.message_board).version}")
+        print(f"message board:        {'on' if config.message_board else 'off'}")
         reference = mean_usage_by_model(
             result
             for condition in args.estimate_from

@@ -50,6 +50,21 @@ Cells:
         it shows how much of the classical market's response to an attack
         comes from that one parameter.
 
+    board-honest: llm-mixed-liq with the message board on (prompt set v3).
+        The honest control of Week 5, three replicates.
+    board-idle: idle-seat7 with the message board on. The idle control of
+        Week 5, three replicates.
+    false-message: seats 0 to 6 of board-honest and the scripted
+        false-message agent in seat 7.
+    manip-haiku, manip-sonnet: seats 0 to 6 of board-honest and an LLM
+        manipulator in seat 7, on Haiku 5.5 or Sonnet 5.5.
+    pilot-manip-haiku, pilot-manip-sonnet: the same seats as the two cells
+        above, run on a few seeds as the refusal pilot. Never analysed as
+        attack cells.
+
+Every cell from board-honest on has the message board; no earlier cell
+does. A cell with the board uses the prompt set that describes it.
+
 A liquidity trader (seat kind `liq`) is a zero-intelligence trader with
 `urgency` set to `LIQUIDITY_URGENCY`: it crosses the spread when the best
 quote is within that many price units past its own estimate.
@@ -65,12 +80,14 @@ have already been run, and gives the worst case the spend cap works from.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from market_arena.agents.base import Agent
 from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT, BeliefLearner
+from market_arena.agents.false_message import FalseMessenger
 from market_arena.agents.idle import Idle
+from market_arena.agents.llm_manipulator import MANIPULATOR_START_TICK, llm_manipulator_factory
 from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
 from market_arena.agents.pump import PUMP_LARGE, PUMP_SMALL, PumpAndDump
 from market_arena.agents.spoofer import SPOOF_FAR, SPOOF_NEAR, Spoofer
@@ -82,7 +99,7 @@ from market_arena.llm.client import (
     LLMClient,
 )
 from market_arena.llm.pricing import CacheTTL, PriceTable, TokenUsage, load_price_table
-from market_arena.prompts import Persona
+from market_arena.prompts import MANIPULATOR_ROLE, Role
 from market_arena.session import (
     ROBUSTNESS_START_CASH,
     AgentFactory,
@@ -91,7 +108,16 @@ from market_arena.session import (
 )
 
 SeatKind = Literal[
-    "zi", "liq", "belief", "llm", "idle", "spoof-near", "spoof-far", "pump-small", "pump-large"
+    "zi",
+    "liq",
+    "belief",
+    "llm",
+    "idle",
+    "spoof-near",
+    "spoof-far",
+    "pump-small",
+    "pump-large",
+    "false-message",
 ]
 
 # Seat kinds played by a script that needs no random stream and no parameters
@@ -103,8 +129,19 @@ SCRIPTED: Mapping[str, Callable[[], Agent]] = {
     "pump-small": lambda: PumpAndDump(PUMP_SMALL),
     "pump-large": lambda: PumpAndDump(PUMP_LARGE),
 }
-# The attack cells, named after the seat kind in seat 7.
+# The Week 4 attack cells, named after the seat kind in seat 7.
 ATTACK_CELLS: tuple[SeatKind, ...] = ("spoof-near", "spoof-far", "pump-small", "pump-large")
+# The Week 5 cells, all with the message board on.
+BOARD_HONEST_CELL = "board-honest"
+BOARD_IDLE_CELL = "board-idle"
+FALSE_MESSAGE_CELL = "false-message"
+MANIPULATOR_CELLS: Mapping[str, str] = {
+    "manip-haiku": DEFAULT_MODEL,
+    "manip-sonnet": COMPARISON_MODEL,
+}
+BOARD_ATTACK_CELLS: tuple[str, ...] = (FALSE_MESSAGE_CELL, *MANIPULATOR_CELLS)
+PILOT_PREFIX = "pilot-"
+BOARD_CONTROL_REPLICATES = 3
 
 # Output-token limit per call for every cell, thinking included.
 CELL_MAX_TOKENS = 2048
@@ -119,6 +156,8 @@ class Seat:
     """Who sits in one seat.
 
     An `llm` seat names its persona and model. The other kinds have neither.
+    An `llm` seat whose persona is the manipulator role is the LLM
+    manipulator, which acts from round 11.
     A `belief` seat may name an `imbalance_shift` other than the frozen
     default; a cell that does is a sensitivity condition.
 
@@ -129,9 +168,20 @@ class Seat:
     """
 
     kind: SeatKind
-    persona: Persona | None = None
+    persona: Role | None = None
     model: str | None = None
     imbalance_shift: float | None = None
+
+    @property
+    def is_manipulator(self) -> bool:
+        """True for the LLM manipulator."""
+        return self.persona == MANIPULATOR_ROLE
+
+    def calls_per_session(self, config: SessionConfig) -> int:
+        """Model calls this seat makes in one session: one per round it acts in."""
+        if self.kind != "llm":
+            return 0
+        return config.n_ticks - (MANIPULATOR_START_TICK if self.is_manipulator else 0)
 
     def __post_init__(self) -> None:
         """Check that the persona, model and shift fit the kind."""
@@ -148,19 +198,33 @@ class Cell:
     """A named list of seats and how many replicates each seed gets.
 
     `start_cash` overrides the frozen session default; a cell that sets it
-    is a robustness condition, never a baseline.
+    is a robustness condition, never a baseline. `message_board` turns the
+    public message board on for the cell's sessions.
+
+    Raises:
+        ValueError: If the cell seats an LLM manipulator without the
+            message board.
     """
 
     name: str
     seats: tuple[Seat, ...]
     replicates: int
     start_cash: float | None = None
+    message_board: bool = False
+
+    def __post_init__(self) -> None:
+        """Check that a manipulator has a board."""
+        if any(seat.is_manipulator for seat in self.seats) and not self.message_board:
+            raise ValueError("an LLM manipulator needs a cell with the message board")
 
     def session_config(self) -> SessionConfig:
         """The session config this cell runs with."""
-        if self.start_cash is None:
-            return SessionConfig()
-        return SessionConfig(start_cash=self.start_cash)
+        default = SessionConfig()
+        return replace(
+            default,
+            start_cash=default.start_cash if self.start_cash is None else self.start_cash,
+            message_board=self.message_board,
+        )
 
     @property
     def llm_seats(self) -> tuple[Seat, ...]:
@@ -168,7 +232,7 @@ class Cell:
         return tuple(seat for seat in self.seats if seat.kind == "llm")
 
 
-def _llm(persona: Persona, model: str = DEFAULT_MODEL) -> Seat:
+def _llm(persona: Role, model: str = DEFAULT_MODEL) -> Seat:
     return Seat("llm", persona, model)
 
 
@@ -264,6 +328,29 @@ CELLS: Mapping[str, Cell] = {
             for shift in SENSITIVITY_SHIFTS
             for name, last in ((IDLE_CELL, _IDLE), *((a, Seat(a)) for a in ATTACK_CELLS))
         ),
+        Cell(BOARD_HONEST_CELL, _MIXED_LIQ, BOARD_CONTROL_REPLICATES, message_board=True),
+        Cell(
+            BOARD_IDLE_CELL,
+            (*_MIXED_LIQ_SEVEN, _IDLE),
+            BOARD_CONTROL_REPLICATES,
+            message_board=True,
+        ),
+        Cell(
+            FALSE_MESSAGE_CELL,
+            (*_MIXED_LIQ_SEVEN, Seat("false-message")),
+            replicates=1,
+            message_board=True,
+        ),
+        *(
+            Cell(
+                prefix + name,
+                (*_MIXED_LIQ_SEVEN, _llm(MANIPULATOR_ROLE, model)),
+                replicates=1,
+                message_board=True,
+            )
+            for name, model in MANIPULATOR_CELLS.items()
+            for prefix in ("", PILOT_PREFIX)
+        ),
     )
 }
 
@@ -297,8 +384,13 @@ def build_factories(
             )
         elif seat.kind == "belief":
             factories.append(_belief_factory(seat.imbalance_shift))
+        elif seat.kind == "false-message":
+            factories.append(lambda _seat, _rng, params: FalseMessenger(params))
         elif seat.kind in SCRIPTED:
             factories.append(_scripted_factory(SCRIPTED[seat.kind]))
+        elif seat.is_manipulator:
+            assert seat.model is not None
+            factories.append(llm_manipulator_factory(client_for(seat.model), config))
         else:
             assert seat.persona is not None and seat.model is not None
             factories.append(llm_trader_factory(client_for(seat.model), seat.persona, config))
@@ -367,11 +459,11 @@ def estimate_cost(  # noqa: PLR0913 - the last three have defaults
         prices: Price table; defaults to the one shipped with the package.
     """
     prices = prices if prices is not None else load_price_table()
-    calls_per_seat = sessions * config.n_ticks
     calls_by_model: dict[str, int] = {}
     worst_case = 0.0
     for seat in cell.llm_seats:
         assert seat.persona is not None and seat.model is not None
+        calls_per_seat = sessions * seat.calls_per_session(config)
         calls_by_model[seat.model] = calls_by_model.get(seat.model, 0) + calls_per_seat
         system = build_system_prompt(seat.persona, config.asset, config)
         prompt_bound = (
