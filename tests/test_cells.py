@@ -60,6 +60,10 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         "llm-mixed-liq",
         "idle-seat7",
         "classical-liq-idle-seat7",
+        "spoof-near",
+        "spoof-far",
+        "classical-liq-spoof-near",
+        "classical-liq-spoof-far",
     }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8

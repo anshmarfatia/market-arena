@@ -18,11 +18,9 @@ estimate" below means the rounded one.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 import numpy as np
 
-from market_arena.agents.base import Action, Cancel, Limit, Observation, OwnOrder
+from market_arena.agents.base import Action, Cancel, Limit, Observation, best_of_others
 from market_arena.asset import AssetParams, posterior_mean
 from market_arena.orderbook import Side
 
@@ -75,24 +73,13 @@ class ZeroIntelligence:
         side: Side = "buy" if self.rng.random() < BUY_PROBABILITY else "sell"
         if side == "buy":
             price = max(1, estimate - offset)
-            ask = _best_of_others(obs.asks, obs.own_orders, "sell") if self.urgency else None
+            ask = best_of_others(obs.asks, obs.own_orders, "sell") if self.urgency else None
             if ask is not None and ask <= estimate + self.urgency:
                 price = max(price, ask)
         else:
             price = estimate + offset
-            bid = _best_of_others(obs.bids, obs.own_orders, "buy") if self.urgency else None
+            bid = best_of_others(obs.bids, obs.own_orders, "buy") if self.urgency else None
             if bid is not None and bid >= estimate - self.urgency:
                 price = min(price, bid)
         actions.append(Limit(side, price, 1))
         return actions
-
-
-def _best_of_others(
-    levels: Sequence[tuple[int, int]], own_orders: Sequence[OwnOrder], side: Side
-) -> int | None:
-    """The best visible price on `side` that holds another trader's order."""
-    for price, qty in levels:
-        own = sum(o.qty for o in own_orders if o.side == side and o.price == price)
-        if qty > own:
-            return price
-    return None

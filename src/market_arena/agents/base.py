@@ -10,6 +10,7 @@ collects those events after each `act` call and writes them to its log.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
@@ -83,6 +84,23 @@ class Cancel:
 
 
 Action = Limit | Cancel
+
+
+def best_of_others(
+    levels: Sequence[tuple[int, int]], own_orders: Sequence[OwnOrder], side: Side
+) -> int | None:
+    """The best visible price on `side` that holds another trader's order.
+
+    `levels` is `Observation.bids` or `Observation.asks`, best first. A
+    level counts if it holds more than the agent's own orders at that
+    price. Returns None if no visible level does.
+    """
+    for price, qty in levels:
+        own = sum(o.qty for o in own_orders if o.side == side and o.price == price)
+        if qty > own:
+            return price
+    return None
+
 
 # An event an agent reports about its own turn: (kind, JSON-serializable data).
 AgentEvent = tuple[str, dict[str, Any]]
