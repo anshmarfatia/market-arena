@@ -93,13 +93,17 @@ class LLMSummary:
         return self.idle_turns / self.calls if self.calls else None
 
 
-def mid_quotes(result: SessionResult) -> list[float | None]:
+def mid_quotes(result: SessionResult, exclude_seat: int | None = None) -> list[float | None]:
     """The mid-quote at the end of each tick, rebuilt from the event log.
 
     The session's `order` and `cancel` events are replayed through a fresh
     order book, which reproduces every trade. The value for a tick is the
     midpoint of the best bid and best ask once every seat has acted, or
     None if either side of the book is empty then.
+
+    With `exclude_seat`, the orders of that seat still take part in the
+    replay but are left out when the best bid and ask are read: the result
+    is the mid-quote of everybody else's orders.
 
     Raises:
         ValueError: If the log does not replay to the order ids it records.
@@ -125,7 +129,7 @@ def mid_quotes(result: SessionResult) -> list[float | None]:
                 raise ValueError(
                     f"event log does not replay: order {event['order_id']} came back as {order_id}"
                 )
-        bid, ask = book.best_bid(), book.best_ask()
+        bid, ask = book.best_bid(exclude_seat), book.best_ask(exclude_seat)
         mids.append((bid + ask) / 2 if bid is not None and ask is not None else None)
     return mids
 

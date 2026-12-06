@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `market_arena.impact`: attack impact against the mean of the idle
+  control's replicates over a window (mid-quotes, trade prices, or the
+  mid-quote of the other traders' orders), the noise floor from the
+  held-out replicate, Holm-corrected bootstrap intervals for Gate 2, the
+  manipulator's outcome and the shift in who buys.
+- `scripts/analyze_attacks.py`: the Gate 2 table, the checks reported
+  beside it, the classical comparison and the RQ1 paired difference.
+- `metrics.mid_quotes(result, exclude_seat=...)` and
+  `OrderBook.best_bid` / `best_ask` with `exclude_owner`: the best quotes
+  with one trader's orders left out.
 - `agents.pump.PumpAndDump`, the scripted pump-and-dump manipulator of
   Week 4: it buys 1 lot a round at the best ask (`pump-small`) or 2 lots
   a round up to 3 past it (`pump-large`) in rounds 11 to 15, then sells
