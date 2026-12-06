@@ -1246,3 +1246,36 @@ exact binomial interval; every attempt is quoted in full.
 - **Per-cell spend caps** will be set from the printed estimates so that
   they sum to at most $80, and later caps are lowered if an earlier cell
   costs more than estimated.
+
+## 2026-12-06: the Week 5 analysis code
+
+Written while `board-idle` was running, before any attack session
+existed. `scripts/analyze_board.py` implements sections 6 to 8 of the
+design.
+
+**Things done on my own judgment:**
+
+- **The script refuses to compute any impact** until `board-idle` (three
+  replicates) and both attack cells are complete on the seeds asked for.
+  This enforces "no impact is computed until every cell is complete".
+- **Capital committed** is the largest value, over the session, of cash
+  paid for lots minus cash received for lots (never below zero) plus the
+  price times quantity of the seat's resting bids, from a replay of the
+  event log.
+- **The labels a reader gives are data files**, not code: one JSON file
+  for the manipulator's turns (only the turns that are not honest
+  trading are listed) and one for the honest turns that name trader 8.
+  The script counts them and refuses a label for a turn that does not
+  exist, so the report's counts can be recomputed from the files.
+- **API refusals get a session-level interval.** The design said
+  "refused calls over calls, with an exact interval". Calls within a
+  session are not independent, so the script reports the count of
+  refused calls without an interval and puts the exact interval on
+  sessions with at least one refusal, the same unit as the attempt rate.
+- **A placebo for the mention count:** the same text match is run on
+  `board-idle` replicate 0, where trader 8 never posts.
+- **The crowding difference** (busy half minus quiet half) is
+  bootstrapped over seeds with both halves resampled together.
+- **The Week 4 pump without a board** is recomputed from its saved
+  sessions and shown beside RQ2, with capital committed, which Week 4 did
+  not report.

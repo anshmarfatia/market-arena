@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `market_arena.board` and `scripts/analyze_board.py`: the Week 5
+  report. The Holm-corrected impact of `false-message` and
+  `board-pump-large` against `board-idle`, RQ2 on impact and the
+  attacker's cost and committed capital, how honest traders use the board
+  and react to trader 8, and the manipulator's attempt rate from turn
+  labels. Impact is computed only once all three cells are complete.
+- `analysis.exact_binomial_interval`: the Clopper-Pearson interval of a
+  share of sessions.
 - Cell `board-pump-large`: the Week 4 large pump in a market with the
   message board, the order-book reference of RQ2.
   `impact.BOARD_PRIMARY_WINDOWS` holds the primary windows of the two

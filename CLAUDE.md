@@ -97,6 +97,10 @@ short paper. Correctness and reproducibility matter more than speed.
   refusals, turns with orders or posts, its outcome
 - `src/market_arena/diagnosis.py` where prices sit and who trades: RD split
   into shrinkage and the rest, price regressions, flows by signal rank
+- `src/market_arena/board.py` the message board in a finished session:
+  posts, honest turns that name a trader, capital an attacker commits,
+  and the manipulator's turn labels (`scripts/analyze_board.py` is the
+  Week 5 report)
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week
