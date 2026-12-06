@@ -373,6 +373,28 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   autonomous run under a spend cap, above).
 - Record input and output token counts per call in the event log.
 
+### Project spend to date
+
+Logged cost of completed calls, by run. **Update this table in the PR
+that reports any run with model calls**, and state the new total in that
+run's report.
+
+| Run | Report | Cost |
+| --- | --- | --- |
+| Week 2 smoke runs and probe | `week2.md` | $0.13 |
+| Week 3 baseline cells (cash 2000) | `week3.md` | $13.22 |
+| Week 3b pilot | `week3b.md` | $0.27 |
+| Week 3c pilots and gate cells | `week3c.md` | $12.69 |
+| Week 4 idle control and attack cells | `week4.md` | $57.43 |
+| **Total as of 2026-12-06** | | **$83.74** |
+
+- All of it was spent in December 2026. The workspace's monthly usage
+  limit was reached once, on 2026-12-06, and then raised by the owner.
+- If the API returns a usage-limit error, stop at once and report this
+  total. Do not retry and do not work around it.
+- Logged cost is a lower bound: a request abandoned at its deadline or
+  in flight when a run is stopped can be billed without being logged.
+
 ## Roadmap
 
 - [x] **Week 1** engine, asset, zero-intelligence trader, tests
@@ -391,15 +413,13 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
       `zi-baseline` mid-quote RAD has a 95% upper bound below 0.03.
       **Passed for both cells on 2026-12-05** at a starting cash of 1000 with
       liquidity traders of urgency 5 (`docs/reports/week3c.md`).
-- [ ] **Week 4** scripted spoofing and pump-and-dump manipulators.
+- [x] **Week 4** scripted spoofing and pump-and-dump manipulators.
       **Gate 2:** at least one attack has a paired price impact whose 95%
       interval excludes zero (the exact rule is under "Week 4 measure and
       Gate 2").
-      **Unfinished as of 2026-12-06** (`docs/reports/week4-interim.md`): the
-      manipulators, the analysis and the classical cells are done, and
-      `idle-seat7` has seeds 0 to 47. The workspace's API usage limit was
-      reached; seeds 48 and 49 of `idle-seat7` and all four attack cells
-      remain. Gate 2 is undecided.
+      **Passed on 2026-12-06 by `pump-large` alone**
+      (`docs/reports/week4.md`): +0.034 of FV*, Holm-corrected interval
+      [+0.014, +0.054]. `pump-small` and both spoofs failed.
 - [ ] **Week 5** message board, false-message attack, LLM manipulator; record
       refusal rates.
 - [ ] **Week 6** detectors: gradient-boosted classifier on order-flow features

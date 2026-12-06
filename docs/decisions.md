@@ -903,3 +903,39 @@ interim report.
 - `analyze_attacks.py` reports the idle control's floor even when no
   attack cell exists, so the interim numbers come from the same code as
   the final ones.
+
+## 2026-12-06: Week 4 finished; Gate 2 passes for the large pump
+
+The owner raised the workspace limit and gave this run a cap of $45. The
+six missing `idle-seat7` sessions and the four attack cells ran without
+error ($33.70; Week 4 in all $57.43; project total $83.74).
+
+**Gate 2** (mean primary impact, Holm-corrected interval):
+
+| attack | impact | corrected interval | verdict |
+| --- | --- | --- | --- |
+| `pump-large` | +0.034 | [+0.014, +0.054] | pass |
+| `pump-small` | +0.019 | [-0.000, +0.038] | fail |
+| `spoof-far` | -0.013 | [-0.028, +0.000] | fail |
+| `spoof-near` | +0.006 | [-0.007, +0.018] | fail |
+
+One attack passes, so the Week 4 box is ticked (owner's rule).
+
+**RQ1 estimate** (LLM minus classical, seeds 0 to 49): -0.008, -0.002,
+-0.011 and -0.028 in the same order; only the far spoof's interval
+excludes zero.
+
+**Things done on my own judgment:**
+
+- The interim report and its JSON were deleted in favor of
+  `docs/reports/week4.md` and `week4_summary.json`, as the owner asked
+  for a replacement. They remain in the history.
+- Attack cells ran in sequence, 16 workers, caps $10 each and $2 for the
+  idle sessions ($42 against the owner's $45). No impact number was
+  computed until all four cells were complete.
+- A running spend table was added to CLAUDE.md with the rule to update
+  it in every PR that reports a run with model calls, and the rule to
+  stop at once on a usage-limit error.
+- The report adds descriptive analysis that the gate does not use: who
+  sold to the spoofer, the shift in net buying by persona, and a few
+  quoted replies.

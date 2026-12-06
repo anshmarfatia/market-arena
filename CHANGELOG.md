@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/reports/week4.md` and `week4_summary.json`: Gate 2 (passed by
+  `pump-large` alone), the RQ1 estimate against `classical-liq`, the
+  placebo and noise-floor checks, and what the far spoof shows about the
+  LLM traders. They replace the interim report.
+- CLAUDE.md carries a running table of project spend.
 - `docs/reports/week4-interim.md` and `week4_interim_summary.json`: the
   classical attack cells, the noise floor of the idle control, and why
   the LLM attack cells have not been run (the workspace's API usage
