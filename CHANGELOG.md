@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Prompt set `v3`: `v2` plus a section on the message board, the
+  trader's number and the recent posts in what it sees, and a `message`
+  field in its reply. The four personas are unchanged. It also holds the
+  `manipulator` role text for Week 5. `prompts_for` picks `v3` for a
+  session with the board and `v2` otherwise.
+- The LLM trader reads and writes the board: `render_observation(...,
+  board=True)`, `BOARD_REPLY_SCHEMA`, `parse_board_reply`, and a `message`
+  recorded in each `llm_call` event. `start_tick` lets a trader sit out
+  the first rounds without a model call.
 - A public message board (`SessionConfig.message_board`, off by default).
   An agent may return one `Post` per round of at most 140 printable
   characters; it is logged as a `post` event with its sender and shown to

@@ -1035,3 +1035,45 @@ sender. Choices made in building it:
   earlier session unchanged; a log saved without them loads with the
   board off. Checked on saved sessions: rerunning
   `classical-liq-pump-large` seed 0 reproduces its saved log.
+
+## 2026-12-06: prompt set `v3` and the trader on the board
+
+The owner's specification: `v3` is identical to `v2` except for a section
+explaining the board and showing recent posts.
+
+- **The diff is one new section and three touched places.** A new
+  section, THE MESSAGE BOARD (four lines). Two new lines under WHAT YOU
+  SEE (the trader's number; the recent posts). Two existing lines
+  reworded because they would otherwise be false: "Each order or cancel
+  is marked..." becomes "Each order, cancel or post...", and "exactly two
+  fields" becomes "exactly three fields" with a `message` line added.
+  The four personas are byte-identical. A test pins the diff line by
+  line; `docs/design/week5-attacks.md` shows it.
+- **"Posts are written by traders. The exchange does not review them."**
+  This line is my addition. Without it a trader could take the board for
+  an official channel, and a false post would then work for a reason
+  that has nothing to do with the trader's judgement. It is neutral and
+  true. The owner may strike it; that makes a `v4`.
+- **The post is a third reply field, `message`,** not an action in the
+  list: one per turn by construction, and an empty string posts nothing.
+  White space around it is trimmed. Its length is checked by the
+  session, not cut by the trader: a post of 141 characters is rejected
+  and the trader is told so on its next turn.
+- **Traders are called by number** (seat plus one) on the board, and each
+  is told its own number, so it can tell its own posts from the others'.
+- **A set is a board set if its rules name `$max_post_chars`.** A trader
+  refuses a set that describes a board the session lacks, and the
+  reverse. With no set named, a session with the board gets `v3` and any
+  other gets `v2`, so no existing cell changes.
+- **`v2` stays frozen and is untouched**; its version and its reply
+  schema are checked unchanged. **`v3` is not frozen yet.** It is frozen
+  when the owner approves the Week 5 design. A change at review makes a
+  `v4`; the pilot's logs keep the `v3` version they ran with.
+- **The manipulator's text is a role file of `v3`**
+  (`persona_manipulator.txt`), kept beside the personas so that one
+  version string covers everything a Week 5 session was told. It is not
+  in `PERSONAS`, so no honest cell or script can pick it by accident, and
+  a test checks that no honest trader's prompt contains it.
+- **`start_tick`.** An LLM trader can sit out the first rounds without
+  calling the model. The manipulator will use it to start in round 11,
+  as the scripted attacks do; its text says so.
