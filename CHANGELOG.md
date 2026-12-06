@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sensitivity cells `classical-liq-shift0-...`, `-shift1-...` and
+  `-shift4-...`: the classical idle control and the four attacks with the
+  belief-learning trader's `imbalance_shift` at 0, 1 and 4. A `belief`
+  seat of a cell can name its `imbalance_shift`.
+- `scripts/analyze_sensitivity.py`: classical attack impact by
+  `imbalance_shift`, the paired change from a shift of 0, and the LLM
+  market's impact minus the classical one at each value.
 - `docs/reports/week4.md` and `week4_summary.json`: Gate 2 (passed by
   `pump-large` alone), the RQ1 estimate against `classical-liq`, the
   placebo and noise-floor checks, and what the far spoof shows about the

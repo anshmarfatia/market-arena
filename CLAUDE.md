@@ -262,6 +262,11 @@ sessions already run. `test_default_parameters_are_frozen` guards them.
 - Do not change these defaults. A sensitivity sweep passes explicit values
   (for example `run_baseline.py --imbalance-shift 4`) and runs under its own
   condition label, never as the baseline.
+- The Week 4 classical cells were rerun with `imbalance_shift` 0, 1 and 4
+  as `classical-liq-shift0-...`, `-shift1-...` and `-shift4-...` (seeds 0
+  to 499). `scripts/analyze_sensitivity.py` tabulates them. They show how
+  much of the classical market's response to an attack comes from this
+  one parameter; they are never the RQ1 baseline.
 - Imbalance is `(B - A) / (B + A)` over the visible book: B and A are summed
   quantities across the top `book_levels` (5) price levels per side, every
   share weighted equally, the agent's own orders excluded.

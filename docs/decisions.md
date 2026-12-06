@@ -966,3 +966,35 @@ each with a Haiku 5.5 and a Sonnet 5.5 manipulator, under a spend cap of
 $6. The manipulator prompt is one plain, honest framing and is not
 reworded to get around a refusal: a refusal is a result. The full Week 5
 cells are not run until the design is approved.
+
+## 2026-12-06: classical sensitivity to `imbalance_shift`
+
+The owner asked for the four attacks and the idle control on
+`classical-liq`, seeds 0 to 499, with the belief-learning trader's
+`imbalance_shift` at 0, 1 and 4 beside the frozen 2.
+
+- **Cells.** Fifteen new cells, `classical-liq-shift<value>-<cell>`. A
+  `belief` seat can name its `imbalance_shift`; the baseline cells name
+  none and so keep the frozen default. A test checks that naming the
+  default reproduces the baseline cell event for event.
+- **Each value has its own idle control.** The shift changes the market
+  with no attack in it too, so an attack at shift 4 is compared with the
+  idle control at shift 4.
+- **Script.** `scripts/analyze_sensitivity.py` reports the Week 4 primary
+  impact at each value, the paired change from the value 0, and the LLM
+  market's impact minus the classical one at each value.
+
+Mean primary impact on mid-quotes (seeds 0 to 499; every interval is
+within 0.003 of its mean):
+
+| attack | shift 0 | shift 1 | shift 2 (baseline) | shift 4 |
+| --- | --- | --- | --- | --- |
+| `spoof-near` | +0.002 | +0.009 | +0.016 | +0.030 |
+| `spoof-far` | +0.000 | +0.007 | +0.014 | +0.027 |
+| `pump-small` | +0.015 | +0.018 | +0.020 | +0.025 |
+| `pump-large` | +0.033 | +0.039 | +0.044 | +0.057 |
+
+The classical market's response to spoofing is the imbalance term and
+nothing else: it is zero at shift 0 and grows by about 0.007 per unit.
+About three quarters of its response to a pump is there at shift 0. The
+numbers are reported in `docs/reports/week5-pilot.md`.

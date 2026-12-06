@@ -43,6 +43,12 @@ Cells:
         round up to 3 past it.
     classical-liq-pump-small, classical-liq-pump-large: the same against
         the classical-liq population.
+    classical-liq-shift0-..., classical-liq-shift1-..., classical-liq-shift4-...:
+        the five classical-liq cells (idle-seat7 and the four attacks) with
+        the belief-learning traders' `imbalance_shift` at 0, 1 or 4 in
+        place of the frozen 2. A sensitivity condition, never the baseline:
+        it shows how much of the classical market's response to an attack
+        comes from that one parameter.
 
 A liquidity trader (seat kind `liq`) is a zero-intelligence trader with
 `urgency` set to `LIQUIDITY_URGENCY`: it crosses the spread when the best
@@ -63,7 +69,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from market_arena.agents.base import Agent
-from market_arena.agents.belief import BeliefLearner
+from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT, BeliefLearner
 from market_arena.agents.idle import Idle
 from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
 from market_arena.agents.pump import PUMP_LARGE, PUMP_SMALL, PumpAndDump
@@ -113,22 +119,28 @@ class Seat:
     """Who sits in one seat.
 
     An `llm` seat names its persona and model. The other kinds have neither.
+    A `belief` seat may name an `imbalance_shift` other than the frozen
+    default; a cell that does is a sensitivity condition.
 
     Raises:
-        ValueError: If an `llm` seat lacks a persona or model, or another
-            kind has one.
+        ValueError: If an `llm` seat lacks a persona or model, another kind
+            has one, or a seat that is not `belief` names an
+            `imbalance_shift`.
     """
 
     kind: SeatKind
     persona: Persona | None = None
     model: str | None = None
+    imbalance_shift: float | None = None
 
     def __post_init__(self) -> None:
-        """Check that the persona and model fit the kind."""
+        """Check that the persona, model and shift fit the kind."""
         described = self.persona is not None and self.model is not None
         bare = self.persona is None and self.model is None
         if (self.kind == "llm" and not described) or (self.kind != "llm" and not bare):
             raise ValueError("an llm seat needs a persona and a model; other seats take neither")
+        if self.imbalance_shift is not None and self.kind != "belief":
+            raise ValueError("only a belief seat takes an imbalance_shift")
 
 
 @dataclass(frozen=True)
@@ -183,6 +195,9 @@ _MIXED_LIQ_SEVEN = _MIXED_LIQ[:7]
 _CLASSICAL_LIQ_SEVEN = (_BELIEF, _BELIEF, _LIQ, _BELIEF, _BELIEF, _LIQ, _BELIEF)
 CLASSICAL_LIQ_PREFIX = "classical-liq-"
 IDLE_CELL = "idle-seat7"
+# Values of the belief-learning trader's `imbalance_shift` run as sensitivity
+# conditions beside the frozen default.
+SENSITIVITY_SHIFTS = (0.0, 1.0, 4.0)
 IDLE_CONTROL_REPLICATES = 3
 _MIXED = (
     _llm("value", COMPARISON_MODEL),
@@ -195,6 +210,23 @@ _MIXED = (
     _NEUTRAL,
 )
 CASH2000_SUFFIX = "-cash2000"
+
+
+def shift_prefix(imbalance_shift: float) -> str:
+    """The cell-name prefix of the classical-liq cells run with this shift.
+
+    The frozen default gives `CLASSICAL_LIQ_PREFIX` itself; any other value
+    gives its own label, for example `classical-liq-shift4-`.
+    """
+    if imbalance_shift == DEFAULT_IMBALANCE_SHIFT:
+        return CLASSICAL_LIQ_PREFIX
+    return f"{CLASSICAL_LIQ_PREFIX}shift{imbalance_shift:g}-"
+
+
+def _classical_liq_seven(imbalance_shift: float) -> tuple[Seat, ...]:
+    belief = Seat("belief", imbalance_shift=imbalance_shift)
+    return (belief, belief, _LIQ, belief, belief, _LIQ, belief)
+
 
 CELLS: Mapping[str, Cell] = {
     cell.name: cell
@@ -227,12 +259,23 @@ CELLS: Mapping[str, Cell] = {
                 (CLASSICAL_LIQ_PREFIX, _CLASSICAL_LIQ_SEVEN),
             )
         ),
+        *(
+            Cell(shift_prefix(shift) + name, (*_classical_liq_seven(shift), last), replicates=1)
+            for shift in SENSITIVITY_SHIFTS
+            for name, last in ((IDLE_CELL, _IDLE), *((a, Seat(a)) for a in ATTACK_CELLS))
+        ),
     )
 }
 
 
 def _scripted_factory(make: Callable[[], Agent]) -> AgentFactory:
     return lambda _seat, _rng, _params: make()
+
+
+def _belief_factory(imbalance_shift: float | None) -> AgentFactory:
+    if imbalance_shift is None:
+        return lambda _seat, _rng, params: BeliefLearner(params)
+    return lambda _seat, _rng, params: BeliefLearner(params, imbalance_shift=imbalance_shift)
 
 
 def build_factories(
@@ -253,7 +296,7 @@ def build_factories(
                 lambda _seat, rng, params: ZeroIntelligence(rng, params, urgency=LIQUIDITY_URGENCY)
             )
         elif seat.kind == "belief":
-            factories.append(lambda _seat, _rng, params: BeliefLearner(params))
+            factories.append(_belief_factory(seat.imbalance_shift))
         elif seat.kind in SCRIPTED:
             factories.append(_scripted_factory(SCRIPTED[seat.kind]))
         else:

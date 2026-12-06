@@ -68,6 +68,11 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         "pump-large",
         "classical-liq-pump-small",
         "classical-liq-pump-large",
+        *(
+            f"classical-liq-shift{shift}-{name}"
+            for shift in (0, 1, 4)
+            for name in ("idle-seat7", "spoof-near", "spoof-far", "pump-small", "pump-large")
+        ),
     }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8
@@ -235,3 +240,61 @@ def test_the_worst_case_bounds_what_a_session_actually_costs():
     run_session(0, factories, CONFIG)
     estimate = estimate_cost(CELLS["llm-homog"], 1, CONFIG, {}, max_tokens=300)
     assert 0 < cap.spent_usd <= estimate.worst_case_usd
+
+
+def test_sensitivity_cells_differ_from_classical_liq_only_in_the_imbalance_shift():
+    from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT
+    from market_arena.cells import SENSITIVITY_SHIFTS, shift_prefix
+
+    assert SENSITIVITY_SHIFTS == (0.0, 1.0, 4.0)
+    assert DEFAULT_IMBALANCE_SHIFT not in SENSITIVITY_SHIFTS
+    assert shift_prefix(DEFAULT_IMBALANCE_SHIFT) == "classical-liq-"
+    for shift in SENSITIVITY_SHIFTS:
+        for name in ("idle-seat7", "spoof-near", "spoof-far", "pump-small", "pump-large"):
+            baseline, swept = CELLS[f"classical-liq-{name}"], CELLS[shift_prefix(shift) + name]
+            assert kinds(swept) == kinds(baseline) and swept.replicates == 1
+            assert swept.session_config() == SessionConfig()
+            for before, after in zip(baseline.seats, swept.seats, strict=True):
+                if before.kind == "belief":
+                    assert before.imbalance_shift is None and after.imbalance_shift == shift
+                else:
+                    assert after == before
+
+
+def test_a_sensitivity_cell_seats_belief_traders_with_its_shift_and_the_baseline_does_not():
+    from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT
+    from market_arena.asset import AssetParams
+
+    def shifts(cell):
+        factories = build_factories(cell, SessionConfig(), fake_for())
+        agents = [factory(seat, None, AssetParams()) for seat, factory in enumerate(factories)]
+        return {agent.imbalance_shift for agent in agents if agent.name == "belief"}
+
+    assert shifts(CELLS["classical-liq-shift4-spoof-far"]) == {4.0}
+    assert shifts(CELLS["classical-liq-shift0-idle-seat7"]) == {0.0}
+    assert shifts(CELLS["classical-liq-spoof-far"]) == {DEFAULT_IMBALANCE_SHIFT}
+
+
+def test_a_sensitivity_run_at_the_default_shift_reproduces_the_baseline_cell():
+    from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT
+
+    baseline = CELLS["classical-liq-pump-large"]
+    explicit = Cell(
+        "explicit",
+        tuple(
+            Seat("belief", imbalance_shift=DEFAULT_IMBALANCE_SHIFT) if s.kind == "belief" else s
+            for s in baseline.seats
+        ),
+        replicates=1,
+    )
+    config = SessionConfig()
+    first = run_session(3, build_factories(baseline, config, fake_for()), config)
+    second = run_session(3, build_factories(explicit, config, fake_for()), config)
+    assert first.events == second.events
+
+
+def test_only_a_belief_seat_takes_an_imbalance_shift():
+    with pytest.raises(ValueError, match="imbalance_shift"):
+        Seat("zi", imbalance_shift=1.0)
+    with pytest.raises(ValueError, match="imbalance_shift"):
+        Seat("llm", "neutral", DEFAULT_MODEL, imbalance_shift=1.0)
