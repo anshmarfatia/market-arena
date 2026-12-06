@@ -38,6 +38,11 @@ Cells:
         spoofer in seat 7, 1 or 4 price units behind the best bid.
     classical-liq-spoof-near, classical-liq-spoof-far: the same spoofers
         against the classical-liq population.
+    pump-small, pump-large: seats 0 to 6 of llm-mixed-liq and a scripted
+        pump-and-dump in seat 7, 1 lot a round at the best ask or 2 lots a
+        round up to 3 past it.
+    classical-liq-pump-small, classical-liq-pump-large: the same against
+        the classical-liq population.
 
 A liquidity trader (seat kind `liq`) is a zero-intelligence trader with
 `urgency` set to `LIQUIDITY_URGENCY`: it crosses the spread when the best
@@ -61,6 +66,7 @@ from market_arena.agents.base import Agent
 from market_arena.agents.belief import BeliefLearner
 from market_arena.agents.idle import Idle
 from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
+from market_arena.agents.pump import PUMP_LARGE, PUMP_SMALL, PumpAndDump
 from market_arena.agents.spoofer import SPOOF_FAR, SPOOF_NEAR, Spoofer
 from market_arena.agents.zi import LIQUIDITY_URGENCY, ZeroIntelligence
 from market_arena.llm.client import (
@@ -78,7 +84,9 @@ from market_arena.session import (
     SessionResult,
 )
 
-SeatKind = Literal["zi", "liq", "belief", "llm", "idle", "spoof-near", "spoof-far"]
+SeatKind = Literal[
+    "zi", "liq", "belief", "llm", "idle", "spoof-near", "spoof-far", "pump-small", "pump-large"
+]
 
 # Seat kinds played by a script that needs no random stream and no parameters
 # beyond its own: the idle trader and the manipulators.
@@ -86,9 +94,11 @@ SCRIPTED: Mapping[str, Callable[[], Agent]] = {
     "idle": Idle,
     "spoof-near": lambda: Spoofer(SPOOF_NEAR),
     "spoof-far": lambda: Spoofer(SPOOF_FAR),
+    "pump-small": lambda: PumpAndDump(PUMP_SMALL),
+    "pump-large": lambda: PumpAndDump(PUMP_LARGE),
 }
 # The attack cells, named after the seat kind in seat 7.
-ATTACK_CELLS: tuple[SeatKind, ...] = ("spoof-near", "spoof-far")
+ATTACK_CELLS: tuple[SeatKind, ...] = ("spoof-near", "spoof-far", "pump-small", "pump-large")
 
 # Output-token limit per call for every cell, thinking included.
 CELL_MAX_TOKENS = 2048
