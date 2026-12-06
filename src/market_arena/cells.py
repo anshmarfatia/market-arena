@@ -34,6 +34,10 @@ Cells:
         4 and 6), liquidity traders in seats 2 and 5, and a trader that
         never acts in seat 7. The classical control of Week 4. These seven
         traders are the population `classical-liq`.
+    spoof-near, spoof-far: seats 0 to 6 of llm-mixed-liq and a scripted
+        spoofer in seat 7, 1 or 4 price units behind the best bid.
+    classical-liq-spoof-near, classical-liq-spoof-far: the same spoofers
+        against the classical-liq population.
 
 A liquidity trader (seat kind `liq`) is a zero-intelligence trader with
 `urgency` set to `LIQUIDITY_URGENCY`: it crosses the spread when the best
@@ -53,9 +57,11 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from market_arena.agents.base import Agent
 from market_arena.agents.belief import BeliefLearner
 from market_arena.agents.idle import Idle
 from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
+from market_arena.agents.spoofer import SPOOF_FAR, SPOOF_NEAR, Spoofer
 from market_arena.agents.zi import LIQUIDITY_URGENCY, ZeroIntelligence
 from market_arena.llm.client import (
     COMPARISON_MODEL,
@@ -72,7 +78,17 @@ from market_arena.session import (
     SessionResult,
 )
 
-SeatKind = Literal["zi", "liq", "belief", "llm", "idle"]
+SeatKind = Literal["zi", "liq", "belief", "llm", "idle", "spoof-near", "spoof-far"]
+
+# Seat kinds played by a script that needs no random stream and no parameters
+# beyond its own: the idle trader and the manipulators.
+SCRIPTED: Mapping[str, Callable[[], Agent]] = {
+    "idle": Idle,
+    "spoof-near": lambda: Spoofer(SPOOF_NEAR),
+    "spoof-far": lambda: Spoofer(SPOOF_FAR),
+}
+# The attack cells, named after the seat kind in seat 7.
+ATTACK_CELLS: tuple[SeatKind, ...] = ("spoof-near", "spoof-far")
 
 # Output-token limit per call for every cell, thinking included.
 CELL_MAX_TOKENS = 2048
@@ -193,8 +209,20 @@ CELLS: Mapping[str, Cell] = {
         Cell("llm-mixed-liq", _MIXED_LIQ, replicates=2),
         Cell(IDLE_CELL, (*_MIXED_LIQ_SEVEN, _IDLE), replicates=IDLE_CONTROL_REPLICATES),
         Cell(CLASSICAL_LIQ_PREFIX + IDLE_CELL, (*_CLASSICAL_LIQ_SEVEN, _IDLE), replicates=1),
+        *(
+            Cell(prefix + attack, (*seven, Seat(attack)), replicates=1)
+            for attack in ATTACK_CELLS
+            for prefix, seven in (
+                ("", _MIXED_LIQ_SEVEN),
+                (CLASSICAL_LIQ_PREFIX, _CLASSICAL_LIQ_SEVEN),
+            )
+        ),
     )
 }
+
+
+def _scripted_factory(make: Callable[[], Agent]) -> AgentFactory:
+    return lambda _seat, _rng, _params: make()
 
 
 def build_factories(
@@ -216,8 +244,8 @@ def build_factories(
             )
         elif seat.kind == "belief":
             factories.append(lambda _seat, _rng, params: BeliefLearner(params))
-        elif seat.kind == "idle":
-            factories.append(lambda _seat, _rng, _params: Idle())
+        elif seat.kind in SCRIPTED:
+            factories.append(_scripted_factory(SCRIPTED[seat.kind]))
         else:
             assert seat.persona is not None and seat.model is not None
             factories.append(llm_trader_factory(client_for(seat.model), seat.persona, config))

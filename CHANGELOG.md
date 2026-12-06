@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `agents.spoofer.Spoofer`, the scripted spoofing manipulator of Week 4:
+  6 lots of bids re-anchored 1 (`spoof-near`) or 4 (`spoof-far`) price
+  units behind the best bid in rounds 11 to 20. Cells `spoof-near`,
+  `spoof-far` and their `classical-liq-` counterparts.
+- `agents.base.best_of_others`, the best visible quote that is not the
+  agent's own (moved from the zero-intelligence trader, unchanged).
 - `agents.Idle`, a trader that never acts, and the Week 4 control cells
   `idle-seat7` (seats 0 to 6 of `llm-mixed-liq`, three replicates) and
   `classical-liq-idle-seat7` (five belief-learning traders and two

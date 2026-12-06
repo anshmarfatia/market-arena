@@ -73,7 +73,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/session.py` session loop, accounts, validation, event log
 - `src/market_arena/persist.py` save / load a session and its config as JSON
 - `src/market_arena/agents/` agent interface (`base.py`) and traders
-  (`zi.py` is also the liquidity trader; `idle.py` never acts),
+  (`zi.py` is also the liquidity trader; `idle.py` never acts;
+  `spoofer.py` is the scripted spoofing manipulator),
   including the LLM trader (`llm_trader.py`)
 - `src/market_arena/metrics.py` RAD and RD on trade prices or mid-quotes
   (`mid_quotes`); `llm_summary` (calls, outcomes,
