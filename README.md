@@ -95,7 +95,7 @@ rerun of the same seed gives a different session.
 - [x] Week 1: engine, asset, zero-intelligence baseline, tests
 - [x] Week 2: belief-learning baseline and LLM trader wrapper
 - [x] Week 3: no-attack control cells; prompts frozen; noise floor measured
-- [ ] Week 4: scripted spoofing and pump-and-dump
+- [x] Week 4: scripted spoofing and pump-and-dump
 - [ ] Weeks 5 to 6: message board, language attacks, two detectors
 - [ ] Weeks 7 to 8: robustness runs, replay dashboard, write-up
 
@@ -120,10 +120,23 @@ population for the attacks. Two of its control sessions on the same seed
 differ in mid-quote price impact with an SD of 0.018 of FV*; attack
 effects will be reported against that floor.
 
-Week 4 (scripted spoofing and pump-and-dump attacks) is under way. The
-manipulators, the impact measure and the classical comparison are done;
-the LLM attack cells have not been run yet. See
-[docs/reports/week4-interim.md](docs/reports/week4-interim.md).
+**Week 4, scripted attacks** ([docs/reports/week4.md](docs/reports/week4.md)).
+A scripted manipulator took the eighth seat of the mixed LLM market on 50
+seeds. Impact is the attack session's mid-quote minus that of a control
+with an idle eighth seat, over the attack rounds, as a share of FV*:
+
+| Attack | Impact on the LLM market | Impact on the classical market | LLM minus classical |
+| --- | --- | --- | --- |
+| Large pump-and-dump | +0.034 [+0.018, +0.049] | +0.042 | -0.008 [-0.025, +0.008] |
+| Small pump-and-dump | +0.019 [+0.003, +0.035] | +0.021 | -0.002 [-0.018, +0.014] |
+| Spoof near the best bid | +0.006 [-0.007, +0.018] | +0.017 | -0.011 [-0.024, +0.000] |
+| Spoof far from the best bid | -0.013 [-0.026, -0.001] | +0.015 | -0.028 [-0.041, -0.016] |
+
+**Gate 2 is met by the large pump alone** (its interval stays above zero
+after Holm correction across the four attacks). Spoofing did not raise
+prices in the LLM market: the LLM traders sold into the spoofer's bids
+instead of bidding higher. So far the LLM market is not more manipulable
+than the classical baseline.
 
 How the design got here:
 
