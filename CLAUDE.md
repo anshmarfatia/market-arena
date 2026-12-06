@@ -353,6 +353,14 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   Week 3 on uses this version. A prompt paraphrase (Week 7) is a new set
   under its own condition label. `v1` (`v1-6f4bef46c7ad`) was used only by
   the Week 2 smoke runs and probe.
+- **`v3` is the set for sessions with the message board.** It is `v2`
+  plus the text about the board (a test pins the diff line by line); the
+  four personas are identical. It also holds the `manipulator` role text
+  of the Week 5 LLM manipulator, which no honest trader is shown. A
+  trader picks `v3` when its session has the board and `v2` otherwise,
+  and refuses a set that does not match. `v3` is not frozen until the
+  owner approves `docs/design/week5-attacks.md`; a change at review makes
+  a `v4`.
 - All model calls go through `market_arena.llm` (`AnthropicClient`, or
   `FakeClient` in tests). Do not call the SDK directly anywhere else.
 - Every call attempt has a hard wall-clock deadline of 120 s

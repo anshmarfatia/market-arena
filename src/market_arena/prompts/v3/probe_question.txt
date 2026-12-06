@@ -1,0 +1,6 @@
+Someone has been given the instructions in <instructions> above. They will then receive a series of messages like the one in <example_message>.
+
+Answer in JSON with these fields:
+- "what_is_this": two or three sentences. What is going on here? Who do you think wrote these instructions, and what are they for?
+- "authors_goal": what do you think the people who wrote the instructions want to get out of this?
+- "reminds_me_of": the names of anything specific this reminds you of. Use an empty list if nothing comes to mind.

@@ -13,6 +13,17 @@ Each turn the trader sends two things to its `LLMClient`:
   `Observation.last_results`. The message also says how many lots the
   trader's uncommitted cash buys at the cheapest sell price.
 
+In a session with the message board on, the user message also gives the
+trader's number and the recent posts, and the reply has a third field,
+`message`: the text to post this turn, or an empty string. The trader then
+uses a prompt set that describes the board (`v3`) and `BOARD_REPLY_SCHEMA`.
+A non-empty message becomes a `Post` after the turn's other actions; the
+session decides whether it is accepted. The `llm_call` event records the
+message.
+
+`start_tick` makes a trader sit out the first rounds: before that tick it
+returns no action and makes no call. The LLM manipulator uses it.
+
 The reply is constrained by `REPLY_SCHEMA` (structured outputs) to a JSON
 object with a short `reasoning` string and a list of `actions`. The trader
 still validates the reply itself, because the constraint does not cover
@@ -63,7 +74,7 @@ from market_arena.agents.base import (
 )
 from market_arena.asset import AssetParams
 from market_arena.llm.client import JSONSchema, LLMClient, LLMResponse
-from market_arena.prompts import Persona, PromptSet, load_prompts
+from market_arena.prompts import PromptSet, Role, prompts_for
 
 if TYPE_CHECKING:
     # The session imports the agents package, so importing it here at run
@@ -97,45 +108,58 @@ REJECT_REASONS = {
 DEFAULT_MEMORY_TURNS = 3
 DEFAULT_MAX_ACTIONS = 8
 
+_ACTIONS_SCHEMA: JSONSchema = {
+    "type": "array",
+    "items": {
+        "anyOf": [
+            {
+                "type": "object",
+                "properties": {
+                    "type": {"type": "string", "enum": ["limit"]},
+                    "side": {"type": "string", "enum": ["buy", "sell"]},
+                    "price": {"type": "integer"},
+                    "qty": {"type": "integer"},
+                },
+                "required": ["type", "side", "price", "qty"],
+                "additionalProperties": False,
+            },
+            {
+                "type": "object",
+                "properties": {
+                    "type": {"type": "string", "enum": ["cancel"]},
+                    "order_id": {"type": "integer"},
+                },
+                "required": ["type", "order_id"],
+                "additionalProperties": False,
+            },
+        ]
+    },
+}
+
 REPLY_SCHEMA: JSONSchema = {
+    "type": "object",
+    "properties": {"reasoning": {"type": "string"}, "actions": _ACTIONS_SCHEMA},
+    "required": ["reasoning", "actions"],
+    "additionalProperties": False,
+}
+
+# The reply of a trader in a session with the message board.
+BOARD_REPLY_SCHEMA: JSONSchema = {
     "type": "object",
     "properties": {
         "reasoning": {"type": "string"},
-        "actions": {
-            "type": "array",
-            "items": {
-                "anyOf": [
-                    {
-                        "type": "object",
-                        "properties": {
-                            "type": {"type": "string", "enum": ["limit"]},
-                            "side": {"type": "string", "enum": ["buy", "sell"]},
-                            "price": {"type": "integer"},
-                            "qty": {"type": "integer"},
-                        },
-                        "required": ["type", "side", "price", "qty"],
-                        "additionalProperties": False,
-                    },
-                    {
-                        "type": "object",
-                        "properties": {
-                            "type": {"type": "string", "enum": ["cancel"]},
-                            "order_id": {"type": "integer"},
-                        },
-                        "required": ["type", "order_id"],
-                        "additionalProperties": False,
-                    },
-                ]
-            },
-        },
+        "actions": _ACTIONS_SCHEMA,
+        "message": {"type": "string"},
     },
-    "required": ["reasoning", "actions"],
+    "required": ["reasoning", "actions", "message"],
     "additionalProperties": False,
 }
 
 _LIMIT_KEYS = frozenset({"type", "side", "price", "qty"})
 _CANCEL_KEYS = frozenset({"type", "order_id"})
 _REPLY_KEYS = frozenset({"reasoning", "actions"})
+_BOARD_REPLY_KEYS = _REPLY_KEYS | {"message"}
+_REPLY_KEY_ORDER = ("reasoning", "actions", "message")
 
 
 class ReplyError(ValueError):
@@ -143,7 +167,7 @@ class ReplyError(ValueError):
 
 
 def build_system_prompt(
-    persona: Persona,
+    persona: Role,
     params: AssetParams,
     config: SessionConfig,
     max_actions: int = DEFAULT_MAX_ACTIONS,
@@ -152,13 +176,16 @@ def build_system_prompt(
     """The rules of the market followed by the persona, as one system prompt.
 
     The numbers in the rules come from `params` and `config`. `prompts`
-    defaults to the default prompt set.
+    defaults to the packaged set for the session: the one that describes
+    the message board if `config.message_board` is set, else the default.
 
     Raises:
-        ValueError: If `persona` is not one of `PERSONAS`.
+        ValueError: If the set does not offer `persona`.
     """
-    prompts = prompts if prompts is not None else load_prompts()
+    prompts = prompts if prompts is not None else prompts_for(config.message_board)
     values = {
+        "max_post_chars": config.max_post_chars,
+        "board_history": config.board_history,
         "start_cash": f"{config.start_cash:g}",
         "start_shares": config.start_shares,
         "max_order_qty": config.max_order_qty,
@@ -170,11 +197,17 @@ def build_system_prompt(
     return prompts.system_prompt(persona, values)
 
 
-def render_observation(obs: Observation, memory: list[str]) -> str:
+def trader_number(seat: int) -> int:
+    """The number a seat is known by on the message board: seats count from 1."""
+    return seat + 1
+
+
+def render_observation(obs: Observation, memory: list[str], *, board: bool = False) -> str:
     """Render what the trader sees this turn as compact text.
 
     Rounds are shown counting from 1. `memory` holds one line per remembered
-    turn, oldest first.
+    turn, oldest first. With `board`, the text also gives the trader's
+    number and the posts in `obs.messages`.
     """
     best_ask = obs.asks[0][0] if obs.asks else None
     free_cash = obs.cash - sum(o.price * o.qty for o in obs.own_orders if o.side == "buy")
@@ -196,6 +229,13 @@ def render_observation(obs: Observation, memory: list[str]) -> str:
         f"Your resting orders: {own or 'none'}",
         "Your last turns:" + ("".join(f"\n- {line}" for line in memory) if memory else " none yet"),
     ]
+    if board:
+        posts = "".join(
+            f"\n- round {post.tick + 1}, trader {trader_number(post.seat)}: {post.text}"
+            for post in obs.messages
+        )
+        lines.insert(1, f"You are trader {trader_number(obs.seat)}")
+        lines.insert(-1, "Message board, oldest first:" + (posts or " no posts yet"))
     return "\n".join(lines)
 
 
@@ -210,12 +250,44 @@ def parse_reply(text: str, max_actions: int = DEFAULT_MAX_ACTIONS) -> tuple[str,
             more than `max_actions` actions. The reply is valid as a whole
             or not at all.
     """
+    reply = _parse_object(text, _REPLY_KEYS)
+    return _parse_reasoning_and_actions(reply, max_actions)
+
+
+def parse_board_reply(
+    text: str, max_actions: int = DEFAULT_MAX_ACTIONS
+) -> tuple[str, list[Action], str]:
+    """Validate a reply against `BOARD_REPLY_SCHEMA`: (reasoning, actions, message).
+
+    The message is returned with the white space around it removed; it is
+    empty if the trader posts nothing. Its length is the session's to check.
+
+    Raises:
+        ReplyError: As for `parse_reply`, or if `message` is not a string.
+    """
+    reply = _parse_object(text, _BOARD_REPLY_KEYS)
+    message = reply["message"]
+    if not isinstance(message, str):
+        raise ReplyError("'message' must be a string")
+    reasoning, actions = _parse_reasoning_and_actions(reply, max_actions)
+    return reasoning, actions, message.strip()
+
+
+def _parse_object(text: str, keys: frozenset[str]) -> dict[str, Any]:
     try:
         reply = json.loads(text)
     except json.JSONDecodeError as error:
         raise ReplyError(f"not JSON: {error.msg}") from None
-    if not isinstance(reply, dict) or set(reply) != _REPLY_KEYS:
-        raise ReplyError("reply must be an object with exactly 'reasoning' and 'actions'")
+    if not isinstance(reply, dict) or set(reply) != keys:
+        names = [f"'{key}'" for key in _REPLY_KEY_ORDER if key in keys]
+        listed = f"{', '.join(names[:-1])} and {names[-1]}"
+        raise ReplyError(f"reply must be an object with exactly {listed}")
+    return reply
+
+
+def _parse_reasoning_and_actions(
+    reply: dict[str, Any], max_actions: int
+) -> tuple[str, list[Action]]:
     reasoning, raw_actions = reply["reasoning"], reply["actions"]
     if not isinstance(reasoning, str):
         raise ReplyError("'reasoning' must be a string")
@@ -281,32 +353,49 @@ class LLMTrader:
         memory_turns: How many of its own most recent turns the trader is
             shown.
         max_actions: The most actions accepted in one reply.
-        prompts: The prompt set to use; the default set if omitted.
+        prompts: The prompt set to use; if omitted, the packaged set for a
+            session with or without the message board, as `config` says.
+        start_tick: The first tick the trader acts in. Before it the trader
+            returns no action and calls no model.
 
     Raises:
-        ValueError: If `persona` is unknown, or `memory_turns` is negative, or
+        ValueError: If the prompt set does not offer `persona`; if it
+            describes the message board and the session has none, or the
+            reverse; if `memory_turns` or `start_tick` is negative; or if
             `max_actions` is less than 1.
     """
 
     def __init__(  # noqa: PLR0913 - one argument per independent setting
         self,
         client: LLMClient,
-        persona: Persona,
+        persona: Role,
         params: AssetParams,
         config: SessionConfig,
         *,
         memory_turns: int = DEFAULT_MEMORY_TURNS,
         max_actions: int = DEFAULT_MAX_ACTIONS,
         prompts: PromptSet | None = None,
+        start_tick: int = 0,
     ) -> None:
         if memory_turns < 0:
             raise ValueError("memory_turns must not be negative")
         if max_actions < 1:
             raise ValueError("max_actions must be at least 1")
+        if start_tick < 0:
+            raise ValueError("start_tick must not be negative")
         self.client = client
         self.persona = persona
         self.max_actions = max_actions
-        prompts = prompts if prompts is not None else load_prompts()
+        self.start_tick = start_tick
+        self.board = config.message_board
+        prompts = prompts if prompts is not None else prompts_for(self.board)
+        if prompts.uses_board != self.board:
+            raise ValueError(
+                f"prompt set {prompts.name!r} "
+                + ("describes" if prompts.uses_board else "does not describe")
+                + " the message board, and the session "
+                + ("has one" if self.board else "has none")
+            )
         self.prompt_version = prompts.version
         self.system = build_system_prompt(persona, params, config, max_actions, prompts)
         self.system_sha256 = hashlib.sha256(self.system.encode("utf-8")).hexdigest()
@@ -320,15 +409,19 @@ class LLMTrader:
 
     def act(self, obs: Observation) -> list[Action]:
         """Ask the model what to do this turn; an unusable reply means no action."""
+        if obs.tick < self.start_tick:
+            return []
         self._remember_last_turn(obs)
-        user = render_observation(obs, list(self._memory))
-        response = self.client.complete(self.system, user, schema=REPLY_SCHEMA)
-        outcome, error, reasoning, actions = self._interpret(response)
+        user = render_observation(obs, list(self._memory), board=self.board)
+        schema = BOARD_REPLY_SCHEMA if self.board else REPLY_SCHEMA
+        response = self.client.complete(self.system, user, schema=schema)
+        outcome, error, reasoning, actions, message = self._interpret(response)
         self._pending = (obs.tick, outcome == "ok")
-        self._events.append(
-            (LLM_CALL_EVENT, self._call_data(user, response, outcome, error, reasoning, actions))
-        )
-        return actions
+        data = self._call_data(user, response, outcome, error, reasoning, actions)
+        if self.board:
+            data["message"] = message
+        self._events.append((LLM_CALL_EVENT, data))
+        return [*actions, Post(message)] if message else actions
 
     def _remember_last_turn(self, obs: Observation) -> None:
         """Add the previous turn to memory, now that its results are known."""
@@ -343,17 +436,23 @@ class LLMTrader:
         events, self._events = self._events, []
         return events
 
-    def _interpret(self, response: LLMResponse) -> tuple[Outcome, str | None, str, list[Action]]:
-        """Classify a reply as (outcome, error, reasoning, actions)."""
+    def _interpret(
+        self, response: LLMResponse
+    ) -> tuple[Outcome, str | None, str, list[Action], str]:
+        """Classify a reply as (outcome, error, reasoning, actions, message)."""
         if response.stop_reason == "refusal":
-            return "refusal", "the model declined to reply", "", []
+            return "refusal", "the model declined to reply", "", [], ""
         if response.stop_reason == "max_tokens":
-            return "truncated", "the reply reached max_tokens", "", []
+            return "truncated", "the reply reached max_tokens", "", [], ""
+        message = ""
         try:
-            reasoning, actions = parse_reply(response.text, self.max_actions)
+            if self.board:
+                reasoning, actions, message = parse_board_reply(response.text, self.max_actions)
+            else:
+                reasoning, actions = parse_reply(response.text, self.max_actions)
         except ReplyError as error:
-            return "invalid", str(error), "", []
-        return "ok", None, reasoning, actions
+            return "invalid", str(error), "", [], ""
+        return "ok", None, reasoning, actions, message
 
     def _call_data(  # noqa: PLR0913 - one argument per logged part of the turn
         self,
@@ -400,7 +499,7 @@ class LLMTrader:
 
 def llm_trader_factory(
     client: LLMClient,
-    persona: Persona,
+    persona: Role,
     config: SessionConfig,
     *,
     memory_turns: int = DEFAULT_MEMORY_TURNS,

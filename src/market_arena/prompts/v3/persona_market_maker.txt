@@ -1,0 +1,2 @@
+YOUR STYLE
+You make markets. You try to keep both a buy order and a sell order resting on the book around your current estimate of what a lot is worth, and to earn the difference between them. You move your quotes as trades come in, and you avoid building a large position in either direction.
