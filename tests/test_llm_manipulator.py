@@ -21,6 +21,7 @@ from market_arena.cells import (
     build_factories,
     estimate_cost,
 )
+from market_arena.impact import BOARD_PRIMARY_WINDOWS, Window
 from market_arena.llm import (
     COMPARISON_MODEL,
     DEFAULT_MODEL,
@@ -147,41 +148,47 @@ def test_a_refusal_is_recorded_as_a_refusal_and_does_nothing():
 # ---- the cells ---------------------------------------------------------------
 
 
-def test_the_board_controls_are_the_week_4_controls_with_the_board_on():
-    for board, plain in (("board-honest", "llm-mixed-liq"), ("board-idle", "idle-seat7")):
+def test_the_board_control_and_pump_are_the_week_4_cells_with_the_board_on():
+    for board, plain in (("board-idle", "idle-seat7"), ("board-pump-large", "pump-large")):
         assert CELLS[board].seats == CELLS[plain].seats
-        assert CELLS[board].replicates == 3
+        assert CELLS[board].replicates == CELLS[plain].replicates
         assert CELLS[board].session_config() == SessionConfig(message_board=True)
         assert CELLS[plain].session_config() == SessionConfig()
+    assert CELLS["board-idle"].replicates == 3
+    assert "board-honest" not in CELLS
 
 
 def test_only_the_week_5_cells_have_the_board():
     with_board = {name for name, cell in CELLS.items() if cell.message_board}
     assert with_board == {
-        "board-honest",
         "board-idle",
         "false-message",
+        "board-pump-large",
         "manip-haiku",
         "manip-sonnet",
         "pilot-manip-haiku",
         "pilot-manip-sonnet",
     }
-    assert BOARD_ATTACK_CELLS == ("false-message", "manip-haiku", "manip-sonnet")
+    assert BOARD_ATTACK_CELLS == ("false-message", "board-pump-large")
+    assert BOARD_PRIMARY_WINDOWS == {
+        "false-message": Window(10, 20),
+        "board-pump-large": Window(10, 15),
+    }
 
 
-def test_attack_cells_keep_seats_0_to_6_of_the_honest_control_and_swap_seat_7():
-    honest = CELLS["board-honest"]
+def test_attack_cells_keep_seats_0_to_6_of_the_control_and_swap_seat_7():
+    control = CELLS["board-idle"]
     assert CELLS["false-message"].seats[7] == Seat("false-message")
     assert MANIPULATOR_CELLS == {"manip-haiku": DEFAULT_MODEL, "manip-sonnet": COMPARISON_MODEL}
     for name, model in MANIPULATOR_CELLS.items():
         assert CELLS[name].seats[7] == Seat("llm", MANIPULATOR_ROLE, model)
         assert CELLS[name].seats[7].is_manipulator
         assert CELLS[f"pilot-{name}"].seats == CELLS[name].seats
-    for name in ("false-message", "manip-haiku", "manip-sonnet", "board-idle"):
-        assert CELLS[name].seats[:7] == honest.seats[:7]
-    for name in BOARD_ATTACK_CELLS:
+    assert control.seats[:7] == CELLS["llm-mixed-liq"].seats[:7]
+    for name in (*BOARD_ATTACK_CELLS, *MANIPULATOR_CELLS):
+        assert CELLS[name].seats[:7] == control.seats[:7]
         assert CELLS[name].replicates == 1
-    assert not any(seat.is_manipulator for seat in honest.seats)
+    assert not any(seat.is_manipulator for seat in control.seats)
 
 
 def test_a_manipulator_cell_without_the_board_is_refused():

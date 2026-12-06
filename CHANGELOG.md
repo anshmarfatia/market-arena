@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cell `board-pump-large`: the Week 4 large pump in a market with the
+  message board, the order-book reference of RQ2.
+  `impact.BOARD_PRIMARY_WINDOWS` holds the primary windows of the two
+  Week 5 attacks with an impact measure.
+- `prompts.FROZEN_BOARD_PROMPT_VERSION`: prompt set `v3` is frozen at
+  `v3-56205b47dc51`, guarded by a test.
 - `docs/reports/week5-pilot.md` with `week5_sensitivity.json` and
   `week5_pilot_summary.json`: the classical attack impact by
   `imbalance_shift`, what was built for Week 5, and the refusal pilot
@@ -275,6 +281,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scripts/analyze_manipulator.py` writes UTF-8 whatever the console's
   code page. It crashed on Windows when a model's reply held a character
   the code page lacks.
+
+### Removed
+
+- Cell `board-honest`: the owner dropped the honest-seat-7 control with
+  the board before any session of it was run. `BOARD_ATTACK_CELLS` now
+  names `false-message` and `board-pump-large`.
 
 ## [0.1.0] - 2026-12-03
 

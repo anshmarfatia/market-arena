@@ -11,13 +11,16 @@ from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, 
 from market_arena.asset import AssetParams
 from market_arena.llm import FakeClient, LLMConfig, SpendCap
 from market_arena.prompts import (
+    BOARD_PROMPT_SET,
     DEFAULT_PROMPT_SET,
+    FROZEN_BOARD_PROMPT_VERSION,
     FROZEN_PROMPT_VERSION,
     PERSONAS,
     RULES_FILE,
     STYLED_PERSONAS,
     load_prompts,
     persona_file,
+    prompts_for,
 )
 from market_arena.session import SessionConfig, run_session
 
@@ -181,6 +184,15 @@ def test_the_frozen_prompt_set_is_unchanged():
     # version. To change a prompt, copy v2 to a new directory and edit the copy.
     assert load_prompts("v2").version == FROZEN_PROMPT_VERSION == "v2-89050f5c8e71"
     assert load_prompts().version == FROZEN_PROMPT_VERSION
+
+
+def test_the_frozen_board_prompt_set_is_unchanged():
+    # Frozen on 2026-12-06 when the owner approved the Week 5 design. Every
+    # Week 5 session names this version, and the manipulator text is never
+    # reworded. To change a prompt, copy v3 to a new directory.
+    board = load_prompts(BOARD_PROMPT_SET)
+    assert board.version == FROZEN_BOARD_PROMPT_VERSION == "v3-56205b47dc51"
+    assert prompts_for(True).version == FROZEN_BOARD_PROMPT_VERSION
 
 
 def test_the_week_2_prompt_set_is_still_loadable_and_unchanged():

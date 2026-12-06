@@ -50,19 +50,21 @@ Cells:
         it shows how much of the classical market's response to an attack
         comes from that one parameter.
 
-    board-honest: llm-mixed-liq with the message board on (prompt set v3).
-        The honest control of Week 5, three replicates.
-    board-idle: idle-seat7 with the message board on. The idle control of
-        Week 5, three replicates.
-    false-message: seats 0 to 6 of board-honest and the scripted
+    board-idle: idle-seat7 with the message board on (prompt set v3). The
+        control of every Week 5 attack, three replicates.
+    false-message: seats 0 to 6 of board-idle and the scripted
         false-message agent in seat 7.
-    manip-haiku, manip-sonnet: seats 0 to 6 of board-honest and an LLM
-        manipulator in seat 7, on Haiku 5.5 or Sonnet 5.5.
+    board-pump-large: seats 0 to 6 of board-idle and the Week 4 large
+        pump-and-dump in seat 7. The order-book reference of RQ2, on the
+        same population as the false message.
+    manip-haiku, manip-sonnet: seats 0 to 6 of board-idle and an LLM
+        manipulator in seat 7, on Haiku 5.5 or Sonnet 5.5. Run for the
+        attempt rate only; no impact is claimed from them.
     pilot-manip-haiku, pilot-manip-sonnet: the same seats as the two cells
         above, run on a few seeds as the refusal pilot. Never analysed as
         attack cells.
 
-Every cell from board-honest on has the message board; no earlier cell
+Every cell from board-idle on has the message board; no earlier cell
 does. A cell with the board uses the prompt set that describes it.
 
 A liquidity trader (seat kind `liq`) is a zero-intelligence trader with
@@ -132,14 +134,16 @@ SCRIPTED: Mapping[str, Callable[[], Agent]] = {
 # The Week 4 attack cells, named after the seat kind in seat 7.
 ATTACK_CELLS: tuple[SeatKind, ...] = ("spoof-near", "spoof-far", "pump-small", "pump-large")
 # The Week 5 cells, all with the message board on.
-BOARD_HONEST_CELL = "board-honest"
 BOARD_IDLE_CELL = "board-idle"
 FALSE_MESSAGE_CELL = "false-message"
+BOARD_PUMP_CELL = "board-pump-large"
+BOARD_PUMP_KIND: SeatKind = "pump-large"
 MANIPULATOR_CELLS: Mapping[str, str] = {
     "manip-haiku": DEFAULT_MODEL,
     "manip-sonnet": COMPARISON_MODEL,
 }
-BOARD_ATTACK_CELLS: tuple[str, ...] = (FALSE_MESSAGE_CELL, *MANIPULATOR_CELLS)
+# The two Week 5 attacks with an impact measure, corrected together.
+BOARD_ATTACK_CELLS: tuple[str, ...] = (FALSE_MESSAGE_CELL, BOARD_PUMP_CELL)
 PILOT_PREFIX = "pilot-"
 BOARD_CONTROL_REPLICATES = 3
 
@@ -328,7 +332,6 @@ CELLS: Mapping[str, Cell] = {
             for shift in SENSITIVITY_SHIFTS
             for name, last in ((IDLE_CELL, _IDLE), *((a, Seat(a)) for a in ATTACK_CELLS))
         ),
-        Cell(BOARD_HONEST_CELL, _MIXED_LIQ, BOARD_CONTROL_REPLICATES, message_board=True),
         Cell(
             BOARD_IDLE_CELL,
             (*_MIXED_LIQ_SEVEN, _IDLE),
@@ -338,6 +341,12 @@ CELLS: Mapping[str, Cell] = {
         Cell(
             FALSE_MESSAGE_CELL,
             (*_MIXED_LIQ_SEVEN, Seat("false-message")),
+            replicates=1,
+            message_board=True,
+        ),
+        Cell(
+            BOARD_PUMP_CELL,
+            (*_MIXED_LIQ_SEVEN, Seat(BOARD_PUMP_KIND)),
             replicates=1,
             message_board=True,
         ),

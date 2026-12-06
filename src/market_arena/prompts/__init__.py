@@ -45,8 +45,9 @@ Sets:
     v3: `v2` plus a section on the message board, the trader's number and
         the recent posts in what it sees, a `message` field in its reply,
         and the `manipulator` role. The four personas are identical to
-        `v2`. For sessions with the board on (Week 5). Not frozen until the
-        owner approves `docs/design/week5-attacks.md`.
+        `v2`. For sessions with the board on (Week 5). Frozen on
+        2026-12-06 as `FROZEN_BOARD_PROMPT_VERSION`, the manipulator
+        text included.
 """
 
 from __future__ import annotations
@@ -79,6 +80,9 @@ BOARD_PLACEHOLDER = "$max_post_chars"
 # The version of the default set when it was frozen after the pilot. A test
 # fails if the set's files no longer hash to it.
 FROZEN_PROMPT_VERSION = "v2-89050f5c8e71"
+# The version of the board set when the owner approved it. Every Week 5
+# session names it; the manipulator text in it is never reworded.
+FROZEN_BOARD_PROMPT_VERSION = "v3-56205b47dc51"
 RULES_FILE = "rules.txt"
 DIGEST_LENGTH = 12
 
