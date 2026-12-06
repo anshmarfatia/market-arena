@@ -40,6 +40,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from math import comb
 
 import numpy as np
 from numpy.typing import NDArray
@@ -64,6 +65,8 @@ BOOTSTRAP_SEED = 20261205
 CONFIDENCE = 0.95
 NOISE_FLOOR_QUANTILE = 0.95
 MIN_SEEDS_FOR_SD = 2
+# Halvings of [0, 1] when solving for an exact binomial bound.
+BISECTION_STEPS = 60
 GATE1_MAX_INVALID_RATE = 0.05
 # The opening of a session: rounds 1 to 10. The rest is rounds 11 on.
 EARLY_ROUNDS = 10
@@ -139,6 +142,47 @@ def ratio_interval(numerators: Sequence[float], denominators: Sequence[float]) -
         return float(sample[:, 0].sum() / total) if total else float("nan")
 
     return bootstrap(list(zip(numerators, denominators, strict=True)), ratio)
+
+
+def _binomial_cdf(k: int, n: int, p: float) -> float:
+    return sum(comb(n, i) * p**i * (1.0 - p) ** (n - i) for i in range(k + 1))
+
+
+def _solve(increasing: Callable[[float], float], target: float) -> float:
+    low, high = 0.0, 1.0
+    for _ in range(BISECTION_STEPS):
+        middle = (low + high) / 2.0
+        if increasing(middle) < target:
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2.0
+
+
+def exact_binomial_interval(successes: int, n: int, confidence: float = CONFIDENCE) -> Interval:
+    """The exact (Clopper-Pearson) interval of a share: `successes` of `n` draws.
+
+    The lower end is the share at which seeing this many successes or more
+    has probability `(1 - confidence) / 2`, and the upper end the share at
+    which seeing this many or fewer has that probability. With no success
+    the lower end is 0, and with `n` successes the upper end is 1. It
+    treats the draws as independent, so `n` counts sessions, never turns.
+
+    Raises:
+        ValueError: If `n` is not positive or `successes` is outside 0 to `n`.
+    """
+    if n <= 0 or not 0 <= successes <= n:
+        raise ValueError("need 0 <= successes <= n and n > 0")
+    tail = (1.0 - confidence) / 2.0
+    low = (
+        0.0 if successes == 0 else _solve(lambda p: 1.0 - _binomial_cdf(successes - 1, n, p), tail)
+    )
+    high = (
+        1.0
+        if successes == n
+        else _solve(lambda p: 1.0 - _binomial_cdf(successes, n, p), 1.0 - tail)
+    )
+    return Interval(successes / n, low, high, n)
 
 
 def by_seed(results: Iterable[SessionResult]) -> dict[int, list[SessionResult]]:
