@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `agents.pump.PumpAndDump`, the scripted pump-and-dump manipulator of
+  Week 4: it buys 1 lot a round at the best ask (`pump-small`) or 2 lots
+  a round up to 3 past it (`pump-large`) in rounds 11 to 15, then sells
+  what it bought in rounds 16 to 20. Cells `pump-small`, `pump-large`
+  and their `classical-liq-` counterparts.
 - `agents.spoofer.Spoofer`, the scripted spoofing manipulator of Week 4:
   6 lots of bids re-anchored 1 (`spoof-near`) or 4 (`spoof-far`) price
   units behind the best bid in rounds 11 to 20. Cells `spoof-near`,

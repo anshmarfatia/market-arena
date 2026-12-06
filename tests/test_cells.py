@@ -64,6 +64,10 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         "spoof-far",
         "classical-liq-spoof-near",
         "classical-liq-spoof-far",
+        "pump-small",
+        "pump-large",
+        "classical-liq-pump-small",
+        "classical-liq-pump-large",
     }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8
