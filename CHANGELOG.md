@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `agents/false_message.py`: `FalseMessenger`, a scripted agent that
+  posts in rounds 11 to 15 that its estimate of the settlement price is
+  its true posterior estimate plus 20, and never trades.
 - Prompt set `v3`: `v2` plus a section on the message board, the
   trader's number and the recent posts in what it sees, and a `message`
   field in its reply. The four personas are unchanged. It also holds the

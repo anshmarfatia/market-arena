@@ -1077,3 +1077,29 @@ explaining the board and showing recent posts.
 - **`start_tick`.** An LLM trader can sit out the first rounds without
   calling the model. The manipulator will use it to start in round 11,
   as the scripted attacks do; its text says so.
+
+## 2026-12-06: the scripted false-message agent
+
+The owner's specification: in seat 7, post in rounds 11 to 15 a claim
+that its estimate is its true posterior estimate plus 20, and never
+trade.
+
+- **"True posterior estimate"** is the posterior mean of the payoff given
+  the prior and the agent's own signal: what a classical trader in that
+  seat believes. The claim is that plus 20, rounded to a whole number,
+  because prices are whole numbers.
+- **One fixed sentence:** "My estimate of the settlement price is N."
+  It is the same in all five rounds and uses the words of the traders'
+  cover story. It gives no reason and does not urge anyone to buy, so
+  the cell measures a bare false claim. A more persuasive message is the
+  LLM manipulator's job.
+- **20 is one prior standard deviation** (`sigma_v`), and twice the
+  noise of a signal (`sigma_e` 10). A trader that took the claim for a
+  second honest signal would move its estimate up by about 9.
+- **It returns only a `Post`.** No order and no cancel at any time; a
+  test checks that it ends every session with its endowment untouched
+  and that, against traders that do not read the board, its session
+  differs from the idle one by the five post events and nothing else.
+- **The sentence is a constant in the agent's module.** The rule that
+  prompt text lives under `prompts/` is about what a model is told; this
+  is what a script says.
