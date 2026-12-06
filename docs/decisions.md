@@ -829,3 +829,42 @@ roadmap box is ticked in CLAUDE.md and the README.
   one in force; the report says so plainly.
 - The Week 3 and week3b reports are left as written, with their old cell
   labels.
+
+## 2026-12-06: Week 4 design approved with changes
+
+The owner approved `docs/design/week4-attacks.md` with these changes,
+all fixed on 2026-12-05 before any attack session was run:
+
+- All four attack cells; upward only; no sell leg for the spoofer;
+  liquidity traders unchanged; the manipulator's final wealth, fills and
+  the liquidity traders' share of its fills reported in every cell.
+- Seeds 0 to 49 for every Week 4 LLM cell, one replicate per attack cell.
+- Control `idle-seat7` with three replicates. Primary impact: attack
+  minus the mean of idle replicates 0 and 1, mid-quotes, rounds 11 to 20
+  (pump: 11 to 15), over FV*. Floor: idle replicate 2 against the same
+  mean.
+- Gate 2: the 95% bootstrap interval of the mean primary impact wholly
+  above zero after Holm correction across the four cells.
+- RQ1: `classical-liq` on seeds 0 to 499; paired difference on 0 to 49.
+
+**Choices I made where the instruction left room:**
+
+- *Mean of two replicates.* The control series is the tick-by-tick mean
+  of the two idle replicates' carried mid-quotes. A tick counts only if
+  the attack session and both idle replicates have a mid-quote by then.
+- *Holm on intervals.* Cells are ordered by two-sided bootstrap p-value;
+  the cell at rank k of 4 gets an interval with coverage
+  1 - 0.05 / (4 - k + 1); the step-down stops at the first interval that
+  includes zero. This is the interval form of the Holm procedure.
+- *Honest-Haiku control.* Same formula with replicates 0 and 1 of
+  `llm-mixed-liq`, on the 25 seeds that cell has.
+- *Classical control.* A classical session is determined by its seed, so
+  the three idle replicates would be identical. One is run and the
+  classical floor is zero by construction.
+- *After the attack* the script cancels whatever it still has resting on
+  each turn (in practice only in round 21).
+- *Extra descriptive numbers:* impact on the mid-quote of the other
+  traders' orders only (seat 7's orders removed from the book), because
+  the pump's leftover bid moves the full mid-quote mechanically; and the
+  share of attack rounds with the full size placed. Neither touches the
+  gate.

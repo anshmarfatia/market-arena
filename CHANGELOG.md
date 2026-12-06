@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/design/week4-attacks.md` is approved and updated: `idle-seat7`
+  control with three replicates, seeds 0 to 49, the primary impact
+  measure, the Holm-corrected Gate 2 rule and the `classical-liq`
+  comparison. CLAUDE.md records that these were fixed before any attack
+  session was run.
 - `docs/design/week4-attacks.md`: a proposal, for review, of the scripted
   spoofing and pump-and-dump manipulators and the price-impact measure.
   Nothing in it is implemented.

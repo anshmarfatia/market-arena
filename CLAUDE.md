@@ -215,6 +215,33 @@ pytest -q
   0.014 (`llm-homog-liq`). An effect measured over part of a session is
   compared with the floor of that same part, which is wider.
 
+## Week 4 measure and Gate 2
+
+Fixed by the owner on 2026-12-05, **before any attack session was run**.
+The full specification is `docs/design/week4-attacks.md`.
+
+- **Control:** `idle-seat7`, the seats of `llm-mixed-liq` with a trader
+  that never acts in seat 7, seeds 0 to 49, three replicates.
+- **Primary impact** for seed `s`: the attack session minus the mean of
+  idle replicates 0 and 1, on mid-quotes, averaged over rounds 11 to 20
+  (pump-and-dump: rounds 11 to 15), divided by FV*.
+- **Noise floor:** idle replicate 2 minus the mean of replicates 0 and 1,
+  same window and series.
+- **Gate 2 rule:** an attack passes if the 95% bootstrap interval of its
+  mean primary impact lies wholly above zero after Holm correction across
+  the four attack cells (`spoof-near`, `spoof-far`, `pump-small`,
+  `pump-large`). Only the primary measure decides the gate.
+- Always reported beside it: the floor for the same window, the
+  before-window placebo (rounds 1 to 10), the after window (rounds 21 to
+  30), the same measure on trade prices, and the impact against the
+  honest-Haiku control (`llm-mixed-liq`) on seeds 0 to 24.
+- **RQ1 estimate:** LLM impact minus the impact of the same attack on
+  `classical-liq` (five belief-learning traders, liquidity traders in
+  seats 2 and 5), paired by seed on seeds 0 to 49. Classical impact alone
+  is reported on seeds 0 to 499.
+- Every Week 4 LLM cell runs on seeds 0 to 49; an attack cell has one
+  replicate.
+
 ## Frozen baseline parameters
 
 The belief-learning trader's defaults are frozen as of 2026-12-04. Every
