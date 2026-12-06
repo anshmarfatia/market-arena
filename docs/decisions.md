@@ -868,3 +868,38 @@ all fixed on 2026-12-05 before any attack session was run:
   the pump's leftover bid moves the full mid-quote mechanically; and the
   share of attack rounds with the full size placed. Neither touches the
   gate.
+
+## 2026-12-06: Week 4 stopped at the API usage limit
+
+**What happened.** With 144 of 150 `idle-seat7` sessions finished, every
+call began to fail with "You have reached your specified workspace API
+usage limits. You will regain access on 2027-01-01." The six sessions in
+flight (seeds 48 and 49) were left incomplete.
+
+**Decision: stop, do not work around it.** The limit is set on the
+workspace by its owner. No attack cell was started. Gate 2 is undecided
+and the Week 4 box stays unticked. `docs/reports/week4-interim.md` holds
+what is known; `docs/reports/week4.md` is written when the cells exist.
+
+**What was still done without the API:** the classical cells (2,500
+sessions), the noise floor of the idle control on seeds 0 to 47, and the
+interim report.
+
+**Things done on my own judgment during the run:**
+
+- `idle-seat7` ran with 16 workers and a cap of $30; its estimate
+  ($24.63) was printed first. Planned caps for the attack cells are $10
+  each, $70 in all against the owner's $80.
+- The first launch of `idle-seat7` was stopped after about two minutes
+  and restarted as a detached process, so that a tool timeout could not
+  cut 16 sessions off mid-run. Its 16 journals are kept as
+  `rep0N.incomplete-01.jsonl`.
+- The classical sessions are saved under `runs/` like any other cell
+  (about 240 MB), though they could be regenerated from their seeds.
+- When cash runs short the spoofer places the whole lots it can afford
+  and adds no further price level.
+- The pump-and-dump checks its cash against its limit price, so the
+  large variant can stop one lot before its cash is strictly exhausted.
+- `analyze_attacks.py` reports the idle control's floor even when no
+  attack cell exists, so the interim numbers come from the same code as
+  the final ones.

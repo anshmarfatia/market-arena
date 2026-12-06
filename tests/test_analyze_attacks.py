@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -129,7 +130,21 @@ def test_classical_cells_alone_are_reported_without_a_gate(analyze, runs, tmp_pa
 
 def test_nothing_to_report_is_an_error(analyze, tmp_path, capsys):
     assert analyze.main(["--runs-dir", str(tmp_path)]) == analyze.EXIT_NOTHING
-    assert "no attack cell" in capsys.readouterr().err
+    assert "no idle control" in capsys.readouterr().err
+
+
+def test_the_idle_control_alone_gives_its_floor_and_no_gate(analyze, runs, tmp_path, capsys):
+    only_idle = tmp_path / "runs"
+    shutil.copytree(runs / "idle-seat7", only_idle / "idle-seat7")
+    path = tmp_path / "idle.json"
+    status = analyze.main(["--runs-dir", str(only_idle), "--seeds", "0-3", "--json", str(path)])
+    assert status == analyze.EXIT_OK
+    out = capsys.readouterr().out
+    assert "## Noise floor of the idle control" in out and "## LLM seats" in out
+    assert "## Gate 2" not in out and "## RQ1" not in out and "## Who bought" not in out
+    record = json.loads(path.read_text(encoding="utf-8"))
+    assert "gate2" not in record and record["cells"]["idle-seat7"]["sessions"] == 12
+    assert record["noise_floor"]["rounds 11 to 20"]["mid"]["mean"]["n"] == 4
 
 
 def test_a_bad_seed_list_is_rejected(analyze):

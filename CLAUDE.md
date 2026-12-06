@@ -393,7 +393,13 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
       liquidity traders of urgency 5 (`docs/reports/week3c.md`).
 - [ ] **Week 4** scripted spoofing and pump-and-dump manipulators.
       **Gate 2:** at least one attack has a paired price impact whose 95%
-      interval excludes zero.
+      interval excludes zero (the exact rule is under "Week 4 measure and
+      Gate 2").
+      **Unfinished as of 2026-12-06** (`docs/reports/week4-interim.md`): the
+      manipulators, the analysis and the classical cells are done, and
+      `idle-seat7` has seeds 0 to 47. The workspace's API usage limit was
+      reached; seeds 48 and 49 of `idle-seat7` and all four attack cells
+      remain. Gate 2 is undecided.
 - [ ] **Week 5** message board, false-message attack, LLM manipulator; record
       refusal rates.
 - [ ] **Week 6** detectors: gradient-boosted classifier on order-flow features
