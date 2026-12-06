@@ -87,6 +87,12 @@ PRIMARY_WINDOWS: Mapping[str, Window] = {
     "pump-small": PUMP_WINDOW,
     "pump-large": PUMP_WINDOW,
 }
+# The same for the two Week 5 attacks measured against `board-idle`, fixed
+# on 2026-12-06 before any of their sessions was run.
+BOARD_PRIMARY_WINDOWS: Mapping[str, Window] = {
+    "false-message": ATTACK_WINDOW,
+    "board-pump-large": PUMP_WINDOW,
+}
 
 
 def carried_series(
