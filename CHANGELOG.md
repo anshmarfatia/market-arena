@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A public message board (`SessionConfig.message_board`, off by default).
+  An agent may return one `Post` per round of at most 140 printable
+  characters; it is logged as a `post` event with its sender and shown to
+  every agent from the next turn in `Observation.messages`. A post that
+  breaks a rule is a `reject` event whose reason starts with `post_`.
+  `llm_summary` counts posts and rejected posts apart from the
+  invalid-action rate.
 - Sensitivity cells `classical-liq-shift0-...`, `-shift1-...` and
   `-shift4-...`: the classical idle control and the four attacks with the
   belief-learning trader's `imbalance_shift` at 0, 1 and 4. A `belief`

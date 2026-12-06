@@ -998,3 +998,40 @@ The classical market's response to spoofing is the imbalance term and
 nothing else: it is zero at shift 0 and grows by about 0.007 per unit.
 About three quarters of its response to a pump is there at shift 0. The
 numbers are reported in `docs/reports/week5-pilot.md`.
+
+## 2026-12-06: the message board
+
+The owner's specification: one post of at most 140 characters per seat
+per round, visible to all LLM traders from the next turn, logged with
+sender. Choices made in building it:
+
+- **A post is an action.** An agent returns `Post(text)` beside its
+  orders and cancels. The session checks it like any other action and
+  reports the verdict in `Observation.last_results`.
+- **"From the next turn" means the next trader's turn.** A post made on
+  a seat's turn is on the board when the next seat acts, in the same
+  round if any seat is still to act. The alternative, holding posts
+  until the round ends, would make a post one round stale for some
+  readers and not for others depending on turn order.
+- **Every agent is shown the board, not only the LLM traders.** It is in
+  `Observation.messages`. The classical and liquidity traders ignore it,
+  so "visible to all LLM traders" holds, and a test checks that traders
+  that ignore the board trade identically with it on or off.
+- **The sender is shown** (the seat). A reader can therefore discount
+  one voice; an anonymous board would let one seat pass for many.
+- **Twelve posts are shown** (`board_history`), oldest first. With six
+  LLM seats that is the last two rounds if everyone posts.
+- **One line of printable characters.** A post with a line break or a
+  tab is rejected (`post_unprintable`): shown in a list of posts, a line
+  break would let one post pass for two. The limit of 140 counts
+  characters, not bytes. An empty post is rejected.
+- **A rejected post does not use up the round's post.**
+- **Posts are not attempted actions.** The invalid-action rate keeps its
+  definition (orders and cancels). `llm_summary` counts posts and
+  rejected posts separately. A rejected post is a `reject` event whose
+  reason starts with `post_`.
+- **Three config fields** (`message_board`, `max_post_chars`,
+  `board_history`) join `SessionConfig` with defaults that leave every
+  earlier session unchanged; a log saved without them loads with the
+  board off. Checked on saved sessions: rerunning
+  `classical-liq-pump-large` seed 0 reproduces its saved log.

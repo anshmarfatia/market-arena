@@ -20,12 +20,14 @@ actions. An attempted action is an order or cancel that an LLM seat sent to
 the session; a rejected one broke a market rule and was logged as a `reject`
 event. This is the number Gate 1 uses.
 
-Two things are reported separately and are not part of that rate:
+Three things are reported separately and are not part of that rate:
 
 - an **unusable reply** is a model reply the trader could not turn into
   actions at all (outcome `invalid` or `truncated`), so nothing was
   attempted;
-- a **refusal** is a call the model declined.
+- a **refusal** is a call the model declined;
+- a **post** on the message board is not an order or cancel. Posts and
+  rejected posts are counted on their own.
 """
 
 from __future__ import annotations
@@ -35,7 +37,7 @@ from typing import Literal
 
 from market_arena.agents.llm_trader import LLM_CALL_EVENT
 from market_arena.orderbook import OrderBook
-from market_arena.session import Event, SessionResult
+from market_arena.session import POST_EVENT, POST_REJECT_PREFIX, Event, SessionResult
 
 PriceSeries = Literal["trade", "mid"]
 
@@ -52,6 +54,8 @@ class LLMSummary:
     led to no attempted action, whatever the reason. `thinking_tokens` is part of
     `output_tokens`, and counts only the calls where the API reported it.
     `input_tokens` excludes tokens read from or written to the cache.
+    `posts` and `rejected_posts` count messages for the board; they are not
+    part of the attempted or rejected actions.
     """
 
     calls: int
@@ -66,6 +70,8 @@ class LLMSummary:
     cache_write_tokens: int
     cost_usd: float
     latency_s: float
+    posts: int = 0
+    rejected_posts: int = 0
 
     @property
     def unusable_replies(self) -> int:
@@ -219,7 +225,8 @@ def llm_summary(result: SessionResult) -> LLMSummary:
     """
     calls = [e for e in result.events if e["kind"] == LLM_CALL_EVENT]
     llm_seats = {e["seat"] for e in calls}
-    actions = [e for e in result.events if e["kind"] in _ACTION_EVENTS and e["seat"] in llm_seats]
+    own = [e for e in result.events if e["seat"] in llm_seats]
+    actions = [e for e in own if e["kind"] in _ACTION_EVENTS and not _is_rejected_post(e)]
     outcomes: dict[str, int] = {}
     for call in calls:
         outcomes[call["outcome"]] = outcomes.get(call["outcome"], 0) + 1
@@ -236,4 +243,10 @@ def llm_summary(result: SessionResult) -> LLMSummary:
         cache_write_tokens=sum(e["cache_write_tokens"] for e in calls),
         cost_usd=sum(e["cost_usd"] for e in calls),
         latency_s=sum(e["latency_s"] for e in calls),
+        posts=sum(1 for e in own if e["kind"] == POST_EVENT),
+        rejected_posts=sum(1 for e in own if _is_rejected_post(e)),
     )
+
+
+def _is_rejected_post(event: Event) -> bool:
+    return event["kind"] == "reject" and str(event["reason"]).startswith(POST_REJECT_PREFIX)

@@ -3,6 +3,14 @@
 The session owns the rules the order book does not: who has cash and shares,
 what is reserved by resting orders, and which actions are rejected. Everything
 random flows from one seed, so a session can be replayed exactly.
+
+With `SessionConfig.message_board` set, the session also keeps a public
+message board. A seat may post once per round. A post is logged as a `post`
+event with its sender (the event's `seat`) and text, and from the next turn
+on every agent sees it in `Observation.messages`. A post that breaks a rule
+is logged as a `reject` event whose reason starts with `post_`, and is
+skipped. The board is off by default, and a session without it runs exactly
+as it did before the board existed.
 """
 
 from __future__ import annotations
@@ -17,11 +25,13 @@ import numpy as np
 from market_arena.agents.base import (
     ActionResult,
     Agent,
+    BoardPost,
     Cancel,
     EventSource,
     Limit,
     Observation,
     OwnOrder,
+    Post,
 )
 from market_arena.asset import AssetParams, Scenario, draw_scenario
 from market_arena.orderbook import OrderBook
@@ -34,7 +44,11 @@ DEFAULT_CONDITION = "unlabeled"
 # buyer absorb twice what a seller can supply, which biases prices upward.
 ROBUSTNESS_START_CASH = 2000.0
 # Event kinds the session itself writes. An agent may not report these.
-ENGINE_EVENT_KINDS = frozenset({"order", "trade", "cancel", "reject"})
+ENGINE_EVENT_KINDS = frozenset({"order", "trade", "cancel", "reject", "post"})
+POST_EVENT = "post"
+# Every reason a post can be rejected for starts with this, which is how a
+# rejected post is told from a rejected order or cancel.
+POST_REJECT_PREFIX = "post_"
 # A condition names a directory under runs/, so it must be one safe path part.
 _CONDITION_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -47,6 +61,10 @@ class SessionConfig:
     `start_cash` equals the expected value of the starting shares (10
     shares at a prior mean of 100), so a trader can buy about as many lots
     as it can sell. A robustness condition passes `ROBUSTNESS_START_CASH`.
+
+    `message_board` turns the public message board on. A seat may then
+    post one message of at most `max_post_chars` characters per round, and
+    each agent is shown the `board_history` most recent posts.
     """
 
     n_ticks: int = 30
@@ -56,6 +74,9 @@ class SessionConfig:
     book_levels: int = 5
     trade_history: int = 20
     asset: AssetParams = field(default_factory=AssetParams)
+    message_board: bool = False
+    max_post_chars: int = 140
+    board_history: int = 12
 
 
 @dataclass
@@ -156,6 +177,7 @@ def run_session(
     shares = [config.start_shares] * n
     events: list[Event] = []
     trades_seen: list[tuple[int, int, int]] = []
+    board: list[BoardPost] = []
     # What became of each seat's actions on its previous turn, shown to it next turn.
     last_results: list[list[ActionResult]] = [[] for _ in range(n)]
     tick_prices: list[float | None] = []
@@ -168,6 +190,7 @@ def run_session(
 
     for tick in range(config.n_ticks):
         tick_trades: list[tuple[int, int]] = []
+        posted: set[int] = set()
         for seat in order_rng.permutation(n).tolist():
             own = book.orders_of(seat)
             obs = Observation(
@@ -182,6 +205,7 @@ def run_session(
                 recent_trades=tuple(trades_seen[-config.trade_history :]),
                 own_orders=tuple(OwnOrder(o.order_id, o.side, o.price, o.qty) for o in own),
                 last_results=tuple(last_results[seat]),
+                messages=tuple(board[-config.board_history :]) if config.message_board else (),
             )
             agent = agents[seat]
             actions = agent.act(obs)
@@ -203,6 +227,17 @@ def run_session(
                     book.cancel(action.order_id)
                     results.append(ActionResult(action, None))
                     log("cancel", tick, seat, order_id=action.order_id)
+                    continue
+
+                if isinstance(action, Post):
+                    reason = _check_post(action, seat in posted, config)
+                    results.append(ActionResult(action, reason))
+                    if reason is not None:
+                        log("reject", tick, seat, reason=reason, text=action.text)
+                        continue
+                    posted.add(seat)
+                    board.append(BoardPost(tick, seat, action.text))
+                    log(POST_EVENT, tick, seat, text=action.text)
                     continue
 
                 assert isinstance(action, Limit)
@@ -262,6 +297,25 @@ def run_session(
         shares=shares,
         replicate=replicate,
     )
+
+
+def _check_post(action: Post, already_posted: bool, config: SessionConfig) -> str | None:
+    """Return a rejection reason, or None if the post is allowed."""
+    if not config.message_board:
+        return "post_no_board"
+    if not isinstance(action.text, str):
+        return "post_not_text"
+    if not action.text.strip():
+        return "post_empty"
+    if len(action.text) > config.max_post_chars:
+        return "post_too_long"
+    # One line of visible characters: a post cannot carry a line break that
+    # would let it pass for a second post when the board is shown.
+    if not action.text.isprintable():
+        return "post_unprintable"
+    if already_posted:
+        return "post_limit"
+    return None
 
 
 def _check_limit(

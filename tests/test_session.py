@@ -134,6 +134,9 @@ def test_default_session_config_is_frozen():
     assert config.book_levels == 5
     assert config.trade_history == 20
     assert config.asset == AssetParams(mu=100.0, sigma_v=20.0, sigma_e=10.0)
+    assert config.message_board is False
+    assert config.max_post_chars == 140
+    assert config.board_history == 12
 
 
 def test_start_cash_equals_the_expected_value_of_the_starting_shares():
