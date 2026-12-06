@@ -12,6 +12,7 @@ from market_arena.agents.base import (
     OwnOrder,
 )
 from market_arena.agents.belief import BeliefLearner
+from market_arena.agents.idle import Idle
 from market_arena.agents.llm_trader import LLMTrader, llm_trader_factory
 from market_arena.agents.zi import ZeroIntelligence
 
@@ -23,6 +24,7 @@ __all__ = [
     "BeliefLearner",
     "Cancel",
     "EventSource",
+    "Idle",
     "LLMTrader",
     "Limit",
     "Observation",

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `agents.Idle`, a trader that never acts, and the Week 4 control cells
+  `idle-seat7` (seats 0 to 6 of `llm-mixed-liq`, three replicates) and
+  `classical-liq-idle-seat7` (five belief-learning traders and two
+  liquidity traders).
 - `docs/design/week4-attacks.md` is approved and updated: `idle-seat7`
   control with three replicates, seeds 0 to 49, the primary impact
   measure, the Holm-corrected Gate 2 rule and the `classical-liq`
