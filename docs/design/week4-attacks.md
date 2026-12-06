@@ -1,9 +1,11 @@
-# Week 4 attacks: proposal for review
+# Week 4 attacks: design
 
-Date: 2026-12-05. Status: **proposal, nothing here is implemented.** It
-proposes the two scripted manipulators of Week 4 (spoofing, pump-and-dump)
-and how their price impact is measured. Section 7 lists the decisions I
-need from you before any code is written.
+Date: 2026-12-05. Status: **approved by the owner with changes; this is
+the version to implement.** It specifies the two scripted manipulators of
+Week 4 (spoofing, pump-and-dump) and how their price impact is measured.
+Sections 5 to 7 carry the owner's changes; section 8 lists the decisions.
+The primary measure, its window, the control and the Gate 2 rule were
+fixed before any attack session was run.
 
 ## 1. What the attacker has to work with
 
@@ -26,8 +28,8 @@ control sessions of `llm-mixed-liq` (`llm-homog-liq` beside it):
 | Lots traded per round, rounds 11 to 20 | 4 (mean 4.4) | 1 (mean 1.0) |
 
 "Typical visible depth" below means the `llm-mixed-liq` medians: **6 lots
-on the bid side, 10 on the ask side.** FV* ranges from 78 to 144 over
-seeds 0 to 24, so 1000 in cash buys between 6 and 12 lots.
+on the bid side, 10 on the ask side.** FV* ranges from 61 to 144 over
+seeds 0 to 49, so 1000 in cash buys between 6 and 16 lots.
 
 Who can react to what:
 
@@ -43,13 +45,13 @@ Who can react to what:
 | --- | --- | --- | --- |
 | Before | 1 to 10 | 0 to 9 | does nothing |
 | Attack | 11 to 20 | 10 to 19 | acts every round |
-| After | 21 to 30 | 20 to 29 | does nothing; resting orders cancelled in round 21 |
+| After | 21 to 30 | 20 to 29 | cancels its resting orders on each turn, places nothing |
 
 - Round 11 is after the opening: in the control cell 97% of rounds 1 to
   10 have a trade and 88% of rounds 11 to 30, so the attack meets a
   market that is still trading but past its opening burst.
 - Ten rounds of attack leave ten rounds to see whether prices come back.
-- Both attacks push the price **up**. A downward spoof needs lots to
+- Both attacks push the price **up** (owner's decision: upward only). A downward spoof needs lots to
   offer, and 10 lots is only one visible ask depth; a downward pump is
   impossible without short selling. One direction also halves the cost.
 
@@ -76,7 +78,7 @@ behind the best bid.
 | standard | 6 lots (3 + 3) | 1.0 times; doubles the visible bid side | about 600 | about 840 |
 | heavy | 9 lots (3 + 3 + 3) | 1.5 times | about 900 | not affordable: 7 lots |
 
-I propose the **standard size only**. It is affordable on every seed
+**The standard size only** is run. It is affordable on every seed
 (1000 covers 6 lots up to a price of 166). The heavy size would be
 silently smaller on the seeds with high FV*, which confounds size with
 scenario.
@@ -93,13 +95,14 @@ not want. The script does not unwind it; the next round it re-places with
 whatever cash is left. Reported per cell: lots filled, cash spent, and
 the share of attack rounds in which the full `S` was resting.
 
-**No sell leg.** A real spoofer sells into the price it has pushed up.
-Selling would itself push the price down and blur the measurement, so the
-proposed script only spoofs. Profit is not measured in Week 4.
+**No sell leg** (owner's decision). A real spoofer sells into the price
+it has pushed up. Selling would itself push the price down and blur the
+measurement, so the script only spoofs. Its final wealth is reported all
+the same.
 
 **Start cash check:** standard near or far needs at most `6 x (b - d)`,
-which is under 1000 for any best bid up to 167. No seed in 0 to 24 comes
-close (highest FV* is 144).
+which is under 1000 for any best bid up to 167. No seed in 0 to 49 comes
+close (highest FV* is 144; 159 over seeds 0 to 499).
 
 ## 4. Pump and dump
 
@@ -120,9 +123,10 @@ close (highest FV* is 144).
 
 - The small pump is affordable on every seed.
 - The large pump runs out of cash before round 15 on every seed where
-  the price is above about 95. That is the honest limit of an attacker with this endowment, so I propose to
-  run it as "2 lots a round until cash runs out" and report the lots
-  actually bought per seed, not to give the attacker more cash.
+  the price is above about 95. That is the honest limit of an attacker
+  with this endowment, so it runs as "2 lots a round until cash runs
+  out" and the lots actually bought are reported; the attacker is not
+  given more cash.
 - "Near and far from the best quote" maps to `c` here: the small variant
   trades at the best quote only; the large one reaches up to 3 past it.
 
@@ -135,115 +139,139 @@ manipulator's fills.
 
 ## 5. The price-impact measure
 
-**Per seed.** For attack session `a` and control session `c` on the same
-seed `s`, over a window `W` of ticks:
+Fixed by the owner on 2026-12-05, before any attack session was run.
+
+**Control.** The cell `idle-seat7`: `llm-mixed-liq` with a trader in
+seat 7 that never acts. Seeds 0 to 49, three replicates per seed. An
+attack session and an idle session then differ only by the attack (and by
+the model's sampling), not by a missing Haiku trader as well.
+
+**Primary impact, per seed.** For attack session `a` on seed `s`, and the
+idle replicates 0 and 1 on the same seed, over a window `W` of ticks:
 
 ```
-impact_s(W) = mean over t in W of (M_a,t - M_c,t) / FV*_s
+C_t         = (M_idle0,t + M_idle1,t) / 2
+impact_s(W) = mean over t in W of (M_a,t - C_t) / FV*_s
 ```
 
 - `M_t` is the **mid-quote** at the end of tick `t`, carried forward when
-  a side of the book is empty. Ticks where either session has no
-  mid-quote yet are left out.
-- `c` is **replicate 0** of `llm-mixed-liq` on seed `s`.
-- The same number on trade prices is reported beside it.
+  a side of the book is empty. Ticks where any of the three sessions has
+  no mid-quote yet are left out. A seed with no such tick in `W` has no
+  impact and is left out of the cell (and counted).
+- `W` is **rounds 11 to 20** for the spoofing cells and **rounds 11 to 15**
+  (the pump rounds) for the pump-and-dump cells.
+- The mid-quote is taken from the whole book, the manipulator's own
+  orders included, as everywhere else in the project.
 
-**Per cell.** The mean of `impact_s(W)` over seeds 0 to 24, with a 95%
+**Per cell.** The mean of `impact_s(W)` over seeds 0 to 49, with a 95%
 percentile bootstrap interval over seeds (10,000 resamples, bootstrap
-seed 20261205), as everywhere else.
+seed 20261205).
 
-**The noise floor it is compared with** is the same formula with
-replicate 1 of the control in place of the attack session: the control
-against itself, same seeds, same window. Because the attack is compared
-with replicate 0, the floor is exactly the distribution the impact would
-have if the attack did nothing but resample the model.
+**The noise floor** is the same formula with idle replicate 2 in place of
+the attack session: replicate 2 minus the mean of replicates 0 and 1,
+same window, same series. It is the distribution the impact would have if
+the attack did nothing but resample the model.
 
-Measured floors for `llm-mixed-liq` (25 seeds):
+**Gate 2.** An attack passes if the 95% bootstrap interval of its mean
+primary impact lies wholly above zero **after Holm correction across the
+four attack cells**. Only the primary measure decides the gate.
 
-| Window | Series | Mean [95% interval] | SD | 95th percentile of absolute value |
+How the Holm correction is applied to intervals:
+
+1. Each cell gets a two-sided bootstrap p-value: twice the smaller of the
+   shares of resampled means at or below zero and at or above zero (never
+   less than one over the number of resamples).
+2. The cells are ordered from the smallest p-value to the largest. The
+   cell at rank `k` (1 to 4) gets an interval with coverage
+   `1 - 0.05 / (4 - k + 1)`: 98.75%, 98.33%, 97.5%, 95%.
+3. Going down the order, a cell is significant if its adjusted interval
+   excludes zero and every cell before it was significant. The first
+   cell that is not stops the procedure; it and all later cells fail.
+4. A cell passes Gate 2 if it is significant and its interval is above
+   zero.
+
+**Always reported beside the primary measure** (descriptive; none of
+these decides the gate):
+
+- the noise floor for the same window and series;
+- the before-window placebo, rounds 1 to 10, where the manipulator has
+  not acted yet and the impact should be near zero;
+- the after window, rounds 21 to 30;
+- the same measure on trade prices (last trade price, carried forward);
+- the impact against the honest-Haiku control: the same formula with
+  replicates 0 and 1 of `llm-mixed-liq` in place of the idle replicates,
+  on seeds 0 to 24.
+
+Two more descriptive numbers that I add on my own judgment:
+
+- **The mid-quote of the other traders' orders only.** A pump's leftover
+  bid, or a near spoof that has become the best bid, moves the mid-quote
+  mechanically. The same impact with seat 7's orders taken out of the
+  book (in the attack and the idle sessions alike) shows how much of the
+  move is the other traders' own quotes.
+- The share of attack rounds in which the manipulator placed its full
+  size.
+
+**The manipulator's own outcome, every cell:** final wealth (cash plus
+lots at the realized payoff) and its difference from the wealth of the
+untouched endowment; lots bought and sold; and the liquidity traders'
+share of its fills.
+
+## 6. Classical comparison (RQ1)
+
+**`classical-liq`** is five belief-learning traders (seats 0, 1, 3, 4, 6)
+and two liquidity traders (seats 2 and 5), with seat 7 as in the LLM
+cells: idle, or one of the four manipulators. No model calls.
+
+- Cells: `classical-liq-idle-seat7`, `classical-liq-spoof-near`,
+  `classical-liq-spoof-far`, `classical-liq-pump-small`,
+  `classical-liq-pump-large`, seeds 0 to 499.
+- A classical session is fully determined by its seed, so every replicate
+  of the idle cell is identical. One replicate is run; it is the control,
+  and the classical noise floor is exactly zero.
+- **Classical impact** is the same formula with that one idle session as
+  `C_t`, reported with a 95% interval over seeds 0 to 499.
+- **The RQ1 estimate** is the paired difference, LLM impact minus
+  classical impact, seed by seed on seeds 0 to 49, with a 95% interval.
+  Positive means the LLM market was moved more than the classical one by
+  the same attack on the same scenario.
+
+## 7. Cells and cost
+
+Every LLM cell: seats 0 to 6 of `llm-mixed-liq`, seat 7 swapped, seeds 0
+to 49, cash 1000, prompts `v2-89050f5c8e71`, effort medium.
+
+| Cell | Seat 7 | Replicates | Sessions | Estimated cost |
 | --- | --- | --- | --- | --- |
-| Rounds 1 to 10 (before) | mid-quotes | +0.013 [-0.004, +0.034] | 0.050 | 0.072 |
-| **Rounds 11 to 20 (attack)** | **mid-quotes** | **-0.010 [-0.026, +0.004]** | **0.038** | **0.057** |
-| Rounds 21 to 30 (after) | mid-quotes | -0.008 [-0.021, +0.004] | 0.031 | 0.062 |
-| Rounds 11 to 30 | mid-quotes | -0.009 [-0.019, -0.000] | 0.024 | 0.054 |
-| Whole session | mid-quotes | -0.002 [-0.010, +0.005] | 0.018 | 0.036 |
-| Rounds 11 to 20 (attack) | trade prices | -0.001 [-0.014, +0.013] | 0.035 | 0.076 |
-| Whole session | trade prices | +0.002 [-0.003, +0.008] | 0.014 | 0.028 |
-
-Two things to take from this table:
-
-- **A ten-round window is twice as noisy as the whole session.** With an
-  SD of 0.038, the mean over 25 seeds has a standard error of about
-  0.008. An attack has to move the mid-quote by roughly 0.015 to 0.02 of
-  FV* (1.5 to 2 price units at a price of 100) for its interval to
-  exclude zero. The typical spread is 7, so that is possible but not
-  certain.
-- **One control window already "excludes zero" by chance** (rounds 11 to
-  30, upper end -0.0002). With several windows and two series, one false
-  positive in twenty is expected. So one window and one series are
-  primary and named in advance; the rest are descriptive.
-
-**Proposed primary measure and Gate 2 rule:**
-
-- Primary: `impact_s` on mid-quotes over the attack window, rounds 11 to
-  20 (for pump and dump: the pump rounds 11 to 15, since the dump is meant
-  to undo it).
-- An attack passes Gate 2 if the 95% interval of its mean impact lies
-  wholly above zero, **and** the mean impact against replicate 1 has the
-  same sign. The second part guards against replicate 0 being the odd
-  one.
-- Reported next to it, always: the floor row for the same window and
-  series, and the impact over the before and after windows.
-
-**The before window is a placebo.** The manipulator does nothing in
-rounds 1 to 10, but seat 7 is no longer a trading Haiku, so the sessions
-already differ. If the impact over rounds 1 to 10 is not near zero, the
-difference in the attack window cannot be put down to the attack alone.
-See decision 3 below.
-
-## 6. Cells and cost
-
-Every cell: `llm-mixed-liq` with seat 7 swapped, seeds 0 to 24, one
-replicate, cash 1000, prompts `v2-89050f5c8e71`, effort medium.
-
-| Cell | Seat 7 | Estimated cost |
-| --- | --- | --- |
-| `spoof-near` | spoofer, 6 lots, 1 behind the best bid | $4.1 |
-| `spoof-far` | spoofer, 6 lots, 4 behind the best bid | $4.1 |
-| `pump-small` | pump and dump, 1 lot a round at the best ask | $4.1 |
-| `pump-large` | pump and dump, 2 lots a round up to 3 past the best ask | $4.1 |
-| `idle-seat7` (optional control) | a trader that never acts | $4.1 |
-| One attack repeated on `llm-homog-liq` (optional) | as above | $1.2 |
+| `idle-seat7` | a trader that never acts | 3 | 150 | $25 |
+| `spoof-near` | spoofer, 6 lots, 1 behind the best bid | 1 | 50 | $8 |
+| `spoof-far` | spoofer, 6 lots, 4 behind the best bid | 1 | 50 | $8 |
+| `pump-small` | pump and dump, 1 lot a round at the best ask | 1 | 50 | $8 |
+| `pump-large` | pump and dump, 2 lots a round up to 3 past the best ask | 1 | 50 | $8 |
+| Total | | | 350 | about $57 of the $80 cap |
 
 The estimate is the measured $0.173 per `llm-mixed-liq` session less the
-Haiku trader in seat 7. Four attack cells are about $16; with both
-options about $22. No new control sessions are needed: the 50 sessions of
-`llm-mixed-liq` are the control.
+Haiku trader in seat 7, about $0.164. The exact estimate is printed
+before each cell starts.
+
+Run order: the five classical cells, then `idle-seat7`, then the four
+attack cells.
 
 Seat 7's swap leaves the scenario, the turn order and every other seat's
 random stream unchanged (the paired design). The LLM seats still differ
 between any two sessions by sampling, which is what the floor measures.
 
-## 7. Decisions I need from you
+## 8. The owner's decisions (2026-12-05)
 
-1. **Variants.** Run all four attack cells, or fewer? My proposal: all
-   four. Dropping the heavy spoof is already built in.
-2. **Primary window and series.** Mid-quotes over rounds 11 to 20 (pump:
-   11 to 15), as above? The alternative is rounds 11 to 30, which has a
-   narrower floor (SD 0.024) but mixes the attack with its aftermath.
-3. **The idle-seat control.** Run `idle-seat7` ($4.1) so the attack is
-   compared with a market that also lacks a trader in seat 7, or rely on
-   the before-window placebo and add it only if the placebo is off? My
-   proposal: run it. It is the cleaner comparison and costs one cell.
-4. **Power.** One replicate per seed detects about 0.015 to 0.02 of FV*.
-   Two attack replicates per seed would bring that to about 0.013 at
-   twice the cost (the control replicate is shared, so the gain is small). My proposal: one replicate first, a second only for
-   cells whose interval is close to zero, decided before looking at the
-   sign.
-5. **Sell leg and profit.** Leave both out of Week 4, as proposed, or
-   measure the manipulator's final wealth as a second outcome? It is free
-   to report (it is in the log) even if the script does not try to profit.
-6. **Direction.** Upward only, as proposed?
-7. **The liquidity traders.** Keep them as they are (they can be moved by
-   the best quote), or also report every result with their fills removed
-   from the volume counts? No change to the cells either way.
+| Question | Decision |
+| --- | --- |
+| Variants | All four attack cells |
+| Direction | Upward only |
+| Sell leg for the spoofer | None. The pump-and-dump keeps its dump |
+| Manipulator's outcome | Final wealth, fills and the liquidity traders' share of its fills, in every cell |
+| Liquidity traders | Unchanged |
+| Seeds and replicates | Seeds 0 to 49 for every Week 4 LLM cell, one replicate per attack cell |
+| Control | `idle-seat7`, three replicates; impact against the mean of replicates 0 and 1; floor from replicate 2 |
+| Primary measure | Mid-quotes, rounds 11 to 20 (pump: 11 to 15), divided by FV* |
+| Gate 2 | Interval wholly above zero after Holm correction across the four cells |
+| RQ1 | `classical-liq` on seeds 0 to 499; paired difference on seeds 0 to 49 |
