@@ -91,11 +91,11 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
-def fmt(interval: Interval | None, digits: int = 3) -> str:
-    """`estimate [low, high]`, signed, or `n/a`."""
+def fmt(interval: Interval | None, digits: int = 3, *, signed: bool = True) -> str:
+    """`estimate [low, high]`, or `n/a`."""
     if interval is None:
         return "n/a"
-    spec = f"+.{digits}f"
+    spec = f"+.{digits}f" if signed else f".{digits}f"
     return f"{interval.estimate:{spec}} [{interval.low:{spec}}, {interval.high:{spec}}]"
 
 
@@ -164,12 +164,12 @@ def outcome_row(name: str, summary: OutcomeSummary) -> list[str]:
     return [
         f"`{name}`",
         str(summary.sessions),
-        fmt(summary.wealth, 1),
+        fmt(summary.wealth, 1, signed=False),
         fmt(summary.gain, 1),
-        fmt(summary.lots_bought, 2),
-        fmt(summary.lots_sold, 2),
-        fmt(summary.liquidity_share, 2),
-        fmt(summary.full_size_share, 2),
+        fmt(summary.lots_bought, 2, signed=False),
+        fmt(summary.lots_sold, 2, signed=False),
+        fmt_rate(summary.liquidity_share),
+        fmt_rate(summary.full_size_share),
     ]
 
 
@@ -308,8 +308,10 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912, PLR0915 - 
         if (found := load(CLASSICAL_LIQ_PREFIX + name, args.classical_seeds, args.runs_dir))
     }
     honest_control = load(HONEST_CONTROL, args.honest_seeds, args.runs_dir)
-    if not (idle and attacks) and not (classical_idle and classical_attacks):
-        print("no attack cell with its idle control under the runs directory", file=sys.stderr)
+    if not idle and not (classical_idle and classical_attacks):
+        print(
+            "no idle control and no classical attack cell under the runs directory", file=sys.stderr
+        )
         return EXIT_NOTHING
 
     record: dict[str, Any] = {
@@ -334,8 +336,6 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912, PLR0915 - 
         }
         print("\n## Beside the primary impact (mid-quotes unless named)\n")
         print("\n".join(beside_table(llm, honest)))
-        print("\n## Noise floor of the idle control\n")
-        print("\n".join(floor_table(idle, cache)))
         print("\n## LLM cells: impact by window and series\n")
         print("\n".join(window_table(llm, floor=False)))
         record["gate2"] = {
@@ -355,6 +355,17 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912, PLR0915 - 
                 },
             }
             for name, cell in llm.items()
+        }
+
+    if idle:
+        print("\n## Noise floor of the idle control\n")
+        print("\n".join(floor_table(idle, cache)))
+        record["noise_floor"] = {
+            window.label: {
+                series: spread_record(floor_by_seed(idle, window, series, cache=cache))
+                for series in SERIES
+            }
+            for window in FLOOR_WINDOWS
         }
 
     classical: dict[str, dict[str, Any]] = {}
@@ -451,6 +462,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0912, PLR0915 - 
             record["flow_shift"][name] = {a: spread_record(v) for a, v in shifts.items()}
         print("\n".join(table(["attack", *names], flow_rows)))
 
+    if idle:
         print("\n## LLM seats\n")
         seat_rows = []
         record["cells"] = {}

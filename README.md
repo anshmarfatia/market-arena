@@ -120,6 +120,11 @@ population for the attacks. Two of its control sessions on the same seed
 differ in mid-quote price impact with an SD of 0.018 of FV*; attack
 effects will be reported against that floor.
 
+Week 4 (scripted spoofing and pump-and-dump attacks) is under way. The
+manipulators, the impact measure and the classical comparison are done;
+the LLM attack cells have not been run yet. See
+[docs/reports/week4-interim.md](docs/reports/week4-interim.md).
+
 How the design got here:
 
 - [docs/reports/week3.md](docs/reports/week3.md): the first baseline

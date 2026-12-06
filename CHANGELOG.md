@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/reports/week4-interim.md` and `week4_interim_summary.json`: the
+  classical attack cells, the noise floor of the idle control, and why
+  the LLM attack cells have not been run (the workspace's API usage
+  limit). Gate 2 is undecided.
+- `scripts/analyze_attacks.py` reports the idle control's noise floor
+  and its LLM seats even when no attack cell has been run.
 - `market_arena.impact`: attack impact against the mean of the idle
   control's replicates over a window (mid-quotes, trade prices, or the
   mid-quote of the other traders' orders), the noise floor from the
