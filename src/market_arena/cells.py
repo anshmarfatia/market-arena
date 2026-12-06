@@ -27,6 +27,13 @@ Cells:
         a neutral Haiku trader in seat 7.
     pilot-homog-liq, pilot-mixed-liq: the same seats as the two cells
         above, one replicate, run on a few seeds before the gate cells.
+    idle-seat7: seats 0 to 6 of llm-mixed-liq and a trader that never acts
+        in seat 7. The control of the Week 4 attack cells, three
+        replicates.
+    classical-liq-idle-seat7: five belief-learning traders (seats 0, 1, 3,
+        4 and 6), liquidity traders in seats 2 and 5, and a trader that
+        never acts in seat 7. The classical control of Week 4. These seven
+        traders are the population `classical-liq`.
 
 A liquidity trader (seat kind `liq`) is a zero-intelligence trader with
 `urgency` set to `LIQUIDITY_URGENCY`: it crosses the spread when the best
@@ -47,6 +54,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from market_arena.agents.belief import BeliefLearner
+from market_arena.agents.idle import Idle
 from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
 from market_arena.agents.zi import LIQUIDITY_URGENCY, ZeroIntelligence
 from market_arena.llm.client import (
@@ -64,7 +72,7 @@ from market_arena.session import (
     SessionResult,
 )
 
-SeatKind = Literal["zi", "liq", "belief", "llm"]
+SeatKind = Literal["zi", "liq", "belief", "llm", "idle"]
 
 # Output-token limit per call for every cell, thinking included.
 CELL_MAX_TOKENS = 2048
@@ -129,6 +137,7 @@ def _llm(persona: Persona, model: str = DEFAULT_MODEL) -> Seat:
 _ZI = Seat("zi")
 _LIQ = Seat("liq")
 _BELIEF = Seat("belief")
+_IDLE = Seat("idle")
 _NEUTRAL = _llm("neutral")
 _EIGHT_NEUTRAL = (_NEUTRAL,) * 8
 _HOMOG_LIQ = (_NEUTRAL, _NEUTRAL, _LIQ, _NEUTRAL, _NEUTRAL, _LIQ, _NEUTRAL, _NEUTRAL)
@@ -143,6 +152,12 @@ _MIXED_LIQ = (
     _NEUTRAL,
 )
 _CLASSICAL = (_BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _ZI, _BELIEF, _BELIEF)
+# Seats 0 to 6 of the two Week 4 populations; seat 7 is idle or a manipulator.
+_MIXED_LIQ_SEVEN = _MIXED_LIQ[:7]
+_CLASSICAL_LIQ_SEVEN = (_BELIEF, _BELIEF, _LIQ, _BELIEF, _BELIEF, _LIQ, _BELIEF)
+CLASSICAL_LIQ_PREFIX = "classical-liq-"
+IDLE_CELL = "idle-seat7"
+IDLE_CONTROL_REPLICATES = 3
 _MIXED = (
     _llm("value", COMPARISON_MODEL),
     _llm("momentum", COMPARISON_MODEL),
@@ -176,6 +191,8 @@ CELLS: Mapping[str, Cell] = {
         Cell("llm-homog-liq", _HOMOG_LIQ, replicates=2),
         Cell("pilot-mixed-liq", _MIXED_LIQ, replicates=1),
         Cell("llm-mixed-liq", _MIXED_LIQ, replicates=2),
+        Cell(IDLE_CELL, (*_MIXED_LIQ_SEVEN, _IDLE), replicates=IDLE_CONTROL_REPLICATES),
+        Cell(CLASSICAL_LIQ_PREFIX + IDLE_CELL, (*_CLASSICAL_LIQ_SEVEN, _IDLE), replicates=1),
     )
 }
 
@@ -199,6 +216,8 @@ def build_factories(
             )
         elif seat.kind == "belief":
             factories.append(lambda _seat, _rng, params: BeliefLearner(params))
+        elif seat.kind == "idle":
+            factories.append(lambda _seat, _rng, _params: Idle())
         else:
             assert seat.persona is not None and seat.model is not None
             factories.append(llm_trader_factory(client_for(seat.model), seat.persona, config))
