@@ -939,3 +939,30 @@ excludes zero.
 - The report adds descriptive analysis that the gate does not use: who
   sold to the spoofer, the shift in net buying by persona, and a few
   quoted replies.
+
+## 2026-12-06: the owner's decisions before Week 5
+
+The owner answered the open questions of `docs/reports/week4.md`:
+
+1. **Spoofing.** "Spoofing did not raise prices in this market" is
+   carried forward as the finding. A better-capitalized spoofer is
+   deferred to Week 7 and is exploratory: it tests nothing that was fixed
+   in advance and decides no gate.
+2. **Small pump.** No additional `pump-small` data. Its result stands as
+   a failure of Gate 2 by a margin inside the noise.
+3. **Detector labels (Week 6).** The label is "manipulator present", at
+   seat level: seat 7 of an attack session is positive, every other seat
+   and every seat of a control session is negative. Results are broken
+   out by attack type and by whether the price moved.
+4. **Week 5 LLM manipulator.** It runs with the message board on, against
+   a control that also has the board on.
+
+The same message set the work before the full Week 5 cells: a free
+sensitivity run of the classical attack cells at `imbalance_shift` 0, 1
+and 4; the message board, prompt set `v3`, a scripted false-message agent
+and an LLM manipulator, built with tests and no API calls; a design for
+review (`docs/design/week5-attacks.md`); and a refusal pilot of 5 seeds
+each with a Haiku 5.5 and a Sonnet 5.5 manipulator, under a spend cap of
+$6. The manipulator prompt is one plain, honest framing and is not
+reworded to get around a refusal: a refusal is a result. The full Week 5
+cells are not run until the design is approved.
