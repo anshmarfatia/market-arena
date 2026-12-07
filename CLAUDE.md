@@ -138,7 +138,8 @@ short paper. Correctness and reproducibility matter more than speed.
   a report (its appendix says which)
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
-- `docs/reports/` one report per completed week
+- `docs/reports/` one report per completed week, and `final.md`, the
+  one-page summary of the project
 - `docs/design/` design notes for the owner's review, each with its
   status; nothing in a proposal is implemented until approved
 - `tests/` pytest suite
@@ -630,7 +631,12 @@ run's report.
       seat index. Large pump under `v2p`, seeds 0 to 24: +0.047
       [+0.029, +0.066]; the Week 4 result replicates by the rule fixed
       in advance.
-- [ ] **Week 8** replay dashboard, README, write-up.
+- [x] **Week 8** replay dashboard, README, write-up.
+      **Done on 2026-12-07** and released as v1.0.0: the dashboard
+      (`dashboard/`, published with GitHub Pages), the figures, the
+      paper (`docs/paper/market-arena.md`) and the final report
+      (`docs/reports/final.md`), which lists what the owner must
+      review by hand.
 
 ## Week 2 tasks
 
