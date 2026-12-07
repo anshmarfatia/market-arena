@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Monitor prompt set `monitor-v2`, frozen as `monitor-v2-ba6c1037b30c`:
+  `monitor-v1` with a list of questions to answer for each trader,
+  written from results on seeds 0 to 9 only. The three candidate texts
+  are in `docs/reports/week7_monitor_candidates/`.
 - Randomized attackers (Week 7): `agents/randomized.py` holds
   `RandomSpoofer` and `RandomPump`, which draw their start round,
   duration, size and placement per session from a stream of their own

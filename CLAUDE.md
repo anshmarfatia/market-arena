@@ -472,6 +472,13 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   (`prompts.FROZEN_MONITOR_PROMPT_VERSION`): the text written out in the
   Week 6 design. `test_the_frozen_monitor_prompt_is_unchanged` guards it.
   A changed monitor prompt is a new set.
+- **`monitor-v2` is the revised monitor prompt of Week 7**, frozen on
+  2026-12-07 as `monitor-v2-ba6c1037b30c`
+  (`prompts.FROZEN_MONITOR_V2_PROMPT_VERSION`) before it was scored on
+  seeds 10 to 49. It was written from results on seeds 0 to 9 only, so
+  any monitor result on seeds 0 to 9 is development data, never a
+  reported result. `test_the_frozen_revised_monitor_prompt_is_unchanged`
+  guards it.
 - All model calls go through `market_arena.llm` (`AnthropicClient`, or
   `FakeClient` in tests). Do not call the SDK directly anywhere else.
 - Every call attempt has a hard wall-clock deadline of 120 s

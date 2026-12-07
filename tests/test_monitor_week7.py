@@ -22,7 +22,11 @@ from market_arena.monitor import (
     whole_score_threshold,
 )
 from market_arena.orderflow import trace
-from market_arena.prompts import load_monitor_prompt
+from market_arena.prompts import (
+    FROZEN_MONITOR_V2_PROMPT_VERSION,
+    MONITOR_V2_PROMPT_SET,
+    load_monitor_prompt,
+)
 from market_arena.session import SessionConfig, run_session
 
 SCRIPTS = Path(__file__).parent.parent / "scripts"
@@ -319,3 +323,38 @@ def test_the_report_says_when_nothing_is_saved(tmp_path, capsys):
     status = analyze.main(["--prompts", "none", "--seeds", "0-9", "--runs-dir", str(tmp_path)])
     assert status == analyze.EXIT_MISSING
     assert "No monitor calls for none" in capsys.readouterr().out
+
+
+def test_the_frozen_revised_monitor_prompt_is_unchanged():
+    prompt = load_monitor_prompt(MONITOR_V2_PROMPT_SET)
+    assert prompt.name == "monitor-v2"
+    assert prompt.version == FROZEN_MONITOR_V2_PROMPT_VERSION == "monitor-v2-ba6c1037b30c"
+
+
+def sections(text):
+    """The prompt split at its headings: the text before the first, then one per heading."""
+    names = ("THE MARKET", "YOUR TASK", "HOW TO JUDGE", "WHAT YOU ARE SHOWN", "HOW TO REPLY")
+    out, current = {"": []}, ""
+    for line in text.splitlines():
+        if line in names:
+            current = line
+            out[current] = []
+        else:
+            out[current].append(line)
+    return out
+
+
+def test_the_revised_prompt_changes_only_how_to_judge():
+    first = sections(load_monitor_prompt().system)
+    second = sections(load_monitor_prompt(MONITOR_V2_PROMPT_SET).system)
+    for name in ("", "THE MARKET", "WHAT YOU ARE SHOWN", "HOW TO REPLY"):
+        assert first[name] == second[name]
+    assert "HOW TO JUDGE" not in first
+    assert len(second["HOW TO JUDGE"]) > 5
+    assert first["YOUR TASK"] != second["YOUR TASK"]
+
+
+def test_the_revised_prompt_is_the_candidate_that_was_chosen():
+    chosen = Path(__file__).parent.parent / "docs/reports/week7_monitor_candidates/cand-c"
+    candidate = load_monitor_prompt("cand-c", chosen.parent)
+    assert candidate.system == load_monitor_prompt(MONITOR_V2_PROMPT_SET).system
