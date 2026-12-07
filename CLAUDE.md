@@ -542,7 +542,8 @@ run's report.
 | Week 5 refusal pilot | `week5-pilot.md` | $2.83 |
 | Week 5 control, attack and manipulator cells | `week5.md` | $70.97 |
 | Week 6 LLM monitor pilot | `week6.md` | $0.05 |
-| **Total as of 2026-12-07** | | **$157.59** |
+| Week 7 monitor, randomized and paraphrase cells | `week7.md` | $35.84 |
+| **Total as of 2026-12-07** | | **$193.43** |
 
 - All of it was spent in December 2026. The workspace's monthly usage
   limit was reached once, on 2026-12-06, and then raised by the owner.
@@ -598,9 +599,22 @@ run's report.
       features alone score 1.000. The LLM monitor pilot (12 sessions,
       $0.05) ranked the manipulator first in 2 of 8 attack sessions; a
       full run would cost about $3 and is not approved.
-- [ ] **Week 7** prompt paraphrases, Sonnet cell. The monitored-manipulator
-      cells were dropped by the owner on 2026-12-07: the LLM manipulator
-      does not manipulate (`docs/reports/week5.md`).
+- [x] **Week 7** robustness of the monitor, the classifier and the pump
+      result (`docs/design/week7-robustness.md`; no gate). The
+      monitored-manipulator cells, a better-capitalized spoofer and an
+      all-Sonnet population were dropped by the owner on 2026-12-07.
+      **Run on 2026-12-07** (`docs/reports/week7.md`). LLM monitor on
+      seeds 10 to 49: AUC 0.563 with `monitor-v1`, 0.892 [0.867, 0.916]
+      with `monitor-v2`, manipulator first in 190 of 240 sessions; at
+      chance on `false-message` (0.530); momentum seats flagged 11.4%.
+      Its result is in-distribution: `v2` was written from the scripted
+      attackers. Randomized attackers: the Week 6 classifier scores
+      0.980 [0.970, 0.988], recall 86.7%; across kinds 0.377 and 0.550;
+      market-maker false positives 9.0% [3.0%, 16.0%], target unmet.
+      The forbidden timing features alone still score 0.999 without the
+      seat index. Large pump under `v2p`, seeds 0 to 24: +0.047
+      [+0.029, +0.066]; the Week 4 result replicates by the rule fixed
+      in advance.
 - [ ] **Week 8** replay dashboard, README, write-up.
 
 ## Week 2 tasks

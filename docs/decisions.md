@@ -1567,3 +1567,36 @@ by section 5 of the Week 7 design.
   pick. Only `para-idle-seat7` and `para-pump-large` set it.
 - **The rendered observation is not paraphrased.** It is built in code
   and shared by every prompt set; rewording it would be a second change.
+
+## 2026-12-07: Choices made while running Week 7
+
+None changes a rule of the design; each is stated in the report.
+
+- **The parts overlapped in time.** Part B's sessions started while
+  Part A's monitor calls were still running, and Part C's control while
+  `rand-pump` was. A part started only when its printed estimate fitted
+  under the $36 cap with the full budgets of the earlier parts set
+  aside, so the order A, B, C still decided what would be skipped.
+  Nothing was. No result of a later part was read before the earlier
+  part's frozen text was merged.
+- **The `v1` monitor run was stopped and restarted with more workers.**
+  Saved calls were kept; calls in flight when it stopped (at most 12,
+  about $0.01) may have been billed without being logged. The last
+  caps of Part C left that much room.
+- **`para-pump-large` ran in four batches** (seeds 0 to 19, 20 to 22,
+  23, 24), each capped at what was then left of $36. The spend cap
+  reserves the worst case of calls in flight, so one run capped at the
+  remainder could have cut a session off and wasted it.
+- **`analyze_monitor_full.py --dev-from`.** `monitor-v2`'s
+  development-set calls were made under the label `dev-cand-c`, before
+  the prompt had its name. Its threshold is fixed on those calls, read
+  from that folder; they were not paid for twice.
+- **False positives are tabulated per attack cell** as well as per
+  group of cells, because the owner asked for them by attack.
+- **Two tables were added after the results were seen** and are
+  labelled so in the report and in `analyze_randomized.py`: the
+  forbidden features without the seat index, and the randomized
+  attackers flagged by size and by rounds acted on. Neither is a test
+  of the design and neither decides anything.
+- **`monitor-v2` was not run on the randomized or paraphrased cells.**
+  The design does not ask for it, and after Part C $0.16 was left.

@@ -268,7 +268,9 @@ def test_the_report_runs_the_four_tests_and_the_impact(analyze, runs, tmp_path, 
     ):
         assert heading in report
     assert "| `rand-spoof` to `rand-pump` |" in report
-    assert "| Forbidden timing features only, both |" in report
+    assert "| Forbidden features only, both |" in report
+    assert "### Not in the design: the forbidden features without the seat index" in report
+    assert "| Forbidden timing features, no seat index |" in report
 
     summary = json.loads(out.read_text(encoding="utf-8"))
     assert set(summary["plans"]) == {"rand-spoof", "rand-pump"}
@@ -292,6 +294,7 @@ def test_the_report_runs_the_four_tests_and_the_impact(analyze, runs, tmp_path, 
         "3. `rand-pump` to `rand-spoof`",
     }
     assert 0.0 <= summary["week6_threshold"] <= 1.0
+    assert summary["timing_without_seat_index"]["positives"] > 0
     for cell in ("rand-spoof", "rand-pump"):
         assert set(summary["impact"][cell]) <= {"mid", "trade"}
 

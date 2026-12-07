@@ -318,6 +318,16 @@ def test_the_dev_report_leaves_out_test_seeds_and_held_out_cells(runs, capsys):
     assert "manip-" not in report
 
 
+def test_the_threshold_can_come_from_calls_saved_under_another_label(runs, capsys):
+    analyze = load("analyze_monitor_full")
+    args = ["--prompts", "second", "--seeds", "10,11", "--runs-dir", str(runs)]
+    assert analyze.main([*args, "--dev-from", "monitor-v1"]) == analyze.EXIT_OK
+    assert "## `second` (monitor-v1-447337b0e012) on seeds 10 to 11" in capsys.readouterr().out
+    assert analyze.main([*args, "--dev-from", "nowhere"]) == analyze.EXIT_MISSING
+    with pytest.raises(SystemExit):
+        analyze.main([*args, "--dev-from", "monitor-v1", "second"])
+
+
 def test_the_report_says_when_nothing_is_saved(tmp_path, capsys):
     analyze = load("analyze_monitor_full")
     status = analyze.main(["--prompts", "none", "--seeds", "0-9", "--runs-dir", str(tmp_path)])
