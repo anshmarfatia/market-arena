@@ -304,6 +304,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- README restructured for a first-time reader: summary, key findings,
+  limitations, quick start, then the week-by-week detail, with the four
+  figures and a link to the dashboard. Stale status text and layout
+  rows removed.
 - Branch protection on `main` now requires the three CI checks, so
   `scripts/merge_pr.sh` only waits for them and merges; it no longer
   judges the checks itself.
