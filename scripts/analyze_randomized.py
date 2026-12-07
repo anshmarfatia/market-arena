@@ -11,7 +11,8 @@ and prints Markdown tables, by the rules of
 1. the Week 6 classifier (trained on the scripted Week 4 attacks) scored
    on the randomized attackers, at the Week 6 threshold;
 2. grouped cross-validation on the two randomized cells alone, with the
-   artifact ablation beside it;
+   artifact ablation beside it (and, added after the results were seen,
+   the same ablation without the seat index);
 3. training on one randomized attack and scoring the other;
 4. false positives by kind of honest seat in each of the three.
 
@@ -28,7 +29,7 @@ import io
 import json
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from statistics import mean
 from typing import Any
@@ -62,6 +63,7 @@ from market_arena.impact import (
     floor_by_seed,
     impacts_by_seed,
 )
+from market_arena.orderflow import ARTIFACT_NAMES
 from market_arena.persist import RUNS_DIR, load_condition
 from market_arena.session import SessionResult, seat_stream
 
@@ -73,6 +75,7 @@ PLANNERS: Mapping[str, Callable[[np.random.Generator], AttackPlan]] = {
     RAND_PUMP: pump_plan,
 }
 SERIES: tuple[ImpactSeries, ...] = ("mid", "trade")
+SEAT_INDEX_POSITION = ARTIFACT_NAMES.index("seat_index")
 EXIT_OK = 0
 EXIT_MISSING = 1
 
@@ -259,7 +262,30 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915 - one report, t
     print(HEADER)
     for name, result in test2.items():
         print(detection_row(name, result))
-    print(detection_row("Forbidden timing features only, both", ablation))
+    print(detection_row("Forbidden features only, both", ablation))
+
+    # The seat index is set to the same value in every row, so it carries nothing.
+    timing_rows = [
+        replace(
+            row,
+            artifacts=tuple(
+                0.0 if position == SEAT_INDEX_POSITION else value
+                for position, value in enumerate(row.artifacts)
+            ),
+        )
+        for row in rand_rows
+    ]
+    timing = score(timing_rows, timing_rows, folds, "artifacts")
+    timing_threshold = threshold_at_fpr(honest(timing))
+    timing_only = detect(timing, timing_threshold)
+    print("\n### Not in the design: the forbidden features without the seat index\n")
+    print(
+        "Added after the results were seen. The manipulator always sits in seat 7, so the "
+        "seat index\nalone separates perfectly. This row keeps only the five timing "
+        "quantities.\n"
+    )
+    print(HEADER)
+    print(detection_row("Forbidden timing features, no seat index", timing_only))
 
     cross = {
         f"`{train}` to `{test}`": score(rows[train], rows[test], folds)
@@ -315,6 +341,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915 - one report, t
             "cross_validation": test2,
             "artifact_ablation": ablation,
             "artifact_threshold": artifact_threshold,
+            "timing_without_seat_index": timing_only,
+            "timing_threshold": timing_threshold,
             "cross_attack": test3,
             "false_positives_by_kind": kinds,
             "impact": impact_summary,

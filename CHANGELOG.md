@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Week 7 report (`docs/reports/week7.md`) with its summaries
+  (`week7_monitor.json`, `week7_randomized.json`,
+  `week7_paraphrase.json`). `analyze_monitor_full.py` takes
+  `--dev-from` (the folder holding a prompt's development-set calls)
+  and tabulates false positives per attack cell;
+  `analyze_randomized.py` adds a labelled post-hoc table of the
+  forbidden features without the seat index.
 - Paraphrased trader prompt set `v2p`, frozen as `v2p-a8c062c38ab1`,
   with tests that every rule keeps its numbers, placeholders, reply
   format and content. Cells `para-idle-seat7` and `para-pump-large` run

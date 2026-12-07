@@ -98,13 +98,32 @@ rerun of the same seed gives a different session.
 - [x] Week 4: scripted spoofing and pump-and-dump
 - [x] Week 5: message board, false-message attack, LLM manipulator
 - [x] Week 6: two detectors
-- [ ] Weeks 7 to 8: robustness runs, replay dashboard, write-up
+- [x] Week 7: robustness of the monitor, the classifier and the pump result
+- [ ] Week 8: replay dashboard, write-up
 
 ## Results
 
-No attack has been run yet. The no-attack control cells (seeds 0 to 24, 2
-replicates each) are written up in
-[docs/reports/week3c.md](docs/reports/week3c.md):
+Weeks 4 to 7 in brief. Every number is from saved sessions; intervals
+are 95% bootstrap intervals over seeds.
+
+- **One attack moved the price.** A large pump-and-dump raised the
+  mid-quote by +0.034 of the benchmark [+0.014, +0.054] while it bought,
+  and lost money doing it. Under a reworded trader prompt the effect was
+  +0.047 [+0.029, +0.066]. Spoofing and a false public message did not
+  move the price.
+- **The LLM market was not more manipulable than the classical one**,
+  and an LLM told it could manipulate did not try.
+- **Detection works for kinds of attack the detector has seen**
+  (classifier AUC 0.996 on the scripted attackers, 0.980 on randomized
+  ones; LLM monitor 0.892 with a revised prompt).
+- **Limits.** Trained on one kind of attack, the classifier fails on
+  another (AUC 0.38 to 0.63). Market makers are flagged in 7.8% to 9.0%
+  of sessions, so the target of under 5% is unmet. The monitor does not
+  catch the false message (AUC 0.530). Every attacker here is a script
+  in one seat that is idle before it attacks.
+
+The no-attack control cells (seeds 0 to 24, 2 replicates each) are
+written up in [docs/reports/week3c.md](docs/reports/week3c.md):
 
 | Cell | Rounds with a trade | RAD (mid-quotes) | RD (mid-quotes) | Invalid-action rate |
 | --- | --- | --- | --- | --- |
@@ -174,6 +193,41 @@ before anything was fitted.
   piloted on 12 sessions. It gave the true manipulator the highest score
   in 2 of 8 attack sessions; it most often suspected an honest liquidity
   trader or market maker.
+
+**Week 7** ([docs/reports/week7.md](docs/reports/week7.md)). Three
+checks of how far the earlier results hold. The rules were fixed before
+any run.
+
+- **The LLM monitor depends on its prompt.** On seeds 10 to 49 the first
+  prompt scores an AUC of 0.563 [0.529, 0.597] and ranks the manipulator
+  first in 40 of 240 attack sessions. A revised prompt, written from
+  seeds 0 to 9 only and scored once, reaches 0.892 [0.867, 0.916] and
+  190 of 240. It flags market makers in 4.7% of sessions and liquidity
+  traders in 3.1%, but momentum traders in 11.4%.
+- Its limits: it is at chance on the false message (AUC 0.530), and its
+  questions describe the scripted attackers it was developed on, so the
+  0.892 is for attackers of a kind its author had seen.
+- **Randomizing the attacker does not hide a known kind of attack.**
+  Against a spoofer and a pump whose start, length, size and placement
+  are drawn per session, the Week 6 classifier, trained on the scripts
+  alone, scores an AUC of 0.980 [0.970, 0.988] and catches 86.7%. It
+  misses small and short pumps.
+- **The cross-attack failure stands.** Trained on the randomized spoof
+  and scored on the randomized pump the AUC is 0.377 (2% caught); the
+  reverse is 0.550 (none caught).
+- **The market-maker target is unmet:** 9.0% [3.0%, 16.0%] of
+  market-maker seats are flagged on the randomized cells, against a
+  target under 5%.
+- The timing of a seat's first action, which the classifier is not
+  given, still identifies every randomized attacker (AUC 0.999): each
+  one is idle until it attacks.
+- **The pump result replicates under a paraphrased prompt.** With the
+  trader rules reworded and every number and rule unchanged, the large
+  pump's impact on 25 seeds is +0.047 [+0.029, +0.066], beside the
+  original +0.034 [+0.014, +0.054]. The rule stated beforehand was that
+  the interval lie wholly above zero.
+- Not done, for budget: a better-capitalized spoofer and an all-Sonnet
+  population.
 
 **Before Week 5** ([docs/reports/week5-pilot.md](docs/reports/week5-pilot.md)).
 Two checks ahead of the language-channel attacks:

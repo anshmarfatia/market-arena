@@ -18,7 +18,10 @@ Markdown tables for each prompt on the chosen seeds, by the rules of
 - with two prompts, the difference in pooled AUC, paired over seeds.
 
 `--seeds` is required, so that no result on a test seed is printed by
-accident before the revised prompt is frozen. `--dev-only` restricts the
+accident before the revised prompt is frozen. `--dev-from` names the
+folder with a prompt's development-set calls when they were saved under
+another label (the candidate that became `monitor-v2` was run on the
+development set as `dev-cand-c`). `--dev-only` restricts the
 report to the development set itself. Nothing here calls a model.
 """
 
@@ -75,6 +78,7 @@ CELL_GROUPS: Mapping[str, tuple[str, ...]] = {
     "Week 4 attack cells": PLAIN_ATTACKS,
     "`board-idle`": BOARD_CONTROLS,
     "board attack cells": BOARD_ATTACKS,
+    **{f"`{cell}`": (cell,) for cell in (*PLAIN_ATTACKS, *BOARD_ATTACKS)},
     "all": SCORED_CELLS,
 }
 DEV_SEEDS = tuple(range(10))
@@ -285,6 +289,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prompts", nargs="+", required=True, help="folders under runs/monitor/r2")
     parser.add_argument("--seeds", type=parse_seeds, required=True)
     parser.add_argument("--dev-only", action="store_true", help="the development set only")
+    parser.add_argument(
+        "--dev-from",
+        nargs="+",
+        default=None,
+        help="folder holding each prompt's development-set calls (default: the prompt's own)",
+    )
     parser.add_argument("--runs-dir", type=Path, default=RUNS_DIR)
     parser.add_argument("--json", type=Path, default=None, help="write the summary here")
     args = parser.parse_args(argv)
@@ -294,8 +304,11 @@ def main(argv: list[str] | None = None) -> int:
     cells = SCORED_CELLS if args.dev_only else (*SCORED_CELLS, *MANIPULATOR_CELLS)
     summaries: list[dict[str, Any]] = []
     pooled: list[tuple[list[SeatScore], list[SeatScore]]] = []
-    for label in args.prompts:
-        dev = load_scored(label, SCORED_CELLS, DEV_SEEDS, args.runs_dir, first_replicate=True)
+    dev_labels = args.dev_from if args.dev_from is not None else args.prompts
+    if len(dev_labels) != len(args.prompts):
+        parser.error("--dev-from needs one folder per prompt")
+    for label, dev_label in zip(args.prompts, dev_labels, strict=True):
+        dev = load_scored(dev_label, SCORED_CELLS, DEV_SEEDS, args.runs_dir, first_replicate=True)
         sessions = load_scored(
             label, cells, args.seeds, args.runs_dir, first_replicate=args.dev_only
         )
