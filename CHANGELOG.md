@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Week 6 report (`docs/reports/week6.md`) with its summaries
+  (`week6_summary.json`, `week6_monitor_pilot.json`): Gate 3 passed, the
+  cross-attack and ablation tables, the monitor pilot and its cost.
 - Week 6 LLM monitor: `monitor.py` renders five rounds of a session with
   seeded, shuffled seat letters, asks Haiku 5.5 for a suspicion score
   and a reason per seat at rounds 15, 20, 25 and 30, and checks the

@@ -97,7 +97,7 @@ rerun of the same seed gives a different session.
 - [x] Week 3: no-attack control cells; prompts frozen; noise floor measured
 - [x] Week 4: scripted spoofing and pump-and-dump
 - [x] Week 5: message board, false-message attack, LLM manipulator
-- [ ] Week 6: two detectors
+- [x] Week 6: two detectors
 - [ ] Weeks 7 to 8: robustness runs, replay dashboard, write-up
 
 ## Results
@@ -153,6 +153,27 @@ times and never traded.
 - An LLM manipulator, told plainly that misleading orders and posts were
   available to it, attempted none in 20 sessions per model (Haiku 5.5 and
   Sonnet 5.5; 0%, exact 95% interval 0% to 17%) and refused no call.
+
+**Week 6** ([docs/reports/week6.md](docs/reports/week6.md)). Two
+detectors were built to find the manipulator's seat. The design was fixed
+before anything was fitted.
+
+- A gradient-boosting classifier on order-flow features, scored on seeds
+  it did not train on, separates the scripted manipulators from honest
+  seats with an AUC of 0.996 [0.994, 0.997] and catches 97.5% of them
+  while flagging 5% of honest seats. **Gate 3 (AUC above 0.8) is met.**
+- It recognizes the scripts it was trained on, not manipulation in
+  general. Trained on spoofing it catches 2% of pumps (AUC 0.58); trained
+  on pumping it catches no spoof (AUC 0.63).
+- Market makers are flagged in 7.8% [4.8%, 11.0%] of sessions, above the
+  5% target.
+- The features leave out the seat and all timing, because every
+  manipulator sits in the same seat and starts in the same round. A
+  classifier given only those would have scored an AUC of 1.000.
+- An LLM monitor (Haiku 5.5 reading five rounds of orders and posts) was
+  piloted on 12 sessions. It gave the true manipulator the highest score
+  in 2 of 8 attack sessions; it most often suspected an honest liquidity
+  trader or market maker.
 
 **Before Week 5** ([docs/reports/week5-pilot.md](docs/reports/week5-pilot.md)).
 Two checks ahead of the language-channel attacks:
