@@ -1679,3 +1679,21 @@ $1. Written before the calls were read.
   monitor flags, the board, narrow and dark layouts, no console
   error). The script is not in the repository: CI has no browser, and
   adding one for a static page is not worth a dependency.
+
+## 2026-12-07: The paper, the final report and version 1.0.0
+
+- **Related work cites only what the notes name.** The owner asked for
+  related work "from the scope references" and for citations only where
+  the claim can be checked in the repository's notes. The scope list is
+  not in the repository. The paper therefore names the six lines of
+  work that `docs/reports/week2.md` and this file mention, gives no
+  bibliographic detail it cannot check, and says so in the section. The
+  final report lists this first among the things to review by hand.
+- **Word count** is taken over the body, from the abstract to the
+  conclusion, without tables and figure lines: about 4,000.
+- **1.0.0, not 0.2.0.** Week 8 closes the roadmap, and the owner asked
+  for the tag `v1.0.0`. The version is also written into every saved
+  session (`market_arena_version`); sessions saved before today carry
+  0.1.0, and nothing reads that field to decide anything.
+- **The tag is annotated and put on the merge commit of this change**
+  on `main`, after its checks passed.

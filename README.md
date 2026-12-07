@@ -340,7 +340,7 @@ Three robustness checks, with rules fixed before any run.
 - [x] Week 5: message board, false-message attack, LLM manipulator
 - [x] Week 6: two detectors
 - [x] Week 7: robustness of the monitor, the classifier and the pump result
-- [ ] Week 8: replay dashboard, figures, write-up
+- [x] Week 8: replay dashboard, figures, write-up
 
 Future work: a better-capitalized spoofer, an all-Sonnet population,
 attackers that trade honestly before they attack, detectors fitted on

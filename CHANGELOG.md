@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-07
+
 ### Added
 
+- The final report, `docs/reports/final.md`: a one-page summary and
+  the list of what the owner must review by hand.
 - The paper, `docs/paper/market-arena.md`: the design, the results for
   RQ1 to RQ3 with the failed Gate 1, its amendment and every post-hoc
   check marked as such, and the limitations. Its related-work section
@@ -397,5 +401,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mispricing metrics RAD and RD.
 - `scripts/run_baseline.py` and a GitHub Actions workflow.
 
-[Unreleased]: https://github.com/anshmarfatia/market-arena/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/anshmarfatia/market-arena/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/anshmarfatia/market-arena/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/anshmarfatia/market-arena/releases/tag/v0.1.0
