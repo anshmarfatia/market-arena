@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Randomized attackers (Week 7): `agents/randomized.py` holds
+  `RandomSpoofer` and `RandomPump`, which draw their start round,
+  duration, size and placement per session from a stream of their own
+  and skip a quarter of their attack rounds. Cells `rand-spoof` and
+  `rand-pump`. `session.seat_stream` recomputes a seat's stream, and
+  `scripts/analyze_randomized.py` reports the four detection tests of
+  the design and the descriptive price impact.
 - LLM monitor, Week 7: the rendering rewrites round numbers in posts to
   the window's own numbering (`rewrite_round_numbers`) and hides counts
   of rounds left; calls are saved under `runs/monitor/r2/`.

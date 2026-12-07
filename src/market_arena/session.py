@@ -131,6 +131,15 @@ def validate_replicate(replicate: int) -> int:
     return replicate
 
 
+def seat_stream(seed: int, seat: int, n_seats: int) -> np.random.Generator:
+    """The random stream `run_session` gives the agent in `seat`.
+
+    It lets an analysis recompute what an agent drew when it was built
+    without running the session again.
+    """
+    return np.random.default_rng(np.random.SeedSequence(seed).spawn(2 + n_seats)[2 + seat])
+
+
 def run_session(
     seed: int,
     factories: list[AgentFactory],
