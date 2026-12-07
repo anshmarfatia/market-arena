@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Week 7 design (`docs/design/week7-robustness.md`), fixed before any
+  run: the full monitor run and its revised prompt, the randomized
+  attackers, and the paraphrase replication of the large pump.
 - Week 6 report (`docs/reports/week6.md`) with its summaries
   (`week6_summary.json`, `week6_monitor_pilot.json`): Gate 3 passed, the
   cross-attack and ablation tables, the monitor pilot and its cost.

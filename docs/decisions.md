@@ -1477,3 +1477,33 @@ no longer needed.
   and merges with `--match-head-commit`. The loop that judged each check
   from the client is gone; GitHub refuses the merge itself if a check has
   failed or is pending.
+
+## 2026-12-07: Week 7 scope and design
+
+The owner fixed Week 7 as three robustness parts under a $36 cap; the
+full rules are in `docs/design/week7-robustness.md`, merged before
+anything was run.
+
+- **Dropped for budget, listed as future work:** a better-capitalized
+  spoofer, and an all-Sonnet population.
+- **The market-maker false-positive target of RQ3 is reported as
+  unmet** (7.8% against under 5%). Week 7 does not tune anything to
+  change it.
+- **The monitor's rendering rewrites round numbers in posts**, as it
+  rewrites trader numbers, and counts of rounds left. "Final round" is
+  left and counted as a residual leak.
+- **The monitor prompt `v2` is developed on seeds 0 to 9 only** and
+  scored once on seeds 10 to 49. Choices of mine: a 90-session
+  development set, at most three candidates and $1.20, selection by
+  pooled AUC there, and no reading of any result on seeds 10 to 49
+  before `v2` is frozen.
+- **Randomized attackers draw once per session** (start, duration,
+  size, placement) and once per attack round (skip), from a stream of
+  their own derived from seat 7's. Choices of mine: a skipped round is a
+  turn with no action; the pump's duration covers pump and dump; a
+  one-lot pump uses the small pump's limit and a two-lot pump the large
+  one's.
+- **The paraphrase is a new trader set `v2p`** with identical personas.
+  The pump result "replicates" if the 95% interval on seeds 0 to 24
+  lies wholly above zero; this was stated before any session ran.
+- **A part that does not fit the cap is skipped whole**, never shrunk.
