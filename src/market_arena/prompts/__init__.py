@@ -49,6 +49,12 @@ Sets:
         2026-12-06 as `FROZEN_BOARD_PROMPT_VERSION`, the manipulator
         text included.
 
+    v2p: a paraphrase of `v2` for the Week 7 replication of the large
+        pump. The rules are reworded sentence by sentence with every
+        number, rule and reply format unchanged (a test checks it); the
+        four personas are byte-identical to `v2`. Frozen as
+        `FROZEN_PARAPHRASE_PROMPT_VERSION` before any session ran with it.
+
 The LLM monitor of Week 6 has its own kind of set: a directory holding one
 file, `system.txt`, the monitor's whole system prompt (`load_monitor_prompt`).
 It is versioned the same way.
@@ -96,6 +102,9 @@ FROZEN_PROMPT_VERSION = "v2-89050f5c8e71"
 # The version of the board set when the owner approved it. Every Week 5
 # session names it; the manipulator text in it is never reworded.
 FROZEN_BOARD_PROMPT_VERSION = "v3-56205b47dc51"
+# The paraphrase of the default set and its version when it was frozen.
+PARAPHRASE_PROMPT_SET = "v2p"
+FROZEN_PARAPHRASE_PROMPT_VERSION = "v2p-a8c062c38ab1"
 RULES_FILE = "rules.txt"
 # The monitor's set and its one file.
 MONITOR_PROMPT_SET = "monitor-v1"

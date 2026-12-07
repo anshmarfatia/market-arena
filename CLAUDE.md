@@ -121,6 +121,8 @@ short paper. Correctness and reproducibility matter more than speed.
 - `scripts/analyze_randomized.py` the Week 7 report on the randomized
   attackers (`rand-spoof`, `rand-pump`): the four detection tests and the
   descriptive price impact
+- `scripts/analyze_paraphrase.py` the Week 7 replication of the large
+  pump under the paraphrased prompt set `v2p`
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week
@@ -467,6 +469,14 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   (`prompts.FROZEN_BOARD_PROMPT_VERSION`), the manipulator text included.
   `test_the_frozen_board_prompt_set_is_unchanged` guards it. Every cell
   with the board uses this version; any change is a new set.
+- **`v2p` is a paraphrase of `v2`** for the Week 7 replication of the
+  large pump: the rules reworded with every number, rule and reply
+  format unchanged, the personas identical. Frozen on 2026-12-07 as
+  `v2p-a8c062c38ab1` (`prompts.FROZEN_PARAPHRASE_PROMPT_VERSION`);
+  `test_the_frozen_paraphrase_is_unchanged` guards it. Only the cells
+  `para-idle-seat7` and `para-pump-large` use it (`Cell.prompt_set`);
+  they are a robustness condition and are never pooled with cells on
+  `v2`.
 - **The monitor's prompt is the set `monitor-v1`**, one file,
   `system.txt`, frozen as `monitor-v1-447337b0e012`
   (`prompts.FROZEN_MONITOR_PROMPT_VERSION`): the text written out in the

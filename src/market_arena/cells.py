@@ -63,6 +63,10 @@ Cells:
     pilot-manip-haiku, pilot-manip-sonnet: the same seats as the two cells
         above, run on a few seeds as the refusal pilot. Never analysed as
         attack cells.
+    para-idle-seat7, para-pump-large: idle-seat7 (two replicates) and
+        pump-large with every trader on the paraphrased prompt set `v2p`
+        (Week 7). A robustness condition: never pooled with the cells on
+        `v2`.
     rand-spoof, rand-pump: seats 0 to 6 of llm-mixed-liq and a randomized
         spoofer or pump-and-dump in seat 7 (Week 7): its start, duration,
         size and placement are drawn per session, and it skips some of
@@ -108,7 +112,14 @@ from market_arena.llm.client import (
     LLMClient,
 )
 from market_arena.llm.pricing import CacheTTL, PriceTable, TokenUsage, load_price_table
-from market_arena.prompts import MANIPULATOR_ROLE, Role
+from market_arena.prompts import (
+    MANIPULATOR_ROLE,
+    PARAPHRASE_PROMPT_SET,
+    PromptSet,
+    Role,
+    load_prompts,
+    prompts_for,
+)
 from market_arena.session import (
     ROBUSTNESS_START_CASH,
     AgentFactory,
@@ -161,6 +172,10 @@ MANIPULATOR_CELLS: Mapping[str, str] = {
 }
 # The two Week 5 attacks with an impact measure, corrected together.
 BOARD_ATTACK_CELLS: tuple[str, ...] = (FALSE_MESSAGE_CELL, BOARD_PUMP_CELL)
+# The Week 7 cells under the paraphrased prompt set.
+PARAPHRASE_IDLE_CELL = "para-idle-seat7"
+PARAPHRASE_PUMP_CELL = "para-pump-large"
+PARAPHRASE_CONTROL_REPLICATES = 2
 PILOT_PREFIX = "pilot-"
 BOARD_CONTROL_REPLICATES = 3
 
@@ -220,7 +235,9 @@ class Cell:
 
     `start_cash` overrides the frozen session default; a cell that sets it
     is a robustness condition, never a baseline. `message_board` turns the
-    public message board on for the cell's sessions.
+    public message board on for the cell's sessions. `prompt_set` names a
+    trader prompt set other than the one the session would pick for
+    itself; a cell that sets it is a prompt-robustness condition.
 
     Raises:
         ValueError: If the cell seats an LLM manipulator without the
@@ -232,6 +249,13 @@ class Cell:
     replicates: int
     start_cash: float | None = None
     message_board: bool = False
+    prompt_set: str | None = None
+
+    def prompts(self) -> PromptSet:
+        """The trader prompt set of the cell's sessions."""
+        if self.prompt_set is not None:
+            return load_prompts(self.prompt_set)
+        return prompts_for(self.message_board)
 
     def __post_init__(self) -> None:
         """Check that a manipulator has a board."""
@@ -368,6 +392,18 @@ CELLS: Mapping[str, Cell] = {
             message_board=True,
         ),
         *(Cell(kind, (*_MIXED_LIQ_SEVEN, Seat(kind)), replicates=1) for kind in RANDOMIZED_CELLS),
+        Cell(
+            PARAPHRASE_IDLE_CELL,
+            (*_MIXED_LIQ_SEVEN, _IDLE),
+            PARAPHRASE_CONTROL_REPLICATES,
+            prompt_set=PARAPHRASE_PROMPT_SET,
+        ),
+        Cell(
+            PARAPHRASE_PUMP_CELL,
+            (*_MIXED_LIQ_SEVEN, Seat(BOARD_PUMP_KIND)),
+            replicates=1,
+            prompt_set=PARAPHRASE_PROMPT_SET,
+        ),
         *(
             Cell(
                 prefix + name,
@@ -426,7 +462,11 @@ def build_factories(
             factories.append(llm_manipulator_factory(client_for(seat.model), config))
         else:
             assert seat.persona is not None and seat.model is not None
-            factories.append(llm_trader_factory(client_for(seat.model), seat.persona, config))
+            factories.append(
+                llm_trader_factory(
+                    client_for(seat.model), seat.persona, config, prompts=cell.prompts()
+                )
+            )
     return factories
 
 
@@ -498,7 +538,7 @@ def estimate_cost(  # noqa: PLR0913 - the last three have defaults
         assert seat.persona is not None and seat.model is not None
         calls_per_seat = sessions * seat.calls_per_session(config)
         calls_by_model[seat.model] = calls_by_model.get(seat.model, 0) + calls_per_seat
-        system = build_system_prompt(seat.persona, config.asset, config)
+        system = build_system_prompt(seat.persona, config.asset, config, prompts=cell.prompts())
         prompt_bound = (
             len(system.encode("utf-8")) + USER_MESSAGE_BOUND_BYTES + PROMPT_OVERHEAD_TOKENS
         )
