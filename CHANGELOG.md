@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- LLM monitor, Week 7: the rendering rewrites round numbers in posts to
+  the window's own numbering (`rewrite_round_numbers`) and hides counts
+  of rounds left; calls are saved under `runs/monitor/r2/`.
+  `run_monitor.py` gains `--all`, `--dev`, `--cells`, `--seeds`,
+  `--prompt-set`, `--label` and parallel sessions;
+  `scripts/analyze_monitor_full.py` reports seat-level AUC, how often
+  the manipulator ranks first, recall and false positives by seat kind
+  at a threshold fixed on the development seeds, and the paired AUC
+  difference of two prompts (`detection.auc_difference`).
 - Week 7 design (`docs/design/week7-robustness.md`), fixed before any
   run: the full monitor run and its revised prompt, the randomized
   attackers, and the paraphrase replication of the large pump.
