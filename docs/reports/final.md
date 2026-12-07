@@ -43,15 +43,16 @@ restructured README and the paper.
 
 **The paper**
 
-1. **Related work and references.** The scope reference list was not in
-   the repository, so the paper cites only the six lines of work named
-   in the project's notes (Plott and Sunder; Smith, Suchanek and
+1. **Related work and references.** *Updated after 1.0.0:* the owner
+   supplied ten references, and each title, author list and year was
+   checked against its linked page on 2026-12-07. The paper describes
+   each only as far as its abstract goes; the full texts were not
+   read. Six older works (Plott and Sunder; Smith, Suchanek and
    Williams; Kyle 1985; Gode and Sunder; Kagel and Levin; the Santa Fe
-   artificial stock market), without titles, years or venues, and none
-   was checked against its source. Add and check real references
-   before the paper is shown as a paper.
-2. **Length and content.** The body is about 4,000 words, the top of
-   the range asked for. Read it as its author: it carries your name.
+   artificial stock market) are still named from the project's notes
+   without titles or venues and were not checked against a source.
+2. **Length and content.** The body is about 4,500 words with the
+   related work added after 1.0.0, above the 3,000 to 4,000 asked for. Read it as its author: it carries your name.
 3. **Author line and acknowledgements.** The author is given as the
    repository owner; the acknowledgements say AI tools (Claude) were
    used for design assistance, code and drafting. Change either if it

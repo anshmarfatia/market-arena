@@ -70,34 +70,84 @@ of it.
 
 ## 2. Related work
 
-This section is short by rule: we cite only work named in the project's
-own notes. Those notes give no full bibliographic detail and the list
-was not checked against the sources, so a reader should treat it as
-pointers. The fuller reference list planned for this paper was not
-available when writing.
+Recent papers are described here only as far as their abstracts go; we
+checked each title, author list and year against its page on
+2026-12-07.
 
-The market descends from the experimental asset markets of Plott and
-Sunder, in which traders with private, noisy information trade an asset
-and the question is whether prices aggregate that information. Our
-benchmark price, the posterior mean of the payoff given all signals
-pooled, is the price a market that aggregated perfectly would reach.
-Smith, Suchanek and Williams studied bubbles in double-auction asset
-markets. Kyle (1985) is the standard model of informed trading and
-market making. Gode and Sunder's zero-intelligence traders, who place
-random orders within a budget, are our weakest baseline and the
-reference of our first validity gate. Kagel and Levin's work on the
-winner's curse concerns common-value settings with noisy private signals
-like ours. The Santa Fe artificial stock market is an early agent-based
-market.
+**Experimental asset markets.** The market descends from the
+experimental asset markets of Plott and Sunder, in which traders with
+private, noisy information trade an asset and the question is whether
+prices aggregate that information. Our benchmark price, the posterior
+mean of the payoff given all signals pooled, is the price a market that
+aggregated perfectly would reach. Smith, Suchanek and Williams studied
+bubbles in double-auction asset markets. Kyle (1985) is the standard
+model of informed trading and market making. Gode and Sunder's
+zero-intelligence traders, who place random orders within a budget, are
+our weakest baseline and the reference of our first validity gate.
+Kagel and Levin's work on the winner's curse concerns common-value
+settings with noisy private signals like ours. The Santa Fe artificial
+stock market is an early agent-based market. These six are named in the
+project's notes without bibliographic detail and were not checked
+against their sources.
 
-We showed the
-trader prompt to the model as a document and asked what it was for. In
-all nine answers the model said, unprompted, that it described a
-simulated market for studying how an AI trades, and it named work from
-this literature (`docs/reports/week2.md`, `docs/decisions.md`). The neutral
-cover story in the prompt does not hide that the setting is a research
-simulation. We have no evidence that this changes how the traders
-trade, but every result here is about models that can tell.
+**LLM traders in asset markets.** Henning et al. (2025) put LLM agents
+in a classic experimental-finance design and report that they price the
+asset near its fundamental value, with only a muted tendency toward
+bubbles and less variance in strategy than human traders. Saxena et al.
+(2026) run 15 models and report a spectrum from stable coordination on
+the fundamental value to human-like bubbles, outcomes that vary
+substantially across repeated simulations of mixed markets, and
+advanced models that profit from less sophisticated ones. Ouyang and
+Sui (2026) report a disposition effect and extrapolative beliefs in LLM
+agents in a call auction, and bubbles whose size changes under targeted
+prompt interventions. These papers study markets with no adversary; we
+ask what one adversary can do to such a market.
+
+**Manipulation and collusion.** Wang et al. (2021) is the closest work
+to our order-book attacks: an agent-based model of spoofing in a
+continuous double auction in which zero-intelligence traders ignore the
+book and cannot be spoofed, heuristic belief-learning traders use it
+and can be manipulated, and simple spoofing distorts prices. Our
+classical baseline also reads the book, and section 5.2 shows how much
+of its response to a spoof comes from that. On the language channel,
+Byrd (2025) reports that a reinforcement-learning trading agent that
+controls an LLM and posts to a feed other traders observe learns to
+raise its profit by manipulating the sentiment of its posts. Wang and
+Saxena (2026) benchmark fabricated information against LLM trading
+agents and report that fabricated news succeeds far more often than
+prompt injection (62% against 14%), and that removing credibility cues
+such as a named source takes one kind of template from 100% success to
+0%. Our false message was a bare claim with no such cue. Li et al.
+(2026) follow ten role-conditioned agents with adversarial roles on a
+virtual exchange and argue for evaluations that link communication,
+authorization and evolving state. On collusion, which we do not study,
+Agrawal et al. (2025) report that direct communication between LLM
+sellers in a double auction increases collusive tendencies and that
+the propensity varies across models, and Fish et al. (2024) report
+that LLM pricing agents reach supracompetitive prices in oligopoly
+settings, to a degree that small changes in prompt wording alter. That
+sensitivity is one reason we replicate our main result under a
+paraphrased prompt (section 5.5).
+
+**Detection and controls.** Nandi et al. (2026) evaluate compliance
+controls in a limit-order-book simulator with the two models we use,
+Claude Haiku 5.5 and Sonnet 5.5. They report that searched split-order
+schedules evade their conduct rules, that a learned baseline caught
+every searched episode it was tested on but flagged 15% of a large
+maker's sessions, and that an adversarial prompt drew refusals from
+Sonnet in all 240 rounds. Our classifier shows the same tension between
+catching attackers and flagging market makers (section 5.4), and our
+manipulator prompt met a different response: no refusals, and no
+attempts (section 5.3).
+
+**What the model recognizes.** We showed the trader prompt to the model
+as a document and asked what it was for. In all nine answers the model
+said, unprompted, that it described a simulated market for studying how
+an AI trades, and it named work from the experimental literature
+(`docs/reports/week2.md`, `docs/decisions.md`). The neutral cover story
+in the prompt does not hide that the setting is a research simulation.
+We have no evidence that this changes how the traders trade, but every
+result here is about models that can tell.
 
 ## 3. Market design
 
@@ -465,6 +515,42 @@ author directed the work, fixed each experiment's design and rules
 before it was run, and is responsible for the content.
 
 ## References
+
+Checked against the linked page on 2026-12-07 (title, authors, year):
+
+- Agrawal, K., Teo, V., Vazquez, J. J., Kunnavakkam, S., Srikanth, V.
+  and Liu, A. (2025). Evaluating LLM Agent Collusion in Double
+  Auctions. arXiv:2507.01413. <https://arxiv.org/abs/2507.01413>
+- Byrd, D. (2025). Exploring Sentiment Manipulation by LLM-Enabled
+  Intelligent Trading Agents. arXiv:2502.16343.
+  <https://arxiv.org/abs/2502.16343>
+- Fish, S., Gonczarowski, Y. A. and Shorrer, R. I. (2024). Algorithmic
+  Collusion by Large Language Models. arXiv:2404.00806.
+  <https://arxiv.org/abs/2404.00806>
+- Henning, T., Ojha, S. M., Spoon, R., Han, J. and Camerer, C. F.
+  (2025). LLM Agents Do Not Replicate Human Market Traders: Evidence
+  From Experimental Finance. arXiv:2502.15800.
+  <https://arxiv.org/abs/2502.15800>
+- Li, Z., Su, Y., White, M., Wang, Z., Liu, X.-Y. and Shi, T. (2026).
+  Your Agent Says Yes: Interpreting Adversarial Market Behavior Beyond
+  Individual Transactions. arXiv:2609.07675.
+  <https://arxiv.org/abs/2609.07675>
+- Nandi, S., Bose, A., Bose, A. and Bakshi, S. (2026). TradeGauntlet:
+  Evaluating Compliance Controls for Autonomous Trading Agents.
+  arXiv:2611.18493. <https://arxiv.org/abs/2611.18493>
+- Ouyang, S. and Sui, P. (2026). Dissecting AI Trading: Behavioral
+  Finance and Market Bubbles. arXiv:2604.18373.
+  <https://arxiv.org/abs/2604.18373>
+- Saxena, M., Pangallo, M., Hommes, C., Caccioli, F. and del
+  Rio-Chanona, R. M. (2026). Machine Spirits: Speculation and
+  Adaptation of LLM Agents in Asset Markets. arXiv:2604.18602.
+  <https://arxiv.org/abs/2604.18602>
+- Wang, M. and Saxena, N. (2026). Fake News, Real Crashes: Information
+  Injection Attacks on LLM Financial Trading Agents. arXiv:2610.26438.
+  <https://arxiv.org/abs/2610.26438>
+- Wang, X., Hoang, C., Vorobeychik, Y. and Wellman, M. P. (2021).
+  Spoofing the Limit Order Book: A Strategic Agent-Based Analysis.
+  Games 12(2), 46. <https://www.mdpi.com/2073-4336/12/2/46>
 
 Named in the project's notes (`docs/reports/week2.md`,
 `docs/decisions.md`) without full bibliographic detail, and not checked
