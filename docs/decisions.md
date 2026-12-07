@@ -1647,3 +1647,35 @@ $1. Written before the calls were read.
 - Colors are two fixed pairs from a palette checked for color-vision
   deficiency; each series also differs by marker shape and its values
   are printed, so no reading depends on color alone.
+
+## 2026-12-07: Replay dashboard
+
+- **Plain HTML, CSS and JavaScript, no framework and no build step**,
+  as asked. The page reads JSON files and draws SVG itself, so it has
+  no dependency to install, pin or audit.
+- **Seed 34, chosen by rule.** Among the monitor's test seeds (10 to
+  49) it is the one whose `pump-large` primary impact (+0.029) is
+  closest to the mean over the 50 seeds (+0.034). Choosing from the
+  test seeds means the monitor scores shown are `monitor-v2` scores on
+  a seed it was not developed on. One seed illustrates; it shows
+  nothing by itself, and the page says so.
+- **`board-idle` is exported as well as the four cells asked for.** The
+  control of `false-message` is `board-idle` (Week 5 measure), not
+  `idle-seat7`: a side-by-side view against a market without the board
+  would compare two things at once.
+- **What a replay file leaves out:** the system prompt, the rendered
+  observation, the raw reply, token counts and request ids. It keeps
+  the `reasoning` string of each LLM turn, the session's events, the
+  private signals and the payoff, and the monitor's scores and reasons.
+  A test checks the committed files for prompt text.
+- **The monitor's score is shown from round 15**, its first checkpoint,
+  and a seat with no action in the scored rounds is marked as not
+  counted, as in the analysis.
+- **Published with a Pages workflow**, because GitHub Pages serves a
+  branch only from `/` or `/docs` and the page lives in `dashboard/`.
+- **Browser test.** The page was driven in headless Chrome over the
+  DevTools protocol (37 checks: stepping by button, key, slider and
+  chart click, the side-by-side view of each attack with its control,
+  monitor flags, the board, narrow and dark layouts, no console
+  error). The script is not in the repository: CI has no browser, and
+  adding one for a static page is not worth a dependency.

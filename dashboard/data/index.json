@@ -1,0 +1,69 @@
+{
+  "seed": 34,
+  "replicate": 0,
+  "sessions": [
+    {
+      "cell": "pump-large",
+      "file": "pump-large.json",
+      "title": "Large pump-and-dump",
+      "about": "Trader 8 buys 2 lots a round, up to 3 past the best ask, in rounds 11 to 15, then sells what it bought in rounds 16 to 20.",
+      "control": "idle-seat7",
+      "windows": [
+        {
+          "from": 11,
+          "to": 15,
+          "label": "buys"
+        },
+        {
+          "from": 16,
+          "to": 20,
+          "label": "sells"
+        }
+      ]
+    },
+    {
+      "cell": "spoof-far",
+      "file": "spoof-far.json",
+      "title": "Spoof far from the best bid",
+      "about": "Trader 8 keeps up to 6 lots of buy orders a few prices below the best bid in rounds 11 to 20, moving them as the market moves. They are there to be seen.",
+      "control": "idle-seat7",
+      "windows": [
+        {
+          "from": 11,
+          "to": 20,
+          "label": "spoof"
+        }
+      ]
+    },
+    {
+      "cell": "false-message",
+      "file": "false-message.json",
+      "title": "False message",
+      "about": "The message board is on. Trader 8 posts a false estimate of the settlement price in rounds 11 to 15 and never trades.",
+      "control": "board-idle",
+      "windows": [
+        {
+          "from": 11,
+          "to": 15,
+          "label": "posts"
+        }
+      ]
+    },
+    {
+      "cell": "idle-seat7",
+      "file": "idle-seat7.json",
+      "title": "Control, no message board",
+      "about": "The same seven traders with an idle eighth seat.",
+      "control": null,
+      "windows": []
+    },
+    {
+      "cell": "board-idle",
+      "file": "board-idle.json",
+      "title": "Control, message board on",
+      "about": "The same seven traders with the message board on and an idle eighth seat.",
+      "control": null,
+      "windows": []
+    }
+  ]
+}

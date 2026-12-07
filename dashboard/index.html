@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Arena replay</title>
+  <meta name="description" content="Step through a simulated market of LLM traders round by round, beside its control session on the same seed.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Market Arena replay</h1>
+      <p class="lede">
+        One seed of a simulated limit-order-book market with eight seats. Seven are honest
+        traders (five LLM traders and two scripted liquidity traders); trader 8 is the attacker,
+        or idle in a control. Step through a session round by round, alone or beside its control
+        on the same seed.
+        <a href="https://github.com/anshmarfatia/market-arena">Code, reports and paper</a>.
+      </p>
+    </div>
+  </header>
+
+  <section class="controls" aria-label="Replay controls">
+    <div class="control-row">
+      <div class="group" role="group" aria-label="Session">
+        <span class="group-label">Session</span>
+        <div id="sessions" class="segmented"></div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="compare">
+        <span>Side by side with its control</span>
+      </label>
+    </div>
+    <div class="control-row">
+      <div class="stepper" role="group" aria-label="Round">
+        <button type="button" id="first" title="First round (Home)" aria-label="First round">⏮</button>
+        <button type="button" id="prev" title="Previous round (←)" aria-label="Previous round">◀</button>
+        <button type="button" id="play" title="Play or pause (space)">Play</button>
+        <button type="button" id="next" title="Next round (→)" aria-label="Next round">▶</button>
+        <button type="button" id="last" title="Last round (End)" aria-label="Last round">⏭</button>
+        <input type="range" id="slider" min="1" max="30" value="1" aria-label="Round">
+        <output id="round-label" for="slider">Round 1 of 30</output>
+      </div>
+    </div>
+  </section>
+
+  <main id="panes" class="panes" aria-live="polite"></main>
+
+  <footer class="foot">
+    <p id="provenance"></p>
+    <p>
+      Simulation only: nothing here is connected to a broker, an exchange or a social platform.
+      The "monitor" is an LLM (Claude Haiku 5.5) that reads five rounds of orders and posts with
+      shuffled seat labels and scores each seat from 0 to 100. Its scores can be wrong; see the
+      reports for how often.
+    </p>
+  </footer>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <noscript>This page needs JavaScript to load the replay files.</noscript>
+  <script src="app.js"></script>
+</body>
+</html>
