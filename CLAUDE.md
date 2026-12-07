@@ -101,6 +101,13 @@ short paper. Correctness and reproducibility matter more than speed.
   posts, honest turns that name a trader, capital an attacker commits,
   and the manipulator's turn labels (`scripts/analyze_board.py` is the
   Week 5 report)
+- `src/market_arena/orderflow.py` the Week 6 window features of a seat,
+  rebuilt from the event log, and the forbidden timing quantities of the
+  artifact ablation
+- `src/market_arena/detection.py` the order-flow classifier: folds by
+  seed, out-of-fold scores, AUC, the 5% threshold, flag rates, Gate 3
+  (`scripts/analyze_detection.py` is the report; it needs the `analysis`
+  extra, `pip install -e ".[dev,analysis]"`)
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week

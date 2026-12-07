@@ -20,6 +20,8 @@ dev = [
     "pytest-cov>=5",
     "ruff>=0.6",
 ]
+# The Week 6 order-flow classifier. Not needed to run a market.
+analysis = ["scikit-learn>=1.5"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/market_arena"]
@@ -39,6 +41,11 @@ fail_under = 85
 python_version = "3.11"
 strict = true
 files = ["src"]
+
+[[tool.mypy.overrides]]
+# scikit-learn ships no type information.
+module = ["sklearn.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100

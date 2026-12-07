@@ -37,7 +37,7 @@ Requires Python 3.11 or newer.
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[dev,analysis]"   # analysis adds scikit-learn for the Week 6 classifier
 pre-commit install               # only needed if you plan to commit
 ```
 

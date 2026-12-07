@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Week 6 order-flow classifier: `orderflow.py` rebuilds each order's
+  life from the event log and computes the 29 window features fixed in
+  the design; `detection.py` holds the grouped folds, the
+  gradient-boosting classifier, AUC with a bootstrap over seeds, the 5%
+  threshold, flag rates by kind of seat and the alert delay;
+  `scripts/analyze_detection.py` runs every test of the design that
+  needs no model call and decides Gate 3.
+- An optional `analysis` extra (scikit-learn) for the classifier.
 - `docs/reports/week5.md` with `week5_summary.json`,
   `week5_turn_labels.json` and `week5_reaction_labels.json`: the Week 5
   results. The false message did not move the price; the large pump with
