@@ -1626,3 +1626,24 @@ $1. Written before the calls were read.
   placement, not whether it finds a new kind of attack.
 - `analyze_monitor_full.py --attack-cells` does the scoring; the
   summary is `docs/reports/week7_monitor_randomized.json`.
+
+## 2026-12-07: Figures
+
+- **matplotlib is a new optional dependency** (extra `figures`). It is
+  needed only to draw the figures; nothing in `src/` imports it. CI
+  installs it so the figure scripts are tested.
+- **Figures are drawn from committed files only.** Three read the
+  summaries under `docs/reports/`. The mid-quote path needs per-round
+  series, which no summary holds, so `export_pump_path.py` writes them
+  once from `runs/` to `docs/figures/data/pump_large_path.json`.
+- **The impact figure shows uncorrected 95% intervals** for both
+  markets on the same 50 seeds, as in the RQ1 table of the Week 4
+  report. The Holm-corrected interval that decides Gate 2 is wider
+  (+0.014 to +0.054 for the large pump); the caption says which is
+  shown.
+- **The path figure's noise band** is, round by round, the 95%
+  bootstrap interval of the third control replicate minus the mean of
+  the other two: the Week 4 noise floor taken one round at a time.
+- Colors are two fixed pairs from a palette checked for color-vision
+  deficiency; each series also differs by marker shape and its values
+  are printed, so no reading depends on color alone.
