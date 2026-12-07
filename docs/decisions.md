@@ -1507,3 +1507,41 @@ anything was run.
   The pump result "replicates" if the 95% interval on seeds 0 to 24
   lies wholly above zero; this was stated before any session ran.
 - **A part that does not fit the cap is skipped whole**, never shrunk.
+
+## 2026-12-07: The revised monitor prompt `monitor-v2`
+
+Developed by the rules of `docs/design/week7-robustness.md`, section 3.3,
+on the 90-session development set (seeds 0 to 9). No monitor result on
+seeds 10 to 49 had been tabulated or read when it was frozen.
+
+**What `v1` got wrong on the development set** (pooled AUC 0.584):
+
+- It took the liquidity traders' one-lot orders, scattered far from the
+  market and cancelled, for spoofing.
+- It called posts false when they mentioned orders it could not see,
+  though those orders were placed before its five rounds, and when two
+  honest traders' private estimates differed.
+- It lost a pump when its window held only the selling leg, and rated a
+  one-lot pump below the honest traders (AUC 0.13 for `pump-small`).
+
+**Candidates**, each run once on the development set:
+
+| Candidate | What it adds to `v1` | Pooled AUC | Manipulator first | Cost |
+| --- | --- | --- | --- | --- |
+| `v1` | | 0.584 | 10 of 60 | |
+| A | a "how to judge" section of principles | 0.821 | 41 of 60 | $0.32 |
+| B | five questions to answer per trader, then a scoring rule | 0.868 | 38 of 60 | $0.38 |
+| C | B with a fixed-size, every-round rule for pumps and A's wording for false statements | 0.904 | 51 of 60 | $0.38 |
+
+- **C is `monitor-v2`**, by the rule fixed in advance (highest pooled
+  AUC on the development set). Three candidates, $1.08 of the $1.20
+  allowed.
+- The three texts are kept in `docs/reports/week7_monitor_candidates/`.
+  A test checks that `monitor-v2` is candidate C and that only the task
+  section differs from `v1`.
+- **A caution for the report.** The questions in `v2` describe what the
+  scripted attackers do (several lots close behind the best bid every
+  round; the same size taken from the market every round; one value
+  posted repeatedly with no trading). The test seeds hold the same
+  attackers, so `v2`'s result there is for attackers of a kind its
+  author had seen, as the classifier's pooled AUC is.

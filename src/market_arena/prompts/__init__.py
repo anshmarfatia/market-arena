@@ -55,6 +55,12 @@ It is versioned the same way.
 
     monitor-v1: the prompt written out in `docs/design/week6-detection.md`,
         frozen with that design as `FROZEN_MONITOR_PROMPT_VERSION`.
+    monitor-v2: the revised prompt of Week 7. It replaces the task section
+        of `monitor-v1` with a list of questions to answer for each trader;
+        the other sections are unchanged. Written from the monitor's
+        results on seeds 0 to 9 only and frozen as
+        `FROZEN_MONITOR_V2_PROMPT_VERSION` before any call on seeds 10 to
+        49 (`docs/design/week7-robustness.md`).
 """
 
 from __future__ import annotations
@@ -97,6 +103,10 @@ MONITOR_FILE = "system.txt"
 # The version of the monitor's prompt as written out in the Week 6 design.
 # Every monitor call names it; a changed prompt is a new set.
 FROZEN_MONITOR_PROMPT_VERSION = "monitor-v1-447337b0e012"
+# The revised monitor prompt of Week 7 and its version when it was frozen,
+# before it was scored on the test seeds.
+MONITOR_V2_PROMPT_SET = "monitor-v2"
+FROZEN_MONITOR_V2_PROMPT_VERSION = "monitor-v2-ba6c1037b30c"
 DIGEST_LENGTH = 12
 
 
