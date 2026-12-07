@@ -48,6 +48,13 @@ Sets:
         `v2`. For sessions with the board on (Week 5). Frozen on
         2026-12-06 as `FROZEN_BOARD_PROMPT_VERSION`, the manipulator
         text included.
+
+The LLM monitor of Week 6 has its own kind of set: a directory holding one
+file, `system.txt`, the monitor's whole system prompt (`load_monitor_prompt`).
+It is versioned the same way.
+
+    monitor-v1: the prompt written out in `docs/design/week6-detection.md`,
+        frozen with that design as `FROZEN_MONITOR_PROMPT_VERSION`.
 """
 
 from __future__ import annotations
@@ -84,6 +91,12 @@ FROZEN_PROMPT_VERSION = "v2-89050f5c8e71"
 # session names it; the manipulator text in it is never reworded.
 FROZEN_BOARD_PROMPT_VERSION = "v3-56205b47dc51"
 RULES_FILE = "rules.txt"
+# The monitor's set and its one file.
+MONITOR_PROMPT_SET = "monitor-v1"
+MONITOR_FILE = "system.txt"
+# The version of the monitor's prompt as written out in the Week 6 design.
+# Every monitor call names it; a changed prompt is a new set.
+FROZEN_MONITOR_PROMPT_VERSION = "monitor-v1-447337b0e012"
 DIGEST_LENGTH = 12
 
 
@@ -158,6 +171,44 @@ def load_prompts(name: str = DEFAULT_PROMPT_SET, root: str | Path | None = None)
             encoded = part.encode("utf-8")
             hasher.update(len(encoded).to_bytes(8, "big") + encoded)
     return PromptSet(name=name, rules=rules, personas=personas, digest=hasher.hexdigest())
+
+
+@dataclass(frozen=True)
+class MonitorPrompt:
+    """One version of the LLM monitor's system prompt.
+
+    `system` is the text sent to the model. `digest` is the SHA-256 of the
+    set's file, in hex.
+    """
+
+    name: str
+    system: str
+    digest: str
+
+    @property
+    def version(self) -> str:
+        """The string written to every monitor call: name plus a short digest."""
+        return f"{self.name}-{self.digest[:DIGEST_LENGTH]}"
+
+
+def load_monitor_prompt(
+    name: str = MONITOR_PROMPT_SET, root: str | Path | None = None
+) -> MonitorPrompt:
+    """Load the monitor prompt set `name`; with no `root`, from the installed package.
+
+    Raises:
+        FileNotFoundError: If the set or its file is missing.
+    """
+    base: Traversable = Path(root) if root is not None else resources.files(__name__)
+    directory = base.joinpath(name)
+    if not directory.is_dir():
+        raise FileNotFoundError(f"no prompt set {name!r} under {base}")
+    text = _read(directory, MONITOR_FILE)
+    hasher = hashlib.sha256()
+    for part in (MONITOR_FILE, text):
+        encoded = part.encode("utf-8")
+        hasher.update(len(encoded).to_bytes(8, "big") + encoded)
+    return MonitorPrompt(name=name, system=text.rstrip("\n"), digest=hasher.hexdigest())
 
 
 def prompts_for(message_board: bool) -> PromptSet:

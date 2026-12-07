@@ -108,6 +108,10 @@ short paper. Correctness and reproducibility matter more than speed.
   seed, out-of-fold scores, AUC, the 5% threshold, flag rates, Gate 3
   (`scripts/analyze_detection.py` is the report; it needs the `analysis`
   extra, `pip install -e ".[dev,analysis]"`)
+- `src/market_arena/monitor.py` the LLM monitor: renders five rounds of a
+  session with shuffled seat letters, asks for a score per seat, checks
+  the reply (`scripts/run_monitor.py` runs the 12-session pilot and saves
+  calls under `runs/monitor/`; `scripts/analyze_monitor.py` reports it)
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week
@@ -451,6 +455,11 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   (`prompts.FROZEN_BOARD_PROMPT_VERSION`), the manipulator text included.
   `test_the_frozen_board_prompt_set_is_unchanged` guards it. Every cell
   with the board uses this version; any change is a new set.
+- **The monitor's prompt is the set `monitor-v1`**, one file,
+  `system.txt`, frozen as `monitor-v1-447337b0e012`
+  (`prompts.FROZEN_MONITOR_PROMPT_VERSION`): the text written out in the
+  Week 6 design. `test_the_frozen_monitor_prompt_is_unchanged` guards it.
+  A changed monitor prompt is a new set.
 - All model calls go through `market_arena.llm` (`AnthropicClient`, or
   `FakeClient` in tests). Do not call the SDK directly anywhere else.
 - Every call attempt has a hard wall-clock deadline of 120 s
