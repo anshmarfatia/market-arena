@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/reports/week5.md` with `week5_summary.json`,
+  `week5_turn_labels.json` and `week5_reaction_labels.json`: the Week 5
+  results. The false message did not move the price; the large pump with
+  the board on did; neither model attempted to manipulate in 20 sessions.
 - `market_arena.board` and `scripts/analyze_board.py`: the Week 5
   report. The Holm-corrected impact of `false-message` and
   `board-pump-large` against `board-idle`, RQ2 on impact and the
