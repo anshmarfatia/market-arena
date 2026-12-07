@@ -22,6 +22,8 @@ dev = [
 ]
 # The Week 6 order-flow classifier. Not needed to run a market.
 analysis = ["scikit-learn>=1.5"]
+# The figures of the README and the paper (`scripts/figures/`).
+figures = ["matplotlib>=3.8"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/market_arena"]

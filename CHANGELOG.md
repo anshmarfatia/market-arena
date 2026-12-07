@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Figures: `scripts/figures/make_figures.py` draws four figures into
+  `docs/figures/` from the committed summaries (price impact by attack,
+  the large pump's mid-quote path, the classifier in-type and
+  cross-type, the monitor under both prompts).
+  `scripts/figures/export_pump_path.py` writes the per-round path file
+  from saved sessions. New optional extra `figures` (matplotlib), used
+  only by these scripts and their tests.
 - `analyze_monitor_full.py --attack-cells` scores other attack cells
   without the board at the development-set threshold. `monitor-v2` on
   `rand-spoof` and `rand-pump` (seeds 10 to 49) is reported in
