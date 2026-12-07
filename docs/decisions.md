@@ -1697,3 +1697,20 @@ $1. Written before the calls were read.
   0.1.0, and nothing reads that field to decide anything.
 - **The tag is annotated and put on the merge commit of this change**
   on `main`, after its checks passed.
+
+## 2026-12-07: References added to the paper
+
+- **Each reference was checked against the page the owner linked**
+  (nine arXiv abstract pages and one journal page): title with its
+  subtitle, authors in page order, year. All ten matched what the owner
+  gave. The year is that of the first version; the Fish et al. page
+  shows a first version of 2024 and a note that the paper was accepted
+  at a 2026 conference, and the reference keeps 2024 as given.
+- **Each paper is described from its abstract only.** The full texts
+  were not read. Where the paper relates one of these works to a
+  result here (a bare claim with no credibility cue; a detector that
+  flags makers), the comparison is ours and is worded as ours.
+- **The six older works stay as they were**, named from the notes and
+  marked as unchecked, in a separate list.
+- **The paper's body is now about 4,500 words**, above the range first
+  asked for; the added text was requested.
