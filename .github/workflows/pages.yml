@@ -1,9 +1,11 @@
 name: Pages
-# Publishes the static replay dashboard under dashboard/ to GitHub Pages.
+# Publishes two static sites to GitHub Pages: the replay dashboard under
+# dashboard/ at the root, and the narrative viewer (built from viewer/)
+# under /viewer/.
 on:
   push:
     branches: [main]
-    paths: ["dashboard/**", ".github/workflows/pages.yml"]
+    paths: ["dashboard/**", "viewer/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,9 +22,24 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+      - name: Build the viewer
+        working-directory: viewer
+        run: |
+          npm ci
+          npm run build
+      - name: Put the two sites together
+        run: |
+          mkdir -p _site/viewer
+          cp -r dashboard/. _site/
+          cp -r viewer/dist/. _site/viewer/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dashboard
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

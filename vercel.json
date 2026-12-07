@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix viewer",
+  "buildCommand": "npm run build --prefix viewer",
+  "outputDirectory": "viewer/dist",
+  "cleanUrls": true
+}
