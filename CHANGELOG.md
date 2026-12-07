@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A narrative viewer under `viewer/` (Vite, React, TypeScript,
+  Three.js): a gallery of five sessions on seed 17 and a run page with
+  a low-poly trading floor, the price against fair value with the
+  control as a ghost line, a timeline in three phases with milestones
+  computed from the log, a plain-language feed, each trader's stated
+  reasoning, and four panels that start closed. It works on a phone
+  and respects reduced-motion settings. Published under `/viewer/` on
+  GitHub Pages; `vercel.json` deploys it to Vercel. `dashboard/` stays.
+- `market_arena.story` and `scripts/export_viewer.py`: the steps,
+  phases, milestones and headline numbers of a session for the
+  viewer, and the export of its replay files.
+- Playwright tests of the built viewer (`viewer/tests/`) and a
+  `viewer` CI job that runs them.
+
 ### Changed
 
 - The paper's related-work section discusses ten references supplied

@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/anshmarfatia/market-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/anshmarfatia/market-arena/actions/workflows/ci.yml)
 
-**[Replay dashboard](https://anshmarfatia.github.io/market-arena/)** ·
+**[Watch a session](https://anshmarfatia.github.io/market-arena/viewer/)** ·
+[Replay dashboard](https://anshmarfatia.github.io/market-arena/) ·
 [Paper](docs/paper/market-arena.md) ·
 [Final report](docs/reports/final.md) ·
 [Weekly reports](docs/reports/)
@@ -303,6 +304,12 @@ Three robustness checks, with rules fixed before any run.
 - The [replay dashboard](https://anshmarfatia.github.io/market-arena/)
   steps through one seed round by round, with an attack session beside
   its control. One seed is an illustration, not a result.
+- The [viewer](https://anshmarfatia.github.io/market-arena/viewer/) tells
+  five sessions of one seed as stories: a trading floor, the price
+  against fair value, key moments on a timeline and each trader's
+  stated reasoning. Run it locally with `cd viewer && npm ci && npm run
+  dev`. Viewer design inspired by
+  [civilAItion](https://civilaition.vercel.app/).
 - The figures above are drawn by `scripts/figures/make_figures.py` from
   the committed summaries.
 - The [paper](docs/paper/market-arena.md) and the
@@ -327,6 +334,8 @@ Three robustness checks, with rules fixed before any run.
 | `scripts/analyze_*.py`, `diagnose_bias.py` | Reprint each report's tables from saved sessions |
 | `scripts/figures/`, `scripts/export_replay.py` | Draw the figures; export the dashboard's replay files |
 | `dashboard/` | The static replay page and its data |
+| `viewer/` | The narrative viewer (Vite, React, TypeScript, Three.js) and its data |
+| `src/market_arena/story.py`, `scripts/export_viewer.py` | The viewer's steps, phases, milestones and numbers, from the log; its export |
 | `docs/design/`, `docs/decisions.md` | Each experiment's design, fixed before it ran; every choice and its reason |
 | `docs/reports/`, `docs/paper/` | One report per week with its numbers as JSON; the paper |
 | `tests/` | The test suite; model calls are never made in tests |

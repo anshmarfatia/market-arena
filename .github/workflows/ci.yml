@@ -25,3 +25,23 @@ jobs:
         run: mypy
       - name: Tests with coverage
         run: pytest -q --cov --cov-report=term-missing
+  viewer:
+    # Builds the narrative viewer and runs its browser tests on the built site.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: viewer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+      - run: npm ci
+      - name: Type check and build
+        run: npm run build
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: npm test

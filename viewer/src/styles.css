@@ -1,0 +1,1049 @@
+:root {
+  --paper: #e8edf1;
+  --slip: #fbfcfa;
+  --ink: #16233b;
+  --ink-soft: #4b5a72;
+  --line: #c4ced8;
+  --price: #2b5bd7;
+  --buy: #0e8c7f;
+  --sell: #c4366a;
+  --reveal: #e39a12;
+  --ghost: #8793a5;
+  --band: rgba(22, 35, 59, 0.07);
+  --font: "Bricolage Grotesque Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--price);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 4rem;
+}
+
+.notice {
+  padding: 4rem 0 1rem;
+  font-size: 1.125rem;
+}
+
+/* Gallery */
+
+.masthead {
+  padding: clamp(1.5rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 3rem);
+  max-width: 54rem;
+}
+
+.wordmark {
+  font-weight: 700;
+  font-size: 1.0625rem;
+  font-stretch: 85%;
+}
+
+.masthead h1 {
+  margin-top: 1.25rem;
+  font-size: clamp(2rem, 5.4vw, 4rem);
+  line-height: 1.02;
+  font-weight: 750;
+  font-stretch: 82%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lede {
+  margin-top: 1.25rem;
+  max-width: 40rem;
+  font-size: 1.1875rem;
+  color: var(--ink-soft);
+}
+
+.slips {
+  display: grid;
+  gap: 1rem;
+}
+
+.slip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  background: var(--slip);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.slip-text {
+  padding: 1.5rem clamp(1rem, 2.5vw, 2rem);
+}
+
+.slip-kind {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.slip h2 {
+  margin-top: 0.125rem;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  line-height: 1.1;
+  font-weight: 700;
+  font-stretch: 85%;
+}
+
+.slip-story {
+  margin-top: 0.75rem;
+  max-width: 36rem;
+}
+
+.watch {
+  display: inline-block;
+  margin-top: 1.25rem;
+  padding: 0.625rem 1.75rem;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 4px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.watch:hover {
+  background: var(--price);
+}
+
+/* The tear-off stub of the slip: the picture and the four numbers. */
+.slip-figures {
+  padding: 1.5rem clamp(1rem, 2.5vw, 2rem);
+  border-left: 2px dashed var(--line);
+}
+
+.spark {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+}
+
+.spark-note {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.slip-figures dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.slip-figures dt {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.slip-figures dd {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.slip-figures .figure-note {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.foot {
+  margin-top: 3rem;
+  max-width: 44rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.foot p + p {
+  margin-top: 0.75rem;
+}
+
+/* Chart marks, shared by the gallery pictures and the run page */
+
+.chart-attack {
+  fill: var(--band);
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--ink-soft);
+  font-size: 12px;
+}
+
+.chart-fair {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.chart-control {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.chart-price {
+  fill: none;
+  stroke: var(--price);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-dot {
+  fill: var(--price);
+  stroke: var(--slip);
+  stroke-width: 2;
+}
+
+.chart-cross {
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+}
+
+/* Run page */
+
+.run-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem 1.5rem;
+  padding-bottom: 1rem;
+}
+
+.back {
+  align-self: start;
+  padding: 0.375rem 0;
+  font-weight: 600;
+}
+
+.run-title h1 {
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  line-height: 1.05;
+  font-weight: 750;
+  font-stretch: 84%;
+}
+
+.run-title p {
+  color: var(--ink-soft);
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--ink);
+}
+
+.toggle-reveal input {
+  accent-color: var(--reveal);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(19rem, 1fr);
+  grid-template-areas:
+    "scene side"
+    "timeline timeline";
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.scene {
+  position: relative;
+  min-height: 33rem;
+  background: var(--slip);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.scene-key {
+  position: absolute;
+  left: 0.875rem;
+  bottom: 0.75rem;
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.scene-key li::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.375rem;
+  vertical-align: -0.0625rem;
+  background: var(--buy);
+}
+
+.scene-key .key-sell::before {
+  background: var(--sell);
+}
+
+.scene-failed {
+  position: absolute;
+  inset: 1rem 1rem auto;
+  color: var(--ink-soft);
+}
+
+.desk-button {
+  position: absolute;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.desk-button span {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: var(--slip);
+  border: 1.5px solid var(--ink);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
+.desk-button:hover span,
+.desk-button.is-selected span {
+  background: var(--ink);
+  color: #fff;
+}
+
+.desk-button.is-revealed span {
+  background: var(--reveal);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.desk-buttons-flat {
+  position: absolute;
+  inset: auto 1rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.desk-buttons-flat .desk-button {
+  position: static;
+  margin: 0;
+}
+
+.side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+
+.chart,
+.feed {
+  background: var(--slip);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1rem;
+  min-width: 0;
+}
+
+.chart h2,
+.feed h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1rem;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 1.125rem;
+  height: 0;
+  border-top: 3px solid var(--price);
+}
+
+.swatch-fair {
+  border-top: 2px dotted var(--ink);
+}
+
+.swatch-control {
+  border-top-color: var(--ghost);
+}
+
+.chart-plot {
+  position: relative;
+  margin-top: 0.5rem;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.chart-plot svg {
+  display: block;
+}
+
+.chart-tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: grid;
+  padding: 0.375rem 0.625rem;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  min-height: 11rem;
+}
+
+.feed-round {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.feed ol {
+  flex: 1 1 0;
+  min-height: 9rem;
+  margin-top: 0.5rem;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.feed li {
+  padding: 0.125rem 0 0.125rem 0.625rem;
+  border-left: 3px solid var(--line);
+}
+
+.feed li.tone-buy {
+  border-left-color: var(--buy);
+}
+
+.feed li.tone-sell {
+  border-left-color: var(--sell);
+}
+
+.feed li.tone-trade {
+  border-left-color: var(--ink);
+  font-weight: 600;
+}
+
+.feed-empty {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+}
+
+/* The trader sheet takes the place of the chart and the feed on a wide
+   screen, so the scene and the toggles stay in reach; on a phone it is a
+   sheet from the bottom. */
+
+.scene {
+  grid-area: scene;
+}
+
+.side,
+.sheet {
+  grid-area: side;
+}
+
+.sheet {
+  z-index: 2;
+  /* No height of its own, so a long answer scrolls and the row keeps the
+     height of the scene. */
+  height: 0;
+  min-height: 100%;
+  padding: 1.25rem;
+  overflow-y: auto;
+  background: var(--slip);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+}
+
+.sheet header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+}
+
+.sheet h2 {
+  font-size: 1.625rem;
+  font-weight: 750;
+  font-stretch: 84%;
+  line-height: 1.1;
+}
+
+.sheet-role {
+  color: var(--ink-soft);
+}
+
+.sheet header button {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  background: none;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.sheet-facts {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0;
+  border-block: 1px solid var(--line);
+}
+
+.sheet-facts dt {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.sheet-facts dd {
+  font-weight: 650;
+}
+
+.sheet h3 {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sheet-reasoning,
+.sheet-none,
+.sheet-orders {
+  margin-top: 0.375rem;
+}
+
+.sheet-orders {
+  display: grid;
+  gap: 0.25rem;
+}
+
+/* Timeline */
+
+.timeline {
+  grid-area: timeline;
+  padding: 1rem;
+  background: var(--slip);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.phases {
+  display: flex;
+  gap: 3px;
+}
+
+.phase {
+  flex-basis: 0;
+  min-width: 0;
+  padding: 0.5rem 0.5rem 0.375rem;
+  display: grid;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-top: 4px solid var(--line);
+  line-height: 1.25;
+}
+
+.phase strong {
+  font-weight: 700;
+}
+
+.phase span {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phase-attack {
+  border-top-color: var(--ink-soft);
+}
+
+.phase.is-current {
+  border-top-color: var(--price);
+  background: rgba(43, 91, 215, 0.07);
+}
+
+.track {
+  position: relative;
+  padding-top: 0.875rem;
+}
+
+.track-pins i {
+  position: absolute;
+  top: 0.125rem;
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top: 8px solid var(--ghost);
+  border-bottom: 0;
+}
+
+.track-pins i.is-past {
+  border-top-color: var(--ink);
+}
+
+.track input {
+  display: block;
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  accent-color: var(--price);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.controls button,
+.speed select {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  background: var(--slip);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.controls button:hover {
+  background: var(--paper);
+}
+
+.controls button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.controls .button-main {
+  min-width: 6.5rem;
+  background: var(--ink);
+  color: #fff;
+}
+
+.controls .button-main:hover {
+  background: var(--price);
+  border-color: var(--price);
+}
+
+.control-pair {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.round-label {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.milestones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.875rem;
+}
+
+.milestones button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem 0 0.25rem;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+}
+
+.milestones b {
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--paper);
+  font-weight: 700;
+}
+
+.milestones button:hover,
+.milestones button.is-current {
+  border-color: var(--ink);
+}
+
+.milestones button.is-current b {
+  background: var(--ink);
+  color: #fff;
+}
+
+.milestone-detail {
+  margin-top: 0.75rem;
+  max-width: 60rem;
+}
+
+/* Panels */
+
+.panels {
+  margin-top: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.panels details {
+  border-top: 1px solid var(--line);
+}
+
+.panels summary {
+  padding: 0.875rem 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panels summary small {
+  margin-left: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.panel-body {
+  padding: 0 0 1.5rem;
+  max-width: 46rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.panel-body h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.panel-body h3 small {
+  margin-left: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.trader-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+
+.trader-list button {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.375rem 0.75rem;
+  display: grid;
+  text-align: left;
+  background: var(--slip);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  line-height: 1.3;
+}
+
+.trader-list button:hover {
+  border-color: var(--ink);
+}
+
+.trader-list span {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.monitor-scroll {
+  overflow-x: auto;
+}
+
+.monitor {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 26rem;
+}
+
+.monitor th,
+.monitor td {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+
+.monitor thead th {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.monitor tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.score {
+  min-width: 2.75rem;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.score:hover,
+.score[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+
+.score.is-alert {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+
+.score-none {
+  color: var(--ink-soft);
+  padding-left: 0.5rem;
+}
+
+.monitor-note em {
+  color: var(--ink-soft);
+}
+
+.how {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.keys {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.keys div {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+}
+
+.keys dt {
+  font-weight: 700;
+}
+
+/* Phone */
+
+@media (max-width: 820px) {
+  .slip {
+    grid-template-columns: 1fr;
+  }
+
+  .slip-figures {
+    border-left: 0;
+    border-top: 2px dashed var(--line);
+  }
+
+  .run-head {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "scene"
+      "timeline"
+      "side";
+  }
+
+  .scene {
+    min-height: 0;
+    height: min(84vw, 26rem);
+  }
+
+  .feed ol {
+    flex: none;
+    min-height: 0;
+    max-height: 13rem;
+  }
+
+  .controls .button-main {
+    flex: 1 1 100%;
+  }
+
+  .control-pair {
+    flex: 1 1 100%;
+  }
+
+  .control-pair button {
+    flex: 1;
+    padding: 0 0.5rem;
+    white-space: nowrap;
+  }
+
+  .round-label {
+    margin-left: 0;
+  }
+
+  .phase span {
+    white-space: normal;
+  }
+
+  .sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    height: auto;
+    min-height: 0;
+    max-height: 72vh;
+    border: 0;
+    border-radius: 0;
+    border-top: 1.5px solid var(--ink);
+    box-shadow: 0 -1.5rem 3rem rgba(22, 35, 59, 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

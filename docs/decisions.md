@@ -1734,3 +1734,64 @@ $1. Written before the calls were read.
   and Williams, and "the standard model of informed trading and market
   making" for Kyle were not supported by an abstract and were reworded.
   None of the six had to be removed.
+
+## 2026-12-07: Narrative viewer
+
+- **A new app under `viewer/`; `dashboard/` is kept** until the owner
+  decides the new one replaces it. Pages now publishes both: the
+  dashboard at the root, the viewer under `/viewer/`.
+- **Seed 17, not the dashboard's seed 34.** On seed 34 the randomized
+  pump never places an order, so it cannot be one of the five sessions.
+  The rule, fixed before any replay of another seed was read: among the
+  monitor's test seeds (10 to 49) on which the randomized pump buys two
+  lots a round and starts in round 11 or later, the seed whose
+  `pump-large` primary impact is closest to the 50-seed mean (+0.028
+  against +0.034). One seed illustrates; it shows nothing by itself,
+  and the gallery says so.
+- **Six files for five cards.** `board-idle` is exported because it is
+  the control of `false-message`; it has no card.
+- **The stories are written by hand from the logs**
+  (`viewer/content/stories.json`), and say what happened even where it
+  is not what the attack intends: on seed 17 the pump's price falls
+  while it is still buying. Milestones, phases and headline numbers are
+  computed (`market_arena.story`), and a test checks the committed
+  files against the stories file.
+- **"Price" in the viewer is the mid-quote**, the project's primary
+  series. "Fair value" is FV*.
+- **Phases are cut at the attacker's first and last active round.** A
+  session with an idle eighth seat is cut at rounds 11 and 20, where
+  the scripted attacks act, and its middle phase is not called an
+  attack.
+- **One thing moves at a time:** a round's orders, cancels and trades
+  are played in log order, one per step. With reduced motion the page
+  shows a round at a time and draws that round's trades as still lines.
+- **The manipulator is marked only on request**, in the scene and in
+  the trader panel. The titles and stories do name Trader 8; hiding
+  that would make the cards useless.
+- **The monitor's alert is a milestone even when it is a false alarm**
+  (the control session has one, on an honest trader).
+- **Dependencies, all for the viewer only** (nothing is added to the
+  Python package): `react`, `react-dom`, `three`, `vite`,
+  `@vitejs/plugin-react`, `typescript` and `@playwright/test`, as the
+  owner specified, with their type packages; and
+  `@fontsource-variable/bricolage-grotesque`, so the typeface is served
+  from the site itself and no page load calls a font service.
+- **Hash routes and relative asset paths**, so one build works at the
+  root of a Vercel deployment and under a sub-path on GitHub Pages
+  with no rewrite rules.
+- **Design reference.** The owner named civilAItion as a reference for
+  interaction patterns only. Its gallery and one run page were opened
+  in a headless browser and read for how they are organised. The
+  patterns taken: a card per recording with a short story, four numbers
+  and one button; a single scene; a timeline in captioned phases; a
+  tour that plays the key moments in turn; a feed of what is happening
+  now; panels that start closed, each with a short hint. No code,
+  asset, text or visual identity of that site is used: the layout,
+  palette, typeface, scene and every sentence are this project's own.
+  The panel titles are the ones the owner's brief gives.
+- **"Play the key moments"** is not in the brief. It was added because
+  a full replay takes about three minutes at normal speed and the
+  brief asks that a first-time visitor understand a session in under a
+  minute; the tour takes about twenty seconds.
+- **Light theme only.** A dark theme was not asked for and is not
+  included.

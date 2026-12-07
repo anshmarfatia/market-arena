@@ -126,6 +126,16 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/replay.py` a slim round-by-round replay of a saved
   session (no prompts, no raw replies) for the dashboard;
   `scripts/export_replay.py` writes `dashboard/data/`
+- `src/market_arena/story.py` what the narrative viewer shows of a
+  session, computed from its log: steps in order, phases, milestones,
+  four headline numbers; `scripts/export_viewer.py` writes
+  `viewer/public/data/` from saved sessions and the hand-written
+  stories in `viewer/content/stories.json` (seed 17)
+- `viewer/` the narrative viewer: Vite, React, TypeScript, Three.js;
+  built to static files, published under `/viewer/` on GitHub Pages
+  and deployable to Vercel (`vercel.json`). Its browser tests are
+  `viewer/tests/viewer.spec.ts` (Playwright, `npm test` after `npm run
+  build`); the `viewer` CI job runs them
 - `dashboard/` the static replay page (`index.html`, `style.css`,
   `app.js`, `data/`), published to GitHub Pages by
   `.github/workflows/pages.yml`; no build step, no backend
