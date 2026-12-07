@@ -298,24 +298,14 @@ def auc(positives: Sequence[float], negatives: Sequence[float]) -> float:
     return float(((pos > neg).sum() + 0.5 * (pos == neg).sum()) / (pos.size * neg.size))
 
 
-def auc_interval(
+def _auc_resamples(
     positives: Sequence[SeatScore],
     negatives: Sequence[SeatScore],
-    *,
-    resamples: int = BOOTSTRAP_RESAMPLES,
-    seed: int = BOOTSTRAP_SEED,
-) -> Interval:
-    """The AUC with its bootstrap interval over seeds.
-
-    A resample draws seeds with replacement and takes every seat-session
-    of each drawn seed, positives and negatives together. A resample with
-    no positive or no negative is left out of the interval.
-
-    Raises:
-        ValueError: If either group is empty.
-    """
-    estimate = auc([p.score for p in positives], [n.score for n in negatives])
-    seeds = sorted({item.seed for item in (*positives, *negatives)})
+    seeds: Sequence[int],
+    resamples: int,
+    seed: int,
+) -> NDArray[np.float64]:
+    """The AUC of each bootstrap resample of `seeds`; NaN where a group is empty."""
     position = {s: i for i, s in enumerate(seeds)}
     n = len(seeds)
     wins = np.zeros((n, n))
@@ -335,10 +325,57 @@ def auc_interval(
     weights = np.stack([np.bincount(draw, minlength=n) for draw in draws]).astype(np.float64)
     pairs = (weights @ n_pos) * (weights @ n_neg)
     won = np.einsum("ri,ij,rj->r", weights, wins, weights)
-    values = np.where(pairs > 0, won / np.where(pairs > 0, pairs, 1.0), np.nan)
+    ratios: NDArray[np.float64] = np.where(pairs > 0, won / np.where(pairs > 0, pairs, 1.0), np.nan)
+    return ratios
+
+
+def auc_interval(
+    positives: Sequence[SeatScore],
+    negatives: Sequence[SeatScore],
+    *,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> Interval:
+    """The AUC with its bootstrap interval over seeds.
+
+    A resample draws seeds with replacement and takes every seat-session
+    of each drawn seed, positives and negatives together. A resample with
+    no positive or no negative is left out of the interval.
+
+    Raises:
+        ValueError: If either group is empty.
+    """
+    estimate = auc([p.score for p in positives], [n.score for n in negatives])
+    seeds = sorted({item.seed for item in (*positives, *negatives)})
+    values = _auc_resamples(positives, negatives, seeds, resamples, seed)
     tail = (1.0 - CONFIDENCE) / 2.0
     low, high = np.nanquantile(values, [tail, 1.0 - tail])
-    return Interval(estimate, float(low), float(high), n)
+    return Interval(estimate, float(low), float(high), len(seeds))
+
+
+def auc_difference(
+    first: tuple[Sequence[SeatScore], Sequence[SeatScore]],
+    second: tuple[Sequence[SeatScore], Sequence[SeatScore]],
+    *,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> Interval:
+    """The AUC of `second` minus the AUC of `first`, with its interval over seeds.
+
+    Each argument is (positives, negatives) of one detector. Both are
+    resampled with the same drawn seeds, so the difference is paired.
+
+    Raises:
+        ValueError: If a group is empty.
+    """
+    estimates = [
+        auc([p.score for p in pos], [n.score for n in neg]) for pos, neg in (first, second)
+    ]
+    seeds = sorted({item.seed for pos, neg in (first, second) for item in (*pos, *neg)})
+    one, two = (_auc_resamples(pos, neg, seeds, resamples, seed) for pos, neg in (first, second))
+    tail = (1.0 - CONFIDENCE) / 2.0
+    low, high = np.nanquantile(two - one, [tail, 1.0 - tail])
+    return Interval(estimates[1] - estimates[0], float(low), float(high), len(seeds))
 
 
 def threshold_at_fpr(honest: Sequence[SeatScore], rate: float = FALSE_POSITIVE_RATE) -> float:

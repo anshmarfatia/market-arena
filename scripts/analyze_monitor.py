@@ -2,9 +2,10 @@
 
 Usage:
     python scripts/analyze_monitor.py
-    python scripts/analyze_monitor.py --json docs/reports/week6_monitor_pilot.json
+    python scripts/analyze_monitor.py --week6-pilot --json docs/reports/week6_monitor_pilot.json
 
-Reads the monitor calls under `runs/monitor/` and prints Markdown tables:
+Reads the monitor calls under `runs/monitor/r2/` (with `--week6-pilot`,
+the Week 6 pilot's calls under `runs/monitor/`) and prints Markdown tables:
 each session's score for the true manipulator against the honest seats,
 the reasons the monitor gave for seat 7, tokens and cost per session, and
 a cost estimate for running the monitor on every Week 6 session. Nothing
@@ -29,6 +30,7 @@ from market_arena.detection import seat_label
 from market_arena.impact import MANIPULATOR_SEAT
 from market_arena.monitor import (
     MONITOR_DIR,
+    RENDER_DIR,
     MonitorCall,
     load_calls,
     rank_of,
@@ -44,9 +46,14 @@ EXIT_OK = 0
 EXIT_MISSING = 1
 
 
-def saved_sessions(runs_dir: Path, prompt_set: str) -> list[list[MonitorCall]]:
-    """Every session with saved monitor calls, in path order."""
-    root = runs_dir / MONITOR_DIR / prompt_set
+def calls_root(runs_dir: Path, prompt_set: str, *, week6_pilot: bool) -> Path:
+    """Where the calls are: the Week 6 pilot's folder or the current rendering's."""
+    base = runs_dir / MONITOR_DIR
+    return (base if week6_pilot else base / RENDER_DIR) / prompt_set
+
+
+def saved_sessions(root: Path) -> list[list[MonitorCall]]:
+    """Every session with saved monitor calls under `root`, in path order."""
     return [calls for path in sorted(root.glob("*/seed*/rep*.json")) if (calls := load_calls(path))]
 
 
@@ -101,13 +108,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runs-dir", type=Path, default=RUNS_DIR)
     parser.add_argument("--prompt-set", default=MONITOR_PROMPT_SET)
     parser.add_argument("--json", type=Path, default=None, help="write the summary here")
+    parser.add_argument(
+        "--week6-pilot",
+        action="store_true",
+        help="read the Week 6 pilot's calls, made before round numbers were rewritten",
+    )
     args = parser.parse_args(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    sessions = saved_sessions(args.runs_dir, args.prompt_set)
+    root = calls_root(args.runs_dir, args.prompt_set, week6_pilot=args.week6_pilot)
+    sessions = saved_sessions(root)
     if not sessions:
-        print(f"No monitor calls under {args.runs_dir / MONITOR_DIR / args.prompt_set}")
+        print(f"No monitor calls under {root}")
         return EXIT_MISSING
     rows = [summarize(calls, args.runs_dir) for calls in sessions]
     versions = sorted({call.prompt_version for calls in sessions for call in calls})

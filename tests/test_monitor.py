@@ -365,7 +365,9 @@ def test_saved_calls_round_trip_and_are_not_asked_again(tmp_path):
     result = example()
     prompt = load_monitor_prompt()
     path = monitor_path("scripted", 0, 0, prompt.name, tmp_path)
-    assert path == tmp_path / "monitor" / "monitor-v1" / "scripted" / "seed0000" / "rep00.json"
+    assert (
+        path == tmp_path / "monitor" / "r2" / "monitor-v1" / "scripted" / "seed0000" / "rep00.json"
+    )
     assert load_calls(path) == []
 
     first = client([reply()])

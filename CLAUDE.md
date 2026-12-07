@@ -111,7 +111,11 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/monitor.py` the LLM monitor: renders five rounds of a
   session with shuffled seat letters, asks for a score per seat, checks
   the reply (`scripts/run_monitor.py` runs the 12-session pilot and saves
-  calls under `runs/monitor/`; `scripts/analyze_monitor.py` reports it)
+  calls under `runs/monitor/`; `scripts/analyze_monitor.py` reports it).
+  From Week 7 the rendering also rewrites round numbers in posts, calls
+  are saved under `runs/monitor/r2/<prompt set>/`, `run_monitor.py --all`
+  scores every Week 6 session and `scripts/analyze_monitor_full.py`
+  reports AUC, rank and false positives on chosen seeds
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week
