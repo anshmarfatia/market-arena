@@ -543,7 +543,8 @@ run's report.
 | Week 5 control, attack and manipulator cells | `week5.md` | $70.97 |
 | Week 6 LLM monitor pilot | `week6.md` | $0.05 |
 | Week 7 monitor, randomized and paraphrase cells | `week7.md` | $35.84 |
-| **Total as of 2026-12-07** | | **$193.43** |
+| `monitor-v2` on the randomized cells | `week7.md`, section 2.7 | $0.32 |
+| **Total as of 2026-12-07** | | **$193.75** |
 
 - All of it was spent in December 2026. The workspace's monthly usage
   limit was reached once, on 2026-12-06, and then raised by the owner.
@@ -608,7 +609,8 @@ run's report.
       with `monitor-v2`, manipulator first in 190 of 240 sessions; at
       chance on `false-message` (0.530); momentum seats flagged 11.4%.
       Its result is in-distribution: `v2` was written from the scripted
-      attackers. Randomized attackers: the Week 6 classifier scores
+      attackers. On the randomized attackers `v2` scores 0.636 [0.560,
+      0.713], manipulator first in 27 of 80 sessions. Randomized attackers: the Week 6 classifier scores
       0.980 [0.970, 0.988], recall 86.7%; across kinds 0.377 and 0.550;
       market-maker false positives 9.0% [3.0%, 16.0%], target unmet.
       The forbidden timing features alone still score 0.999 without the

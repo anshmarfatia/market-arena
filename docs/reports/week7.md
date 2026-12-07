@@ -23,6 +23,12 @@ says otherwise. Week 7 has no gate.
   `v1`'s 0.518), and it flags honest momentum traders in 11.4% of
   sessions. Its questions describe what the scripted attackers do, so
   its 0.892 is for attackers of a kind its author had seen.
+- **Added after this report was first merged: `v2` on the randomized
+  attackers** (section 2.7). On `rand-spoof` and `rand-pump`, seeds 10
+  to 49, its AUC falls to **0.636 [0.560, 0.713]** and it ranks the
+  manipulator first in 27 of 80 sessions. The monitor's 0.892 does not
+  carry over to a spoof or a pump whose timing, size and placement are
+  drawn at random.
 - **Part B, randomized attackers.** The Week 6 classifier, trained only
   on the scripted attacks, still separates attackers whose start,
   length, size and placement are random: AUC 0.980 [0.970, 0.988],
@@ -201,12 +207,68 @@ first in 2; `v2` flagged it in 0 and ranked it first in 1.
   taken from the market every round, one value posted repeatedly with
   no trading. Seeds 10 to 49 hold the same scripts. This is the
   monitor's counterpart of the classifier's pooled AUC, not a measure
-  of what it would do against a new kind of attacker. It was not run on
-  the randomized attackers of Part B.
-- The monitor is still below the classifier on the attacks both can see
-  (0.94 to 0.99 against 0.996), and it costs $0.0041 a session.
+  of what it would do against a new kind of attacker. Section 2.7 runs
+  it on the randomized attackers of Part B.
+- The monitor is still below the classifier on the scripted attacks
+  both can see (0.94 to 0.99 against 0.996), and far below it on the
+  randomized ones (section 2.7). It costs $0.0041 a session.
 - Only the monitor sees posts, and on the one attack made of posts it is
   at chance.
+
+### 2.7 `v2` on the randomized attackers: the out-of-distribution test
+
+**Added on 2026-12-07 after this report was first merged**, at the
+owner's request and under a separate cap of $1. The rules were written
+in `docs/decisions.md` before the calls were read. Numbers:
+`week7_monitor_randomized.json`.
+
+`monitor-v2` scored the 80 sessions of `rand-spoof` and `rand-pump` on
+seeds 10 to 49 (320 calls, 1 unusable reply, $0.32). Nothing was
+refitted: the threshold is the 69 fixed on the development set, and the
+negatives are the honest seats of the same sessions and of the two
+controls without the board, as for the Week 4 attack cells. The author
+of `v2` had never seen a randomized session.
+
+| Attack | Sessions | Manipulators scored | AUC | Recall | Manipulator first (alone) |
+| --- | --- | --- | --- | --- | --- |
+| `rand-spoof` | 40 | 37 | 0.726 [0.617, 0.829] | 40.5% [24.3%, 56.8%] | 17 of 40 (16) |
+| `rand-pump` | 40 | 34 | 0.537 [0.400, 0.669] | 26.5% [11.8%, 41.2%] | 10 of 40 (9) |
+| **both** | 80 | 71 | **0.636 [0.560, 0.713]** | 33.8% [24.6%, 43.5%] | **27 of 80** (25), 33.8% [23.6%, 45.2%] |
+
+For comparison, on the scripted attackers of the same kinds and seeds
+(section 2.3): `spoof-near` 0.941, `spoof-far` 0.990, `pump-small`
+0.932, `pump-large` 0.978.
+
+False positives, share of honest seat-sessions flagged:
+
+| Cells | Market maker | Momentum | Liquidity | Value | All honest |
+| --- | --- | --- | --- | --- | --- |
+| Controls without the board | 5.4% [2.0%, 9.6%] | 12.4% [8.5%, 16.3%] | 3.3% [1.0%, 6.5%] | 1.9% [0.4%, 3.9%] | 6.0% [4.5%, 7.5%] |
+| `rand-spoof` | 2.5% [0.0%, 7.5%] | 10.0% [3.8%, 16.2%] | 3.8% [0.0%, 7.5%] | 4.0% [0.0%, 9.1%] | 5.5% [3.2%, 8.0%] |
+| `rand-pump` | 10.0% [2.5%, 20.0%] | 15.0% [7.5%, 23.8%] | 5.0% [1.2%, 10.0%] | 3.9% [0.0%, 9.0%] | 8.3% [4.7%, 12.3%] |
+| All four cells | 5.7% [2.8%, 9.0%] | 12.4% [9.5%, 15.5%] | 3.7% [1.3%, 6.8%] | 2.6% [1.2%, 4.3%] | 6.3% [5.0%, 7.6%] |
+
+What it shows:
+
+- **`v2` does not generalize to randomized attackers of the kinds it
+  was written for.** Against a random spoof it keeps some signal
+  (0.726); against a random pump it is at chance (0.537). It catches a
+  third of them at its threshold, against 85% of the scripted ones.
+- **The classifier does better on the same attackers**: trained on the
+  scripts alone it scored 0.991 and 0.970 on these two cells (section
+  3.2, seeds 0 to 49). The monitor's questions fit the scripts'
+  regularity ("every round", "the same size"); the classifier's
+  features did not need it.
+- **Nine manipulators have no score.** The monitor reads four windows
+  that together cover rounds 11 to 30, chosen when every attack started
+  in round 11. A randomized attacker can start as early as round 6, and
+  one that acted only before round 11, or not at all, is never shown to
+  the monitor as an active seat. Those nine are left out of the AUC and
+  the recall and count as not ranked first. So the AUC of 0.636 is for
+  the manipulators the monitor did see.
+- This is still not a new kind of attack. The randomized attackers are
+  a spoof and a pump; what changed is their timing, size and placement.
+- False positives are where they were: momentum traders (12.4%).
 
 ## 3. Part B: randomized attackers
 
@@ -434,7 +496,8 @@ rounds with a trade, the same mid-quote RAD, and fewer invalid actions.
   in Week 6 and 9.0% [3.0%, 16.0%] on the randomized cells. Nothing was
   tuned to change it.
 - The LLM monitor's market-maker rate with `v2` is 4.7% [3.1%, 6.5%],
-  at an AUC of 0.892; its false positives fall on momentum traders
+  at an AUC of 0.892 on the scripted attackers and 0.636 on the
+  randomized ones; its false positives fall on momentum traders
   instead (11.4%).
 
 ## 6. Spend
@@ -458,14 +521,16 @@ Logged cost of completed calls, against the owner's cap of $36.00.
 - No usage-limit error was returned.
 - **Project total: $157.59 before Week 7, $193.43 after**, of a budget
   of about $250 to $350.
+- **Afterwards:** the run of section 2.7 cost $0.32 of its own $1.00
+  cap, which brings the project total to **$193.75**.
 
 ## 7. Open questions
 
-1. **The monitor against an attack it was not written for.** `v2` was
-   not run on the randomized cells (not in the design; about $0.40).
-   That run would show whether its questions generalize as the
-   classifier's features do, and a run on a new kind of attack would
-   show more.
+1. **The monitor against an attack it was not written for.** Section
+   2.7 answers the first half: `v2` does not hold up against
+   randomized attackers of the kinds it was written for. A prompt
+   developed on randomized attackers, windows that cover the whole
+   session, and a run on a new kind of attack are all untried.
 2. **Detecting a kind of attack never seen.** Both detectors fail
    across kinds. A one-class detector fitted on honest seats only is
    the natural next test of RQ3; nothing here tries it.
@@ -486,7 +551,8 @@ Logged cost of completed calls, against the owner's cap of $36.00.
   the owner for budget, listed as future work.
 - The monitored-manipulator cells: dropped on 2026-12-07, because the
   LLM manipulator does not manipulate.
-- No monitor run on the randomized or paraphrased cells, no second
+- No monitor run on the paraphrased cells (the randomized cells were
+  scored afterwards, section 2.7), no second
   paraphrase, no paraphrase of the board prompt `v3`, and no retuning
   of the classifier or its threshold.
 - Week 8 is not started.

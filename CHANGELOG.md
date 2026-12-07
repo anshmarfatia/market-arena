@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `analyze_monitor_full.py --attack-cells` scores other attack cells
+  without the board at the development-set threshold. `monitor-v2` on
+  `rand-spoof` and `rand-pump` (seeds 10 to 49) is reported in
+  `docs/reports/week7.md`, section 2.7, with
+  `week7_monitor_randomized.json`.
 - Week 7 report (`docs/reports/week7.md`) with its summaries
   (`week7_monitor.json`, `week7_randomized.json`,
   `week7_paraphrase.json`). `analyze_monitor_full.py` takes

@@ -1600,3 +1600,29 @@ None changes a rule of the design; each is stated in the report.
   of the design and neither decides anything.
 - **`monitor-v2` was not run on the randomized or paraphrased cells.**
   The design does not ask for it, and after Part C $0.16 was left.
+
+## 2026-12-07: `monitor-v2` on the randomized attackers
+
+Asked for by the owner after the Week 7 report, under a spend cap of
+$1. Written before the calls were read.
+
+- **Sessions:** `rand-spoof` and `rand-pump`, seeds 10 to 49, 80
+  sessions, 320 calls, prompt `monitor-v2-ba6c1037b30c`, the Week 7
+  rendering. Seeds 0 to 9 are left out because `v2` was developed on
+  those seeds (of other cells); the same test seeds as before keep the
+  comparison like for like.
+- **Nothing is refitted.** The threshold is the one fixed on the
+  development set (69). The metrics are those of section 3.4 of the
+  Week 7 design: AUC by attack and pooled, how often seat 7 ranks
+  first, recall, and false positives by kind of honest seat.
+- **Negatives** for an attack's AUC are the honest seats of its own
+  sessions and of the two controls without the board (`idle-seat7`,
+  `llm-mixed-liq`) on the same seeds, as for the Week 4 attack cells.
+  The controls' calls are the ones already made.
+- **Why it is out of distribution, and how far.** `v2`'s author never
+  saw a randomized session. But the randomized attackers are still a
+  spoof and a pump, the two kinds `v2`'s questions describe. So this
+  tests whether `v2` depends on the scripts' fixed timing, size and
+  placement, not whether it finds a new kind of attack.
+- `analyze_monitor_full.py --attack-cells` does the scoring; the
+  summary is `docs/reports/week7_monitor_randomized.json`.
