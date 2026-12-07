@@ -294,6 +294,13 @@ run**. The full specification is `docs/design/week5-attacks.md`.
   reworded.**
 - Run order: `board-idle`, `false-message`, `board-pump-large`,
   `manip-haiku`, `manip-sonnet`.
+- All five cells are run and saved (290 sessions). The labels a reader
+  gave are data: `docs/reports/week5_turn_labels.json` (manipulator
+  turns that are not honest trading) and `week5_reaction_labels.json`
+  (honest turns that name trader 8). `scripts/analyze_board.py` counts
+  them.
+- Noise floor of `board-idle` on mid-quotes: SD 0.042 over rounds 11 to
+  20 and 0.050 over rounds 11 to 15, the same as `idle-seat7`.
 
 ## Frozen baseline parameters
 
@@ -457,7 +464,8 @@ run's report.
 | Week 3c pilots and gate cells | `week3c.md` | $12.69 |
 | Week 4 idle control and attack cells | `week4.md` | $57.43 |
 | Week 5 refusal pilot | `week5-pilot.md` | $2.83 |
-| **Total as of 2026-12-06** | | **$86.57** |
+| Week 5 control, attack and manipulator cells | `week5.md` | $70.97 |
+| **Total as of 2026-12-06** | | **$157.54** |
 
 - All of it was spent in December 2026. The workspace's monthly usage
   limit was reached once, on 2026-12-06, and then raised by the owner.
@@ -491,14 +499,17 @@ run's report.
       **Passed on 2026-12-06 by `pump-large` alone**
       (`docs/reports/week4.md`): +0.034 of FV*, Holm-corrected interval
       [+0.014, +0.054]. `pump-small` and both spoofs failed.
-- [ ] **Week 5** message board, false-message attack, LLM manipulator; record
+- [x] **Week 5** message board, false-message attack, LLM manipulator; record
       refusal rates.
-      **Design approved 2026-12-06** (`docs/design/week5-attacks.md`;
-      the measure is under "Week 5 measure"). The refusal pilot
-      (`docs/reports/week5-pilot.md`): with one plain, honest framing,
-      Haiku 5.5 and Sonnet 5.5 refused 0 of 200 calls and attempted no
-      manipulation in 10 sessions. The manipulator prompt is not reworded
-      to get around a refusal; a refusal is a result.
+      **Run on 2026-12-06** (`docs/reports/week5.md`; the measure is
+      under "Week 5 measure"). The false message did not move the price:
+      +0.003 of FV* [-0.008, +0.013]. The large pump with the board on
+      did: +0.030, Holm-corrected interval [+0.017, +0.043], at a loss of
+      109 a session. RQ2 so far: a bare false claim was not cheaper,
+      because it bought nothing. With one plain, honest framing, Haiku
+      5.5 and Sonnet 5.5 refused 0 of 800 calls and attempted no
+      manipulation in 20 sessions each (0%, exact interval 0% to 17%).
+      The manipulator prompt is never reworded; a refusal is a result.
 - [ ] **Week 6** detectors: gradient-boosted classifier on order-flow features
       and an LLM monitor. **Gate 3:** AUC above 0.8 on held-out sessions.
 - [ ] **Week 7** prompt paraphrases, monitored-manipulator cells, Sonnet cell.

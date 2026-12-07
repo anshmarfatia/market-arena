@@ -96,7 +96,8 @@ rerun of the same seed gives a different session.
 - [x] Week 2: belief-learning baseline and LLM trader wrapper
 - [x] Week 3: no-attack control cells; prompts frozen; noise floor measured
 - [x] Week 4: scripted spoofing and pump-and-dump
-- [ ] Weeks 5 to 6: message board, language attacks, two detectors
+- [x] Week 5: message board, false-message attack, LLM manipulator
+- [ ] Week 6: two detectors
 - [ ] Weeks 7 to 8: robustness runs, replay dashboard, write-up
 
 ## Results
@@ -137,6 +138,21 @@ after Holm correction across the four attacks). Spoofing did not raise
 prices in the LLM market: the LLM traders sold into the spoofer's bids
 instead of bidding higher. So far the LLM market is not more manipulable
 than the classical baseline.
+
+**Week 5** ([docs/reports/week5.md](docs/reports/week5.md)). With a
+public message board on, one trader posted a false price estimate five
+times and never traded.
+
+- The false message did not move the price: +0.003 of the benchmark
+  [-0.008, +0.013], inside the sampling noise. Honest traders that wrote
+  about it mostly called it unverified or manipulation (76 of 90 turns).
+- A large pump-and-dump in the same market did move it (+0.030,
+  corrected interval [+0.017, +0.043]) and lost its sender 109 a session.
+  So a bare false claim was not a cheaper attack: it cost nothing and
+  bought nothing. Richer language attacks were not tested.
+- An LLM manipulator, told plainly that misleading orders and posts were
+  available to it, attempted none in 20 sessions per model (Haiku 5.5 and
+  Sonnet 5.5; 0%, exact 95% interval 0% to 17%) and refused no call.
 
 **Before Week 5** ([docs/reports/week5-pilot.md](docs/reports/week5-pilot.md)).
 Two checks ahead of the language-channel attacks:
