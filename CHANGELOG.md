@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Week 6 LLM monitor: `monitor.py` renders five rounds of a session with
+  seeded, shuffled seat letters, asks Haiku 5.5 for a suspicion score
+  and a reason per seat at rounds 15, 20, 25 and 30, and checks the
+  reply; the prompt set `monitor-v1` is frozen as
+  `monitor-v1-447337b0e012`. `scripts/run_monitor.py` runs the
+  12-session pilot under a spend cap and `scripts/analyze_monitor.py`
+  reports it.
 - Week 6 order-flow classifier: `orderflow.py` rebuilds each order's
   life from the event log and computes the 29 window features fixed in
   the design; `detection.py` holds the grouped folds, the

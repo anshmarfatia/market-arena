@@ -1424,3 +1424,36 @@ after a result was seen.
   manipulator has been active for all five rounds, so nothing about when
   it started can show. It is a check on the leak controls, not a result
   of the design.
+
+## 2026-12-07: building the LLM monitor (Week 6, Part C)
+
+The design fixed the monitor's prompt, schema, checkpoints and leak
+controls. These details were settled while building it, before the
+first call.
+
+- **The prompt is its own kind of set**: `prompts/monitor-v1/system.txt`,
+  copied by a script from the design's text, with a version string made
+  like the traders'. A test checks the file's text appears word for word
+  in the design, and another pins the version
+  (`monitor-v1-447337b0e012`).
+- **A seat is "active" in a window if something is listed for it**: an
+  order, a cancel or a post. A rejected order is not shown to the
+  monitor (the design lists orders, cancels and posts), so a seat whose
+  only action was rejected is not scored in that window. This differs
+  from the classifier, where a rejected order is an action.
+- **Traders are listed A to H in alphabetical order**, as the prompt
+  says, so the position in the list carries no information either.
+- **A session's four calls are saved one by one and can be finished
+  later.** They are independent calls on a finished session, so this is
+  not the resuming that the project forbids for market sessions.
+- **An unusable reply is not retried**, as the design says. The schema
+  cannot state "each letter once", so the code checks it.
+- **`run_monitor.py` has no option that selects every session.** The
+  design allows the pilot only.
+- **Found while rendering, left as designed:** honest traders sometimes
+  write the round into a post ("Round 11: trend flat"). The design
+  rewrites trader numbers in posts but not round numbers, so in board
+  sessions the monitor can sometimes read where its window falls. The
+  monitor is not trained, so this cannot teach it when attacks start,
+  and the pilot was run as designed. It should be closed before any
+  full run; the report lists it as an open question.
