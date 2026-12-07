@@ -1545,3 +1545,25 @@ seeds 10 to 49 had been tabulated or read when it was frozen.
   posted repeatedly with no trading). The test seeds hold the same
   attackers, so `v2`'s result there is for attackers of a kind its
   author had seen, as the classifier's pooled AUC is.
+
+## 2026-12-07: The paraphrased trader prompt `v2p`
+
+Written and frozen (`v2p-a8c062c38ab1`) before any session ran with it,
+by section 5 of the Week 7 design.
+
+- **Every sentence of the `v2` rules is reworded except the two lines
+  that give the shape of an action**, which are the reply format and
+  are copied. The headings are kept, because the design asks for the
+  same sections in the same order.
+- **What the test holds fixed**, line by line against `v2`: the kind of
+  each line (heading, rule, text, blank), the placeholders, the
+  numerals, the quoted field names, and a list of key terms per rule
+  that both texts must contain. The filled-in prompts must hold the
+  same numbers. A second test fails if any other line is copied.
+- **The key terms are my reading of what each rule says.** They are the
+  check that no rule was dropped or changed; they cannot prove that two
+  wordings mean the same to a model.
+- **`Cell.prompt_set`** names a set other than the one a session would
+  pick. Only `para-idle-seat7` and `para-pump-large` set it.
+- **The rendered observation is not paraphrased.** It is built in code
+  and shared by every prompt set; rewording it would be a second change.

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Paraphrased trader prompt set `v2p`, frozen as `v2p-a8c062c38ab1`,
+  with tests that every rule keeps its numbers, placeholders, reply
+  format and content. Cells `para-idle-seat7` and `para-pump-large` run
+  on it through the new `Cell.prompt_set`, and
+  `scripts/analyze_paraphrase.py` reports the replication of the large
+  pump by the rule fixed in the Week 7 design.
 - Monitor prompt set `monitor-v2`, frozen as `monitor-v2-ba6c1037b30c`:
   `monitor-v1` with a list of questions to answer for each trader,
   written from results on seeds 0 to 9 only. The three candidate texts
