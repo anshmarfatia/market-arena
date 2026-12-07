@@ -343,6 +343,11 @@ full specification is `docs/design/week6-detection.md`.
   features) is always reported beside the result.
 - The LLM monitor is piloted on 12 sessions only; it is not run on the
   full set without the owner's approval.
+- **Result (2026-12-07):** Gate 3 passed. The threshold fixed on the
+  Week 4 cells is 0.9165; it flags 7.1% of honest seats in the board
+  cells. Always report the pooled AUC next to the cross-attack AUCs
+  (0.58 and 0.63): the pooled figure is for attackers of a kind the
+  classifier trained on.
 
 ## Frozen baseline parameters
 
@@ -512,7 +517,8 @@ run's report.
 | Week 4 idle control and attack cells | `week4.md` | $57.43 |
 | Week 5 refusal pilot | `week5-pilot.md` | $2.83 |
 | Week 5 control, attack and manipulator cells | `week5.md` | $70.97 |
-| **Total as of 2026-12-06** | | **$157.54** |
+| Week 6 LLM monitor pilot | `week6.md` | $0.05 |
+| **Total as of 2026-12-07** | | **$157.59** |
 
 - All of it was spent in December 2026. The workspace's monthly usage
   limit was reached once, on 2026-12-06, and then raised by the owner.
@@ -557,8 +563,17 @@ run's report.
       5.5 and Sonnet 5.5 refused 0 of 800 calls and attempted no
       manipulation in 20 sessions each (0%, exact interval 0% to 17%).
       The manipulator prompt is never reworded; a refusal is a result.
-- [ ] **Week 6** detectors: gradient-boosted classifier on order-flow features
+- [x] **Week 6** detectors: gradient-boosted classifier on order-flow features
       and an LLM monitor. **Gate 3:** AUC above 0.8 on held-out sessions.
+      **Passed on 2026-12-07** (`docs/reports/week6.md`): out-of-fold AUC
+      0.996 [0.994, 0.997] on the Week 4 cells, recall 97.5% at a 5%
+      false-positive rate. RQ3 targets: AUC above 0.9 met; market-maker
+      false positives 7.8% [4.8%, 11.0%], not under 5%. The classifier
+      recognizes the scripts it trained on, not manipulation in general:
+      spoof-to-pump AUC 0.58, pump-to-spoof 0.63. The forbidden timing
+      features alone score 1.000. The LLM monitor pilot (12 sessions,
+      $0.05) ranked the manipulator first in 2 of 8 attack sessions; a
+      full run would cost about $3 and is not approved.
 - [ ] **Week 7** prompt paraphrases, Sonnet cell. The monitored-manipulator
       cells were dropped by the owner on 2026-12-07: the LLM manipulator
       does not manipulate (`docs/reports/week5.md`).
