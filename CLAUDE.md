@@ -123,6 +123,12 @@ short paper. Correctness and reproducibility matter more than speed.
   descriptive price impact
 - `scripts/analyze_paraphrase.py` the Week 7 replication of the large
   pump under the paraphrased prompt set `v2p`
+- `src/market_arena/replay.py` a slim round-by-round replay of a saved
+  session (no prompts, no raw replies) for the dashboard;
+  `scripts/export_replay.py` writes `dashboard/data/`
+- `dashboard/` the static replay page (`index.html`, `style.css`,
+  `app.js`, `data/`), published to GitHub Pages by
+  `.github/workflows/pages.yml`; no build step, no backend
 - `scripts/figures/` the figures of the README and the paper
   (`make_figures.py`, from the committed summaries; needs the `figures`
   extra) and `export_pump_path.py`, which writes

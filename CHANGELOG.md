@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Replay dashboard: a static page under `dashboard/` that steps through
+  a session round by round (book depth, trade tape, mid-quote against
+  FV*, stated reasoning, board posts, monitor score per seat), alone or
+  beside its control on the same seed. `market_arena.replay` and
+  `scripts/export_replay.py` write the slim replay files it reads
+  (seed 34 of `pump-large`, `spoof-far`, `false-message`, `idle-seat7`
+  and `board-idle`). A `Pages` workflow publishes it.
 - Figures: `scripts/figures/make_figures.py` draws four figures into
   `docs/figures/` from the committed summaries (price impact by attack,
   the large pump's mid-quote path, the classifier in-type and
