@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The paper, `docs/paper/market-arena.md`: the design, the results for
+  RQ1 to RQ3 with the failed Gate 1, its amendment and every post-hoc
+  check marked as such, and the limitations. Its related-work section
+  cites only the work named in the project's notes.
 - Replay dashboard: a static page under `dashboard/` that steps through
   a session round by round (book depth, trade tape, mid-quote against
   FV*, stated reasoning, board posts, monitor score per seat), alone or

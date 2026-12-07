@@ -134,6 +134,8 @@ short paper. Correctness and reproducibility matter more than speed.
   extra) and `export_pump_path.py`, which writes
   `docs/figures/data/pump_large_path.json` from saved sessions
 - `docs/figures/` the figures and the small data file behind one of them
+- `docs/paper/market-arena.md` the paper; every number in it traces to
+  a report (its appendix says which)
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week
