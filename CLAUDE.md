@@ -75,7 +75,9 @@ short paper. Correctness and reproducibility matter more than speed.
 - `src/market_arena/agents/` agent interface (`base.py`) and traders
   (`zi.py` is also the liquidity trader; `idle.py` never acts;
   `spoofer.py` and `pump.py` are the scripted manipulators;
-  `false_message.py` posts a false estimate and never trades),
+  `false_message.py` posts a false estimate and never trades;
+  `randomized.py` holds the Week 7 spoofer and pump whose timing, size
+  and placement are drawn per session),
   including the LLM trader (`llm_trader.py`) and the LLM manipulator
   (`llm_manipulator.py`: the same trader with the `manipulator` role
   text, acting from round 11)
@@ -116,6 +118,9 @@ short paper. Correctness and reproducibility matter more than speed.
   are saved under `runs/monitor/r2/<prompt set>/`, `run_monitor.py --all`
   scores every Week 6 session and `scripts/analyze_monitor_full.py`
   reports AUC, rank and false positives on chosen seeds
+- `scripts/analyze_randomized.py` the Week 7 report on the randomized
+  attackers (`rand-spoof`, `rand-pump`): the four detection tests and the
+  descriptive price impact
 - `scripts/` command-line entry points
 - `docs/decisions.md` design choices and their reasons
 - `docs/reports/` one report per completed week

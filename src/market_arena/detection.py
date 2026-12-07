@@ -68,7 +68,9 @@ CLASSIFIER_SETTINGS: Mapping[str, Any] = {
 
 FeatureSet = Literal["features", "artifacts"]
 
-SCRIPTED_MANIPULATORS = frozenset({"spoofer", "pump_dump", "false-message"})
+SCRIPTED_MANIPULATORS = frozenset(
+    {"spoofer", "pump_dump", "false-message", "rand_spoofer", "rand_pump"}
+)
 HELD_OUT_AGENT = "llm-manipulator"
 SEAT_KINDS: Mapping[str, str] = {
     "llm-market_maker": "market_maker",

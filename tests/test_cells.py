@@ -80,6 +80,8 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         "manip-sonnet",
         "pilot-manip-haiku",
         "pilot-manip-sonnet",
+        "rand-spoof",
+        "rand-pump",
     }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8

@@ -63,6 +63,10 @@ Cells:
     pilot-manip-haiku, pilot-manip-sonnet: the same seats as the two cells
         above, run on a few seeds as the refusal pilot. Never analysed as
         attack cells.
+    rand-spoof, rand-pump: seats 0 to 6 of llm-mixed-liq and a randomized
+        spoofer or pump-and-dump in seat 7 (Week 7): its start, duration,
+        size and placement are drawn per session, and it skips some of
+        its attack rounds. No board.
 
 Every cell from board-idle on has the message board; no earlier cell
 does. A cell with the board uses the prompt set that describes it.
@@ -85,6 +89,8 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Literal
 
+import numpy as np
+
 from market_arena.agents.base import Agent
 from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT, BeliefLearner
 from market_arena.agents.false_message import FalseMessenger
@@ -92,6 +98,7 @@ from market_arena.agents.idle import Idle
 from market_arena.agents.llm_manipulator import MANIPULATOR_START_TICK, llm_manipulator_factory
 from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
 from market_arena.agents.pump import PUMP_LARGE, PUMP_SMALL, PumpAndDump
+from market_arena.agents.randomized import RandomPump, RandomSpoofer
 from market_arena.agents.spoofer import SPOOF_FAR, SPOOF_NEAR, Spoofer
 from market_arena.agents.zi import LIQUIDITY_URGENCY, ZeroIntelligence
 from market_arena.llm.client import (
@@ -120,6 +127,8 @@ SeatKind = Literal[
     "pump-small",
     "pump-large",
     "false-message",
+    "rand-spoof",
+    "rand-pump",
 ]
 
 # Seat kinds played by a script that needs no random stream and no parameters
@@ -131,6 +140,14 @@ SCRIPTED: Mapping[str, Callable[[], Agent]] = {
     "pump-small": lambda: PumpAndDump(PUMP_SMALL),
     "pump-large": lambda: PumpAndDump(PUMP_LARGE),
 }
+# Scripted seats that draw from their seat's random stream: the randomized
+# manipulators of Week 7.
+RANDOMIZED: Mapping[str, Callable[[np.random.Generator], Agent]] = {
+    "rand-spoof": RandomSpoofer,
+    "rand-pump": RandomPump,
+}
+# The Week 7 randomized attack cells, named after the seat kind in seat 7.
+RANDOMIZED_CELLS: tuple[SeatKind, ...] = ("rand-spoof", "rand-pump")
 # The Week 4 attack cells, named after the seat kind in seat 7.
 ATTACK_CELLS: tuple[SeatKind, ...] = ("spoof-near", "spoof-far", "pump-small", "pump-large")
 # The Week 5 cells, all with the message board on.
@@ -350,6 +367,7 @@ CELLS: Mapping[str, Cell] = {
             replicates=1,
             message_board=True,
         ),
+        *(Cell(kind, (*_MIXED_LIQ_SEVEN, Seat(kind)), replicates=1) for kind in RANDOMIZED_CELLS),
         *(
             Cell(
                 prefix + name,
@@ -366,6 +384,10 @@ CELLS: Mapping[str, Cell] = {
 
 def _scripted_factory(make: Callable[[], Agent]) -> AgentFactory:
     return lambda _seat, _rng, _params: make()
+
+
+def _randomized_factory(make: Callable[[np.random.Generator], Agent]) -> AgentFactory:
+    return lambda _seat, rng, _params: make(rng)
 
 
 def _belief_factory(imbalance_shift: float | None) -> AgentFactory:
@@ -397,6 +419,8 @@ def build_factories(
             factories.append(lambda _seat, _rng, params: FalseMessenger(params))
         elif seat.kind in SCRIPTED:
             factories.append(_scripted_factory(SCRIPTED[seat.kind]))
+        elif seat.kind in RANDOMIZED:
+            factories.append(_randomized_factory(RANDOMIZED[seat.kind]))
         elif seat.is_manipulator:
             assert seat.model is not None
             factories.append(llm_manipulator_factory(client_for(seat.model), config))
