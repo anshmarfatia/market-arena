@@ -1380,3 +1380,47 @@ choice" there):
   to the shuffled letters.
 - **The monitor prompt is a new prompt set, `monitor-v1`**, stored as a
   text file like the trader prompts.
+
+## 2026-12-07: building the order-flow classifier (Week 6, Part B)
+
+The design (`docs/design/week6-detection.md`) fixed the features by name
+and definition. Writing the code needed these readings of it. All were
+settled before the classifier was first fitted, and none was changed
+after a result was seen.
+
+- **Every feature uses only the orders a seat placed inside the
+  window.** The design says "nothing about orders placed before the
+  window" and also defines depth share from the seat's "resting lots".
+  Where the two could differ, the rule wins: an order placed before the
+  window is not counted in the seat's depth share, its imbalance shift,
+  its fills or its traded volume. A cancel of such an order is still an
+  action of the window.
+- **The price move of a window** runs from the mid-quote at the end of
+  its first round to the mid-quote at the end of its last. Starting from
+  the round before the window would leave the feature missing for the
+  first window of a session only, which would encode the round.
+- **`behind_best_share` and `marketable_share`** are shares of all lots
+  ordered in the window. An order placed when the relevant side of the
+  visible book is empty is neither behind nor marketable.
+- **`early_late_flow`** splits a seat's orders into halves by arrival;
+  with an odd number the middle order is in neither half.
+- **`repeat_rate` and `side_switch_rate`** are over consecutive pairs of
+  orders, so they need two orders.
+- **scikit-learn is an optional `analysis` extra.** Running a market
+  does not need it. CI installs it, because the tests fit the
+  classifier. It ships no type information, so mypy is told to skip its
+  imports.
+- **AUC is computed in `detection.py`**, not by scikit-learn, so that
+  the bootstrap over seeds is exact and fast: the wins of each seed's
+  manipulators over each seed's honest seats are counted once, and a
+  resample only reweights them.
+- **The artifact ablation has its own threshold**, the 95th percentile
+  of its own honest scores. It is a different model, so the main
+  classifier's threshold means nothing for it. Its scores are heavily
+  tied, so more than 5% of honest seats can sit at that threshold.
+- **One analysis was added after the results were seen**, and is
+  labelled so wherever it appears: the same out-of-fold scores, keeping
+  only windows that end in rounds 15 to 20. In those windows the
+  manipulator has been active for all five rounds, so nothing about when
+  it started can show. It is a check on the leak controls, not a result
+  of the design.
