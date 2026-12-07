@@ -184,13 +184,11 @@ pytest -q
   checks out `main` and pulls. The owner does not merge by hand. A PR with a
   failing or pending check is never merged; fix it or report it instead.
 - The required checks are `test (3.11)`, `test (3.12)` and
-  `conventional-title`. GitHub does not enforce required checks on a private
-  repository on the free plan, so every merge goes through
-  `scripts/merge_pr.sh <number>`, which waits for those checks on the PR's
-  head commit and merges only if all passed. Never call `gh pr merge`
-  directly. Do not edit a PR's title or description after starting the
-  script. If the repository becomes public or moves to a paid plan, add the
-  same three checks as required status checks on `main`.
+  `conventional-title`. Branch protection on `main` requires them,
+  administrators included, and refuses force pushes and direct pushes
+  without them. Merge with `scripts/merge_pr.sh <number>`, which waits for
+  the checks and squash-merges the commit that was checked. Do not edit a
+  PR's title or description after starting the script.
 
 ### Code
 

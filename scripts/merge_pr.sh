@@ -1,66 +1,42 @@
 #!/usr/bin/env bash
-# Squash-merge a pull request only after its required checks have passed.
+# Squash-merge a pull request once its required checks have passed.
 #
-# GitHub will not enforce required status checks on a private repository on
-# the free plan (branch protection and rulesets both answer 403), so this
-# script enforces the rule from the client side. It:
+# The required checks (`test (3.11)`, `test (3.12)`, `conventional-title`)
+# are enforced by branch protection on `main`, administrators included, so
+# GitHub itself refuses a merge with a failing or pending check. This
+# script only waits for them: it
 #
 #   1. reads the PR's head commit;
-#   2. waits until every required check has reported for that PR and none
-#      is still queued or running (a check re-triggered by editing the PR
-#      counts as pending again);
-#   3. refuses to merge if any required check did not pass;
-#   4. merges with --match-head-commit, so a push made while it was waiting
-#      cannot be merged unchecked.
+#   2. waits for the required checks to be reported, then to finish;
+#   3. merges with --match-head-commit, so a push made while it was
+#      waiting is not merged in place of the commit that was checked.
 #
 # Usage: scripts/merge_pr.sh <pr-number>
 set -euo pipefail
 
-REQUIRED_CHECKS=("test (3.11)" "test (3.12)" "conventional-title")
 POLL_SECONDS=10
-MAX_POLLS=180
+MAX_POLLS=30
 
 pr="${1:?usage: merge_pr.sh <pr-number>}"
 head_sha="$(gh pr view "$pr" --json headRefOid --jq .headRefOid)"
 
-# Prints one of: pass, fail, pending, missing.
-check_state() {
-  local name="$1" buckets
-  buckets="$(gh pr checks "$pr" --json name,bucket \
-    --jq ".[] | select(.name == \"$name\") | .bucket" 2>/dev/null || true)"
-  if [[ -z "$buckets" ]]; then
-    echo missing
-  elif grep -qx pending <<<"$buckets"; then
-    echo pending
-  elif grep -qvx pass <<<"$buckets"; then
-    echo fail
-  else
-    echo pass
-  fi
-}
-
+# A new PR has no checks for a few seconds; --watch would stop at once.
 for ((poll = 1; poll <= MAX_POLLS; poll++)); do
-  waiting=0
-  for name in "${REQUIRED_CHECKS[@]}"; do
-    state="$(check_state "$name")"
-    case "$state" in
-      pass) ;;
-      fail)
-        echo "Required check failed: $name. Not merging PR #$pr."
-        exit 1
-        ;;
-      *) waiting=1 ;;
-    esac
-  done
-  if ((waiting == 0)); then
+  if ! gh pr checks "$pr" --required 2>&1 | grep -q "checks reported"; then
     break
   fi
   if ((poll == MAX_POLLS)); then
-    echo "Required checks did not finish in time. Not merging PR #$pr."
+    echo "No required check was reported. Not merging PR #$pr."
     exit 1
   fi
   sleep "$POLL_SECONDS"
 done
+
+if ! gh pr checks "$pr" --required --watch --interval "$POLL_SECONDS" >/dev/null; then
+  echo "A required check did not pass. Not merging PR #$pr."
+  gh pr checks "$pr" --required || true
+  exit 1
+fi
 
 echo "All required checks passed on $head_sha."
 gh pr merge "$pr" --squash --delete-branch --match-head-commit "$head_sha"

@@ -249,6 +249,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Branch protection on `main` now requires the three CI checks, so
+  `scripts/merge_pr.sh` only waits for them and merges; it no longer
+  judges the checks itself.
 - `llm-homog-liq`, `llm-mixed-liq` and `pilot-homog-liq` now seat
   liquidity traders (urgency 5) in seats 2 and 5 in place of plain
   zero-intelligence traders.
