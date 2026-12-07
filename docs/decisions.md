@@ -1714,3 +1714,23 @@ $1. Written before the calls were read.
   marked as unchecked, in a separate list.
 - **The paper's body is now about 4,500 words**, above the range first
   asked for; the added text was requested.
+
+## 2026-12-07: The six older references
+
+- **Checked against RePEc records, not publishers' pages.** JSTOR, the
+  University of Chicago Press and ScienceDirect each refused an
+  automated fetch. The RePEc (IDEAS) record of each article gave
+  title, authors, journal, year, volume, issue and pages; Crossref
+  confirmed four of the six. Kyle (1985) and Kagel and Levin (1986)
+  rest on the RePEc record alone.
+- **Which Plott and Sunder paper, and which artificial stock market
+  paper,** was not fixed by the notes, which give names only. The 1988
+  Econometrica paper is the one on aggregation of diverse information,
+  which is what the notes describe. For the artificial stock market
+  the reference is LeBaron, Arthur and Palmer (1999); its record does
+  not use the words "Santa Fe", so the paper no longer does either.
+- **Sentences were cut back to what the records show.** "Noisy private
+  signals" for Kagel and Levin, "double-auction" for Smith, Suchanek
+  and Williams, and "the standard model of informed trading and market
+  making" for Kyle were not supported by an abstract and were reworded.
+  None of the six had to be removed.

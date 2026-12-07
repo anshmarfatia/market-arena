@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   by the owner, and its References section lists them. Each title,
   author list and year was checked against its page; each paper is
   described only as far as its abstract goes.
+- The paper's six older references now carry full citations, each
+  checked against a library record; the unchecked list is gone, and
+  the sentences about those works say only what the records support.
 
 ## [1.0.0] - 2026-12-07
 

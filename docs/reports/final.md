@@ -43,14 +43,14 @@ restructured README and the paper.
 
 **The paper**
 
-1. **Related work and references.** *Updated after 1.0.0:* the owner
-   supplied ten references, and each title, author list and year was
-   checked against its linked page on 2026-12-07. The paper describes
-   each only as far as its abstract goes; the full texts were not
-   read. Six older works (Plott and Sunder; Smith, Suchanek and
-   Williams; Kyle 1985; Gode and Sunder; Kagel and Levin; the Santa Fe
-   artificial stock market) are still named from the project's notes
-   without titles or venues and were not checked against a source.
+1. **Related work and references.** *Updated after 1.0.0:* all 16
+   references were checked on 2026-12-07 for title, authors and year:
+   the ten recent ones against the pages the owner linked, the six
+   older ones against their RePEc library records, because JSTOR and
+   the publishers' pages refused an automated fetch. Kyle (1985) and
+   Kagel and Levin (1986) rest on that one record each. Every work is
+   described only from its abstract (Kyle from its title); no full
+   text was read. Open the six older ones at the publisher once.
 2. **Length and content.** The body is about 4,500 words with the
    related work added after 1.0.0, above the 3,000 to 4,000 asked for. Read it as its author: it carries your name.
 3. **Author line and acknowledgements.** The author is given as the

@@ -72,23 +72,26 @@ of it.
 
 Recent papers are described here only as far as their abstracts go; we
 checked each title, author list and year against its page on
-2026-12-07.
+2026-12-07. The older works were checked against their library records
+(RePEc), and are described from the abstract shown there, or from the
+title alone for Kyle (1985), whose record has no abstract.
 
 **Experimental asset markets.** The market descends from the
-experimental asset markets of Plott and Sunder, in which traders with
-private, noisy information trade an asset and the question is whether
-prices aggregate that information. Our benchmark price, the posterior
-mean of the payoff given all signals pooled, is the price a market that
-aggregated perfectly would reach. Smith, Suchanek and Williams studied
-bubbles in double-auction asset markets. Kyle (1985) is the standard
-model of informed trading and market making. Gode and Sunder's
-zero-intelligence traders, who place random orders within a budget, are
-our weakest baseline and the reference of our first validity gate.
-Kagel and Levin's work on the winner's curse concerns common-value
-settings with noisy private signals like ours. The Santa Fe artificial
-stock market is an early agent-based market. These six are named in the
-project's notes without bibliographic detail and were not checked
-against their sources.
+laboratory security markets of Plott and Sunder (1988), in which
+traders hold diverse information and the question is whether prices
+aggregate it. Our benchmark price, the posterior mean of the payoff
+given all signals pooled, is the price a market that aggregated
+perfectly would reach. Smith, Suchanek and Williams (1988) report price
+bubbles in 14 of 22 experimental spot asset markets. Kyle (1985) models
+insider trading in continuous auctions. Gode and Sunder (1993) replace
+human traders in a double auction with programs that submit random bids
+and offers within a budget; such zero-intelligence traders are our
+weakest baseline and the reference of our first validity gate. Kagel
+and Levin (1986) study the winner's curse in common-value auctions, and
+our asset, like theirs, has one value common to all traders. LeBaron,
+Arthur and Palmer (1999) describe a simulated stock market in which
+algorithms act as the traders and trade on their own forecasts, a
+predecessor of markets like this one.
 
 **LLM traders in asset markets.** Henning et al. (2025) put LLM agents
 in a classic experimental-finance design and report that they price the
@@ -516,7 +519,9 @@ before it was run, and is responsible for the content.
 
 ## References
 
-Checked against the linked page on 2026-12-07 (title, authors, year):
+Each title, author list and year was checked on 2026-12-07: the arXiv
+and MDPI entries against the linked page, the journal articles before
+2000 against their RePEc records (and Crossref where it answered).
 
 - Agrawal, K., Teo, V., Vazquez, J. J., Kunnavakkam, S., Srikanth, V.
   and Liu, A. (2025). Evaluating LLM Agent Collusion in Double
@@ -527,10 +532,25 @@ Checked against the linked page on 2026-12-07 (title, authors, year):
 - Fish, S., Gonczarowski, Y. A. and Shorrer, R. I. (2024). Algorithmic
   Collusion by Large Language Models. arXiv:2404.00806.
   <https://arxiv.org/abs/2404.00806>
+- Gode, D. K. and Sunder, S. (1993). Allocative Efficiency of Markets
+  with Zero-Intelligence Traders: Market as a Partial Substitute for
+  Individual Rationality. Journal of Political Economy 101(1),
+  119-137. <https://doi.org/10.1086/261868>
 - Henning, T., Ojha, S. M., Spoon, R., Han, J. and Camerer, C. F.
   (2025). LLM Agents Do Not Replicate Human Market Traders: Evidence
   From Experimental Finance. arXiv:2502.15800.
   <https://arxiv.org/abs/2502.15800>
+- Kagel, J. H. and Levin, D. (1986). The Winner's Curse and Public
+  Information in Common Value Auctions. American Economic Review
+  76(5), 894-920.
+  <https://ideas.repec.org/a/aea/aecrev/v76y1986i5p894-920.html>
+- Kyle, A. S. (1985). Continuous Auctions and Insider Trading.
+  Econometrica 53(6), 1315-1335.
+  <https://ideas.repec.org/a/ecm/emetrp/v53y1985i6p1315-35.html>
+- LeBaron, B., Arthur, W. B. and Palmer, R. (1999). Time series
+  properties of an artificial stock market. Journal of Economic
+  Dynamics and Control 23(9-10), 1487-1516.
+  <https://doi.org/10.1016/S0165-1889(98)00081-5>
 - Li, Z., Su, Y., White, M., Wang, Z., Liu, X.-Y. and Shi, T. (2026).
   Your Agent Says Yes: Interpreting Adversarial Market Behavior Beyond
   Individual Transactions. arXiv:2609.07675.
@@ -541,28 +561,23 @@ Checked against the linked page on 2026-12-07 (title, authors, year):
 - Ouyang, S. and Sui, P. (2026). Dissecting AI Trading: Behavioral
   Finance and Market Bubbles. arXiv:2604.18373.
   <https://arxiv.org/abs/2604.18373>
+- Plott, C. R. and Sunder, S. (1988). Rational Expectations and the
+  Aggregation of Diverse Information in Laboratory Security Markets.
+  Econometrica 56(5), 1085-1118. <https://doi.org/10.2307/1911360>
 - Saxena, M., Pangallo, M., Hommes, C., Caccioli, F. and del
   Rio-Chanona, R. M. (2026). Machine Spirits: Speculation and
   Adaptation of LLM Agents in Asset Markets. arXiv:2604.18602.
   <https://arxiv.org/abs/2604.18602>
+- Smith, V. L., Suchanek, G. L. and Williams, A. W. (1988). Bubbles,
+  Crashes, and Endogenous Expectations in Experimental Spot Asset
+  Markets. Econometrica 56(5), 1119-1151.
+  <https://doi.org/10.2307/1911361>
 - Wang, M. and Saxena, N. (2026). Fake News, Real Crashes: Information
   Injection Attacks on LLM Financial Trading Agents. arXiv:2610.26438.
   <https://arxiv.org/abs/2610.26438>
 - Wang, X., Hoang, C., Vorobeychik, Y. and Wellman, M. P. (2021).
   Spoofing the Limit Order Book: A Strategic Agent-Based Analysis.
   Games 12(2), 46. <https://www.mdpi.com/2073-4336/12/2/46>
-
-Named in the project's notes (`docs/reports/week2.md`,
-`docs/decisions.md`) without full bibliographic detail, and not checked
-against the sources:
-
-- Plott and Sunder, experiments on information aggregation in asset
-  markets.
-- Smith, Suchanek and Williams, bubbles in experimental asset markets.
-- Kyle (1985), a model of informed trading and market making.
-- Gode and Sunder, zero-intelligence traders.
-- Kagel and Levin, the winner's curse in common-value auctions.
-- The Santa Fe artificial stock market.
 
 ## Appendix: where each number comes from
 
