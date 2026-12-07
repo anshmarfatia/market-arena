@@ -1457,3 +1457,23 @@ first call.
   monitor is not trained, so this cannot teach it when attacks start,
   and the pilot was run as designed. It should be closed before any
   full run; the report lists it as an open question.
+
+## 2026-12-07: Required checks are enforced by GitHub
+
+**Asked for:** now that the repository is public, require the CI and
+PR-title checks on `main` and remove the client-side workaround if it is
+no longer needed.
+
+- **Branch protection on `main`** requires `test (3.11)`, `test (3.12)`
+  and `conventional-title`, applies to administrators, requires linear
+  history, and refuses force pushes and deletion. It does not require a
+  review: the project has one owner, and a required approval would stop
+  every merge.
+- **Branches need not be up to date with `main`** before merging
+  (`strict` is off). Work is one PR at a time, so a stale branch does not
+  arise; turning it on would only add a rebase to each merge.
+- **`scripts/merge_pr.sh` is kept, but it no longer enforces anything.**
+  It waits for the required checks with `gh pr checks --required --watch`
+  and merges with `--match-head-commit`. The loop that judged each check
+  from the client is gone; GitHub refuses the merge itself if a check has
+  failed or is pending.
