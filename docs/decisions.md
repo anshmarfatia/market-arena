@@ -1894,3 +1894,30 @@ The replay files and `stories.json` are again unchanged.
   directly under the scene, so both fit one phone screen above the
   fixed controls; a button opens it to full size with its captions
   and the comparison switch.
+
+## Viewer, third pass: the phone screen (2026-12-08)
+
+- **One screen on a phone.** Below 820 px the order is title, scene,
+  sentence and key-moment caption, slim chart. The scene's height is
+  `clamp(10rem, 100dvh - 34.5rem, 22rem)`: what the screen leaves after
+  the title, three lines of sentence, three of caption, the slim chart
+  and the fixed controls, with about 30 px to spare for other fonts. A
+  Playwright test checks every key moment of the four attack sessions
+  at 375 by 812 and 390 by 844. On a shorter phone the scene stops at
+  10 rem and the chart can fall below the controls.
+- **The story moves with the average.** The owner asked for the "This
+  is one session" line below the chart. The story paragraph went with
+  it: left under the title it takes the room of a third of the scene.
+  On a wide screen both stay under the title.
+- **The legend is behind a button on a phone** and opens over the
+  scene, so opening it moves nothing. On a wide screen it stays in the
+  bar under the scene.
+- **Two averages from the weekly reports.** `final.md` gives no figure
+  for the far spoof or the randomized pump. The far spoof's is the Gate
+  2 row of `week4.md`, shown with the Holm-corrected interval as the
+  large pump's is. The randomized pump's is the mid-quote row of
+  section 3.5 of `week7.md`, which that report calls descriptive: it
+  is over each attacker's own rounds and has no correction. The line
+  on the page does not say this; it says the interval includes no
+  effect. `averages.json` names the report beside each quote and the
+  test reads that report.

@@ -62,6 +62,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   checked against a library record; the unchecked list is gone, and
   the sentences about those works say only what the records support.
 
+- The viewer on a phone: the scene is shorter, the legend is behind a
+  "Legend" button, and the story and the line about the average come
+  after the chart, so that the title, the scene, the round's sentence
+  with its key-moment caption and the slim chart fit one screen above
+  the fixed controls at every key moment (tested at 375 by 812 and 390
+  by 844).
+- The viewer's average line for the far spoof and the randomized pump
+  now gives the figures of `docs/reports/week4.md` (-0.013, corrected
+  interval [-0.028, +0.000]) and `week7.md` (+0.005 [-0.011, +0.020],
+  descriptive); `averages.json` names the report of each figure.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

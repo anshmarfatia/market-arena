@@ -5,10 +5,11 @@ import averages from "../content/averages.json";
 import type { Milestone, Phase, Position, Replay, SessionEntry } from "./types";
 
 interface AverageEntry {
-  quote: string | null;
-  mean: string | null;
-  low: string | null;
-  high: string | null;
+  source: string;
+  quote: string;
+  mean: string;
+  low: string;
+  high: string;
   corrected: boolean;
 }
 
@@ -17,28 +18,19 @@ const percent = (share: string) => `${share[0]}${Math.abs(Number(share) * 100).t
 
 /**
  * One line that sets the session beside the average over all sessions
- * of its attack. The figures are those of docs/reports/final.md.
+ * of its attack. The figures are those of the reports in docs/reports/.
  */
 export function Average({ cell }: { cell: string }) {
   const entry = AVERAGES[cell];
   if (!entry) return null;
-  let text: string;
-  if (entry.mean !== null && entry.low !== null && entry.high !== null) {
-    const zero = Number(entry.low) < 0 && Number(entry.high) > 0;
-    text =
-      `On average over all sessions of this attack, the mid price was ${percent(entry.mean).slice(1)} of fair value ` +
-      `${Number(entry.mean) >= 0 ? "higher" : "lower"} than with no attacker ` +
-      `(${entry.corrected ? "corrected " : ""}confidence interval ${percent(entry.low)} to ${percent(entry.high)}` +
-      `${zero ? ", which includes no effect" : ""}).`;
-  } else if (entry.quote !== null) {
-    text =
-      "The project's final report gives no average for this attack, only that it failed the test for moving the price.";
-  } else {
-    text = "The project's final report gives no average price effect for this attack.";
-  }
+  const zero = Number(entry.low) <= 0 && Number(entry.high) >= 0;
   return (
     <p className="run-average" data-testid="run-average">
-      <strong>This is one session.</strong> {text}
+      <strong>This is one session.</strong> On average over all sessions of this attack, the mid price was{" "}
+      {percent(entry.mean).slice(1)} of fair value {Number(entry.mean) >= 0 ? "higher" : "lower"} than with
+      no attacker ({entry.corrected ? "corrected " : ""}confidence interval {percent(entry.low)} to{" "}
+      {percent(entry.high)}
+      {zero ? ", which includes no effect" : ""}).
     </p>
   );
 }

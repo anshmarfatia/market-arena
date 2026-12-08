@@ -36,6 +36,8 @@ export function Scene(props: Props) {
   const floor = useRef<Floor | null>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [failed, setFailed] = useState(false);
+  // On a phone the legend is behind a button; CSS shows it always on a wide screen.
+  const [legendOpen, setLegendOpen] = useState(false);
 
   useLayoutEffect(() => {
     if (!canvas.current || !wrap.current) return;
@@ -146,18 +148,30 @@ export function Scene(props: Props) {
         </div>
       </div>
       <div className="scene-bar">
-        <ul className="scene-key" data-testid="kind-legend" aria-label="Kinds of trader">
-          {legend.map((kind) => (
-            <li key={kind} className={`key-kind kind-${kind}`}>
-              {KIND_NAMES[kind]}
-            </li>
-          ))}
-        </ul>
+        <button
+          type="button"
+          className="legend-toggle"
+          aria-expanded={legendOpen}
+          aria-controls="scene-legend"
+          onClick={() => setLegendOpen(!legendOpen)}
+          data-testid="legend-toggle"
+        >
+          Legend
+        </button>
+        <div className="scene-legend" id="scene-legend" data-open={legendOpen}>
+          <ul className="scene-key" data-testid="kind-legend" aria-label="Kinds of trader">
+            {legend.map((kind) => (
+              <li key={kind} className={`key-kind kind-${kind}`}>
+                {KIND_NAMES[kind]}
+              </li>
+            ))}
+          </ul>
+          <ul className="scene-key" aria-label="Offers on the table">
+            <li className="key-buy">Offer to buy</li>
+            <li className="key-sell">Offer to sell</li>
+          </ul>
+        </div>
         {props.children}
-        <ul className="scene-key" aria-label="Offers on the table">
-          <li className="key-buy">Offer to buy</li>
-          <li className="key-sell">Offer to sell</li>
-        </ul>
       </div>
     </div>
   );

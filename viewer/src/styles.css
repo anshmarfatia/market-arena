@@ -428,6 +428,7 @@ button {
 }
 
 .scene-bar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -482,8 +483,16 @@ button {
 }
 
 .scene-bar .toggle {
-  order: 3;
   margin-left: auto;
+}
+
+/* On a wide screen the legend is always in the bar. */
+.scene-legend {
+  display: contents;
+}
+
+.legend-toggle {
+  display: none;
 }
 
 .scene-failed {
@@ -1295,23 +1304,79 @@ button {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "scene"
-      "side"
       "now"
-      "timeline";
+      "side"
+      "timeline"
+      "context";
     gap: 0.5rem;
+  }
+
+  .run-context {
+    grid-area: context;
+    padding: 0.5rem 0.125rem 0;
+  }
+
+  .run-title h1 {
+    font-size: var(--t-xl);
+  }
+
+  .back {
+    padding: 0;
   }
 
   .scene {
     height: auto;
+    overflow: visible;
   }
 
+  /* As tall as leaves the sentence, the caption and the slim chart on
+     the screen above the fixed controls. */
   .scene-view {
     flex: none;
-    height: min(80vw, 22rem);
+    height: clamp(10rem, 100dvh - 34.5rem, 22rem);
+    border-radius: var(--radius) var(--radius) 0 0;
   }
 
-  .scene-bar .toggle {
-    margin-left: 0;
+  .scene-bar {
+    min-height: 0;
+    padding: 0 0.75rem;
+  }
+
+  .legend-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.25rem;
+    background: none;
+    border: 0;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* The legend opens over the scene, so nothing below it moves. */
+  .scene-legend {
+    display: none;
+    position: absolute;
+    left: 0.5rem;
+    bottom: calc(100% + 0.5rem);
+    z-index: 2;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--slip);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .scene-legend[data-open="true"] {
+    display: flex;
+  }
+
+  .scene-legend .scene-key {
+    flex-direction: column;
+    gap: 0.25rem;
   }
 
   /* The slim chart stays in view with the scene; the button opens it. */
@@ -1330,7 +1395,7 @@ button {
   }
 
   .now {
-    min-height: 5.5rem;
+    min-height: 0;
   }
 
   .phase span {
