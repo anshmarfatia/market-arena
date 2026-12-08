@@ -44,9 +44,15 @@ python scripts/export_viewer.py
 ```
 
 `content/averages.json` holds the average effect of each attack over all
-its sessions, copied from `docs/reports/final.md` with the passage each
-figure comes from; `tests/test_viewer_averages.py` checks them against the
-report.
+its sessions, copied from `docs/reports/` (`final.md`, and `week4.md` and
+`week7.md` for the far spoof and the randomized pump) with the report and
+the passage each figure comes from; `tests/test_viewer_averages.py` checks
+them against that report.
+
+On a phone the title, the scene, the round's sentence with its key-moment
+caption and the slim chart fit one screen above the fixed controls (tested
+at 375 by 812 and 390 by 844); the legend is behind a "Legend" button and
+the story and the average come after the chart.
 
 The titles, the three-sentence stories and the phase texts in
 `content/stories.json` were written by hand from the sessions of seed 17.

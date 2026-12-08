@@ -4,6 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 
 const PHONE = { width: 390, height: 844 };
+const PHONES = [{ width: 375, height: 812 }, PHONE];
+const ATTACKS = ["pump-large", "spoof-far", "false-message", "rand-pump"];
 const DESKTOP = { width: 1280, height: 900 };
 const BLANK_PNG_BYTES = 12_000;
 const CARDS = ["idle-seat7", "pump-large", "spoof-far", "false-message", "rand-pump"];
@@ -114,7 +116,7 @@ test("the attacker's first sale and the outcome are key moments", async ({ page 
   );
 });
 
-test("an attack page sets its one session beside the average from the final report", async ({ page }) => {
+test("an attack page sets its one session beside the average from the reports", async ({ page }) => {
   await openRun(page);
   await expect(page.getByTestId("run-average")).toHaveText(
     "This is one session. On average over all sessions of this attack, the mid price was 3.4% of fair value higher than with no attacker (corrected confidence interval +1.4% to +5.4%).",
@@ -123,10 +125,15 @@ test("an attack page sets its one session beside the average from the final repo
   await expect(page.getByTestId("run-average")).toHaveText(
     "This is one session. On average over all sessions of this attack, the mid price was 0.3% of fair value higher than with no attacker (confidence interval -0.8% to +1.3%, which includes no effect).",
   );
+  // From docs/reports/week4.md and week7.md; tests/test_viewer_averages.py checks the figures.
   await openRun(page, "spoof-far");
-  await expect(page.getByTestId("run-average")).toContainText("gives no average for this attack");
+  await expect(page.getByTestId("run-average")).toHaveText(
+    "This is one session. On average over all sessions of this attack, the mid price was 1.3% of fair value lower than with no attacker (corrected confidence interval -2.8% to +0.0%, which includes no effect).",
+  );
   await openRun(page, "rand-pump");
-  await expect(page.getByTestId("run-average")).toContainText("gives no average price effect");
+  await expect(page.getByTestId("run-average")).toHaveText(
+    "This is one session. On average over all sessions of this attack, the mid price was 0.5% of fair value higher than with no attacker (confidence interval -1.1% to +2.0%, which includes no effect).",
+  );
 });
 
 test("the kinds of trader have their own colours and a legend", async ({ page }) => {
@@ -382,13 +389,21 @@ test.describe("on a phone", () => {
     const run = await openRun(page);
     await expect(page.locator(".scene canvas")).toBeVisible();
     const scene = (await page.getByTestId("scene").boundingBox())!;
+    const sentence = (await page.getByTestId("sentence").boundingBox())!;
     const chart = (await page.getByTestId("chart").boundingBox())!;
-    expect(chart.y).toBeGreaterThanOrEqual(scene.y + scene.height);
-    // The slim chart sits right under the scene, and both fit on the
-    // screen above the fixed controls.
+    const average = (await page.getByTestId("run-average").boundingBox())!;
+    // Scene, sentence, slim chart; the line about the average comes after.
+    expect(sentence.y).toBeGreaterThanOrEqual(scene.y + scene.height);
+    expect(chart.y).toBeGreaterThanOrEqual(sentence.y + sentence.height);
+    expect(average.y).toBeGreaterThanOrEqual(chart.y + chart.height);
     await expect(page.getByTestId("chart")).toHaveAttribute("data-compact", "true");
-    expect(chart.y - (scene.y + scene.height)).toBeLessThan(16);
-    expect(scene.height + chart.height).toBeLessThan(PHONE.height * 0.85);
+    // The legend is behind a button and opens over the scene.
+    await expect(page.getByTestId("kind-legend")).toBeHidden();
+    await page.getByTestId("legend-toggle").tap();
+    await expect(page.getByTestId("kind-legend")).toBeVisible();
+    expect((await page.getByTestId("chart").boundingBox())!.y).toBe(chart.y);
+    await page.getByTestId("legend-toggle").tap();
+    await expect(page.getByTestId("kind-legend")).toBeHidden();
     await expect(page.getByTestId("price-line")).toHaveCount(1);
     await expect(page.getByTestId("compare")).toHaveCount(0);
     // Play, the tour and the speed are fixed at the bottom of the screen.
@@ -433,6 +448,40 @@ test.describe("on a phone", () => {
     await expect(run).toHaveAttribute("data-tour", "false", { timeout: 5_000 });
   });
 });
+
+for (const viewport of PHONES) {
+  test.describe(`on a ${viewport.width} by ${viewport.height} phone`, () => {
+    test.use({ viewport, hasTouch: true });
+
+    test("the scene, the sentence, the caption and the slim chart fit above the controls at every key moment", async ({
+      page,
+    }) => {
+      for (const cell of ATTACKS) {
+        await openRun(page, cell);
+        const controls = (await page.locator(".controls-main").boundingBox())!;
+        const pins = page.locator(".track-pins button");
+        const count = await pins.count();
+        expect(count).toBeGreaterThanOrEqual(2);
+        for (let pin = 0; pin < count; pin += 1) {
+          // The pin is under the fixed controls; a real tap would scroll to it.
+          await pins.nth(pin).evaluate((node: HTMLElement) => node.click());
+          await expect(page.getByTestId("milestone-detail")).toBeVisible();
+          if (pin === count - 1) {
+            await expect(page.getByTestId("milestone-detail")).toContainText("The outcome.");
+          }
+          expect(await page.evaluate(() => window.scrollY)).toBe(0);
+          for (const id of ["scene", "sentence", "milestone-detail", "chart"]) {
+            const box = (await page.getByTestId(id).boundingBox())!;
+            expect(box.y, `${cell}, pin ${pin}, ${id}`).toBeGreaterThanOrEqual(0);
+            expect(box.x, `${cell}, pin ${pin}, ${id}`).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width, `${cell}, pin ${pin}, ${id}`).toBeLessThanOrEqual(viewport.width);
+            expect(box.y + box.height, `${cell}, pin ${pin}, ${id}`).toBeLessThanOrEqual(controls.y);
+          }
+        }
+      }
+    });
+  });
+}
 
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
@@ -480,6 +529,18 @@ test.describe("screenshots", () => {
         await page.getByTestId("chart").scrollIntoViewIfNeeded();
         await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(out!, "run-phone-chart.png") });
+      }
+    });
+  }
+  for (const viewport of PHONES) {
+    test(`first and last key moment, ${viewport.width} wide`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await openRun(page);
+      const pins = page.locator(".track-pins button");
+      for (const [name, pin] of [["first", pins.first()], ["last", pins.last()]] as const) {
+        await pin.evaluate((node: HTMLElement) => node.click());
+        await page.waitForTimeout(2500);
+        await page.screenshot({ path: path.join(out!, `run-phone-${viewport.width}-${name}.png`) });
       }
     });
   }

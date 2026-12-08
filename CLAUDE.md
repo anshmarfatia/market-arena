@@ -132,8 +132,8 @@ short paper. Correctness and reproducibility matter more than speed.
   `viewer/public/data/` from saved sessions and the hand-written
   stories in `viewer/content/stories.json` (seed 17);
   `viewer/content/averages.json` holds each attack's average effect as
-  `docs/reports/final.md` states it (`tests/test_viewer_averages.py`
-  guards it)
+  `docs/reports/final.md`, `week4.md` or `week7.md` states it
+  (`tests/test_viewer_averages.py` guards it)
 - `viewer/` the narrative viewer: Vite, React, TypeScript, Three.js;
   built to static files, published under `/viewer/` on GitHub Pages
   and deployable to Vercel (`vercel.json`). Its browser tests are

@@ -241,6 +241,19 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
   // The camera goes to a key moment only when the replay rests on it.
   const focus = roundDone && !playing ? focusFor(replay, moments, position.round) : null;
 
+  // The story and the average: under the title, or under the chart on a
+  // phone, where the screen is kept for the scene.
+  const context = (
+    <div className="run-context">
+      <p className="run-story" data-testid="run-story">
+        {entry.story.map((sentence) => (
+          <span key={sentence}>{sentence} </span>
+        ))}
+      </p>
+      {!quiet && <Average cell={entry.cell} />}
+    </div>
+  );
+
   return (
     <main
       className={`page run${selected !== null ? " has-sheet" : ""}`}
@@ -256,12 +269,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
         </a>
         <div className="run-title">
           <h1>{entry.title}</h1>
-          <p className="run-story" data-testid="run-story">
-            {entry.story.map((sentence) => (
-              <span key={sentence}>{sentence} </span>
-            ))}
-          </p>
-          {!quiet && <Average cell={entry.cell} />}
+          {!stacked && context}
         </div>
       </header>
 
@@ -363,6 +371,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
           onMilestone={toMilestone}
           onSpeed={setSpeed}
         />
+        {stacked && context}
       </div>
 
       <Panels

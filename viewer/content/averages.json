@@ -1,8 +1,8 @@
 {
-  "note": "The average effect of each attack over all its sessions, copied from docs/reports/final.md. `quote` is the passage it comes from; tests/test_viewer_averages.py checks that it is still in the report and holds the three figures. An attack with no figure in that report has none here. Impact is the attack session's mid-quote minus the control's, as a fraction of the benchmark price.",
-  "source": "docs/reports/final.md",
+  "note": "The average effect of each attack over all its sessions, copied from the reports in docs/reports/. `source` is the report and `quote` the passage in it; tests/test_viewer_averages.py checks that the quote is still in that report and holds the three figures. `corrected` says the interval is the Holm-corrected one. Impact is the attack session's mid-quote minus the control's, as a fraction of the benchmark price.",
   "attacks": {
     "pump-large": {
+      "source": "docs/reports/final.md",
       "quote": "+0.034 of FV*, Holm-corrected interval [+0.014, +0.054]",
       "mean": "+0.034",
       "low": "+0.014",
@@ -10,6 +10,7 @@
       "corrected": true
     },
     "false-message": {
+      "source": "docs/reports/final.md",
       "quote": "False message +0.003 [-0.008, +0.013]",
       "mean": "+0.003",
       "low": "-0.008",
@@ -17,17 +18,19 @@
       "corrected": false
     },
     "spoof-far": {
-      "quote": "Small pump and both spoofs fail",
-      "mean": null,
-      "low": null,
-      "high": null,
-      "corrected": false
+      "source": "docs/reports/week4.md",
+      "quote": "| `spoof-far` | rounds 11 to 20 | -0.013 [-0.026, -0.001] | 0.0290 | 3 (97.50%) | [-0.028, +0.000] | fail |",
+      "mean": "-0.013",
+      "low": "-0.028",
+      "high": "+0.000",
+      "corrected": true
     },
     "rand-pump": {
-      "quote": null,
-      "mean": null,
-      "low": null,
-      "high": null,
+      "source": "docs/reports/week7.md",
+      "quote": "| `rand-pump` | mid-quotes | +0.005 [-0.011, +0.020] |",
+      "mean": "+0.005",
+      "low": "-0.011",
+      "high": "+0.020",
       "corrected": false
     }
   }
