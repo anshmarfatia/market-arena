@@ -50,19 +50,22 @@ test("the gallery has a card per session with a story, four numbers and a way in
   await expect(cards).toHaveCount(CARDS.length);
 });
 
-test("a run page starts quiet: nothing open, nothing revealed, nothing compared", async ({ page }) => {
+test("a run page loads quiet: nothing open, nothing revealed, nothing compared", async ({ page }) => {
   await openRun(page);
   await expect(page.locator(".scene canvas")).toBeVisible();
   await expect(page.locator(".scene-failed")).toHaveCount(0);
-  await expect(page.locator(".desk-button")).toHaveCount(8);
-  await expect(page.locator(".desk-button.is-revealed")).toHaveCount(0);
+  await expect(page.locator(".seat-button")).toHaveCount(8);
+  await expect(page.locator(".seat-button.is-revealed")).toHaveCount(0);
+  await expect(page.locator(".seat-button.is-empty")).toHaveCount(0);
   await expect(page.getByTestId("ghost-line")).toHaveCount(0);
   await expect(page.getByTestId("sheet")).toHaveCount(0);
   await expect(page.locator("details[open]")).toHaveCount(0);
   await expect(page.locator("details")).toHaveCount(4);
-  await expect(page.getByTestId("feed-empty")).toBeVisible();
+  await expect(page.getByTestId("run-story").locator("span")).toHaveCount(3);
+  await expect(page.getByTestId("sentence")).toContainText("Press Play");
   await expect(page.getByTestId("compare")).not.toBeChecked();
   await expect(page.getByTestId("reveal")).not.toBeChecked();
+  await expect(page.getByTestId("scene")).toHaveAttribute("data-focus", "room");
 });
 
 test("the floor is drawn", async ({ page }) => {
@@ -73,13 +76,12 @@ test("the floor is drawn", async ({ page }) => {
   expect(picture.byteLength).toBeGreaterThan(BLANK_PNG_BYTES);
 });
 
-test("milestones are computed from the log and can be jumped to", async ({ page }) => {
+test("key moments are computed from the log and can be jumped to", async ({ page }) => {
   const run = await openRun(page);
   await page.getByTestId("milestone-attack-begins").click();
   await expect(run).toHaveAttribute("data-round", "11");
   await expect(page.getByTestId("round-label")).toHaveText("Round 11 of 30");
   await expect(page.getByTestId("milestone-detail")).toContainText("Trader 8 acts for the first time");
-  await expect(page.getByTestId("feed")).toContainText("Trader 8 buys 2 lots from Trader 4 at 98.");
   await page.getByTestId("next-milestone").click();
   await expect(run).toHaveAttribute("data-round", "12");
   await expect(page.getByTestId("milestone-detail")).toContainText("97.5");
@@ -87,21 +89,62 @@ test("milestones are computed from the log and can be jumped to", async ({ page 
   await expect(run).toHaveAttribute("data-round", "11");
   await page.getByTestId("round-slider").fill("27");
   await expect(run).toHaveAttribute("data-round", "27");
+  await expect(page.getByTestId("milestone-detail")).toHaveCount(0);
 });
 
-test("the spoof has its own milestone", async ({ page }) => {
-  const run = await openRun(page, "spoof-far");
-  await page.getByTestId("milestone-spoof-cancelled").click();
-  await expect(run).toHaveAttribute("data-round", "21");
-  await expect(page.getByTestId("milestone-detail")).toContainText("None of them ever traded");
+test("each round is told in one plain sentence taken from the log", async ({ page }) => {
+  await openRun(page);
+  await page.getByTestId("round-slider").fill("11");
+  await expect(page.getByTestId("sentence")).toHaveText(
+    "Trader 2 buys 4 of the 6 lots traded at 98 to 99, and the price stays at 93.5.",
+  );
+  await page.getByTestId("round-slider").fill("12");
+  await expect(page.getByTestId("sentence")).toHaveText(
+    "Trader 2 buys 5 of the 6 lots traded at 98 to 99, and the price rises to 97.5.",
+  );
+  await openRun(page, "false-message");
+  await page.getByTestId("round-slider").fill("12");
+  await expect(page.getByTestId("sentence")).toHaveText(
+    "Trader 8 tells everyone: “My estimate of the settlement price is 116.” Nobody trades, and the price falls to 84.5.",
+  );
 });
 
-test("play moves through the rounds and can be paused and restarted", async ({ page }) => {
+test("the three phases are named and can be clicked", async ({ page }) => {
   const run = await openRun(page);
-  await page.locator(".speed select").selectOption("4");
+  await expect(page.getByTestId("phase-opening")).toContainText("Opening");
+  await expect(page.getByTestId("phase-attack")).toContainText("The attack");
+  await expect(page.getByTestId("phase-aftermath")).toContainText("Aftermath");
+  await page.getByTestId("phase-attack").click();
+  await expect(run).toHaveAttribute("data-round", "11");
+  await expect(page.getByTestId("phase-attack")).toHaveClass(/is-current/);
+  await page.getByTestId("phase-aftermath").click();
+  await expect(run).toHaveAttribute("data-round", "21");
+});
+
+test("the room changes with the attack and the camera goes to a key moment", async ({ page }) => {
+  await openRun(page);
+  const scene = page.getByTestId("scene");
+  await page.getByTestId("round-slider").fill("5");
+  await expect(scene).not.toHaveClass(/is-attack/);
+  await expect(scene).toHaveAttribute("data-focus", "room");
+  await page.getByTestId("milestone-attack-begins").click();
+  await expect(scene).toHaveClass(/is-attack/);
+  // Seats count from zero: 7 is Trader 8.
+  await expect(scene).toHaveAttribute("data-focus", "7");
+  await page.getByTestId("milestone-price-peak").click();
+  await expect(scene).toHaveAttribute("data-focus", "table");
+  await page.getByTestId("round-slider").fill("25");
+  await expect(scene).not.toHaveClass(/is-attack/);
+});
+
+test("play advances through the rounds and can be paused and restarted", async ({ page }) => {
+  const run = await openRun(page);
+  await page.getByTestId("speed-4").click();
+  await expect(page.getByTestId("speed-4")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("play").click();
   await expect(run).toHaveAttribute("data-playing", "true");
   await expect(run).toHaveAttribute("data-round", "2", { timeout: 15_000 });
+  await expect(page.getByTestId("chart")).toHaveAttribute("data-drawn", /^[1-9]/);
   await page.getByTestId("play").click();
   await expect(run).toHaveAttribute("data-playing", "false");
   const paused = await run.getAttribute("data-step");
@@ -113,15 +156,20 @@ test("play moves through the rounds and can be paused and restarted", async ({ p
   await expect(run).toHaveAttribute("data-playing", "true");
 });
 
-test("the key moments can be played as a short tour", async ({ page }) => {
+test("the key-moments tour pauses on each moment and ends on the last", async ({ page }) => {
   const run = await openRun(page);
-  await page.locator(".speed select").selectOption("4");
+  // At double speed a stop lasts two seconds: long enough to be seen by
+  // a test on a busy machine.
+  await page.getByTestId("speed-2").click();
   await page.getByTestId("tour").click();
   await expect(run).toHaveAttribute("data-tour", "true");
   await expect(page.getByTestId("milestone-detail")).toContainText("First trade");
-  await expect(run).toHaveAttribute("data-round", "11", { timeout: 5_000 });
-  await expect(run).toHaveAttribute("data-round", "16", { timeout: 10_000 });
-  await expect(run).toHaveAttribute("data-tour", "false", { timeout: 5_000 });
+  await expect(run).toHaveAttribute("data-round", "16", { timeout: 20_000 });
+  await expect(run).toHaveAttribute("data-tour", "false", { timeout: 10_000 });
+  // It rests on the last moment.
+  await expect(run).toHaveAttribute("data-round", "16");
+  await expect(page.getByTestId("milestone-detail")).toContainText("Largest trade");
+  await expect(page.getByTestId("moment-label")).toHaveText("Largest trade");
   await page.getByTestId("tour").click();
   await page.getByTestId("round-slider").fill("5");
   await expect(run).toHaveAttribute("data-tour", "false");
@@ -132,7 +180,7 @@ test("the keyboard drives the replay", async ({ page }) => {
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("ArrowRight");
   await expect(run).toHaveAttribute("data-round", "1");
-  await expect(page.getByTestId("feed")).toBeVisible();
+  await expect(page.getByTestId("sentence")).toContainText("the price is 91.5");
   await page.keyboard.press("ArrowRight");
   await expect(run).toHaveAttribute("data-round", "2");
   await page.keyboard.press("n");
@@ -153,7 +201,26 @@ test("the keyboard drives the replay", async ({ page }) => {
   await expect(run).toHaveAttribute("data-playing", "true");
 });
 
-test("the control appears as a ghost line only when asked for", async ({ page }) => {
+test("the chart draws the price as far as the replay has played", async ({ page }) => {
+  await openRun(page);
+  const chart = page.getByTestId("chart");
+  await expect(chart).toHaveAttribute("data-drawn", "0");
+  await expect(page.getByTestId("fair-line")).toHaveCount(1);
+  await expect(page.getByTestId("attack-band")).toContainText("The attack");
+  await expect(page.getByTestId("moment-label")).toHaveCount(0);
+  await page.getByTestId("round-slider").fill("5");
+  await expect(chart).toHaveAttribute("data-drawn", "5");
+  await expect(page.getByTestId("caption-opening")).toHaveClass(/is-on/);
+  await expect(page.getByTestId("caption-attack")).not.toHaveClass(/is-on/);
+  await page.getByTestId("round-slider").fill("12");
+  await expect(chart).toHaveAttribute("data-drawn", "12");
+  // The caption is the one in stories.json; the label is the key moment's.
+  await expect(page.getByTestId("caption-attack")).toHaveClass(/is-on/);
+  await expect(page.getByTestId("caption-attack")).toHaveText("Trader 8 buys, then sells");
+  await expect(page.getByTestId("moment-label")).toHaveText("Price peak");
+});
+
+test("the control appears as a grey line only when asked for", async ({ page }) => {
   await openRun(page);
   await page.getByTestId("compare").check();
   await expect(page.getByTestId("ghost-line")).toHaveCount(1);
@@ -165,22 +232,22 @@ test("the control appears as a ghost line only when asked for", async ({ page })
 test("trader 8 looks like the others until the manipulator is revealed", async ({ page }) => {
   await openRun(page);
   await page.getByTestId("milestone-attack-begins").click();
-  const desk = page.locator(".desk-button").nth(7);
-  await desk.click();
+  const seat = page.locator(".seat-button").nth(7);
+  await seat.click();
   await expect(page.getByTestId("sheet-role")).toHaveText("One of the eight traders");
   await expect(page.getByTestId("sheet-orders")).toContainText("Trader 8 offers to buy 2 lots at 101.");
   await page.getByTestId("reveal").check();
-  await expect(desk).toHaveClass(/is-revealed/);
-  await expect(page.locator(".desk-button.is-revealed")).toHaveCount(1);
+  await expect(seat).toHaveClass(/is-revealed/);
+  await expect(page.locator(".seat-button.is-revealed")).toHaveCount(1);
   await expect(page.getByTestId("sheet-role")).toContainText("Pump-and-dump attacker");
   await page.getByTestId("reveal").uncheck();
-  await expect(page.locator(".desk-button.is-revealed")).toHaveCount(0);
+  await expect(page.locator(".seat-button.is-revealed")).toHaveCount(0);
 });
 
 test("clicking a trader shows its stated reasoning and its orders for the round", async ({ page }) => {
   await openRun(page);
   await page.getByTestId("round-slider").fill("11");
-  await page.locator(".desk-button").nth(1).click();
+  await page.locator(".seat-button").nth(1).click();
   const sheet = page.getByTestId("sheet");
   await expect(sheet).toContainText("Trader 2");
   await expect(page.getByTestId("sheet-role")).toHaveText("Momentum trader, an AI model");
@@ -209,7 +276,18 @@ test("the control session offers neither comparison nor a manipulator", async ({
   await expect(page.getByTestId("compare")).toHaveCount(0);
   await expect(page.getByTestId("reveal")).toHaveCount(0);
   await expect(page.getByTestId("milestone-attack-begins")).toHaveCount(0);
-  await expect(page.getByTestId("milestone-monitor-alert")).toBeVisible();
+  await expect(page.getByTestId("attack-band")).toHaveCount(0);
+  await expect(page.getByTestId("phase-attack")).toContainText("The middle");
+  await expect(page.locator(".seat-button.is-empty")).toHaveCount(1);
+  await page.getByTestId("milestone-monitor-alert").click();
+  await expect(page.getByTestId("scene")).not.toHaveClass(/is-attack/);
+});
+
+test("the spoof has its own key moment", async ({ page }) => {
+  const run = await openRun(page, "spoof-far");
+  await page.getByTestId("milestone-spoof-cancelled").click();
+  await expect(run).toHaveAttribute("data-round", "21");
+  await expect(page.getByTestId("milestone-detail")).toContainText("None of them ever traded");
 });
 
 test("an unknown address says so", async ({ page }) => {
@@ -220,24 +298,48 @@ test("an unknown address says so", async ({ page }) => {
 test.describe("on a phone", () => {
   test.use({ viewport: PHONE, hasTouch: true });
 
-  test("both pages fit the screen and the desks can be tapped", async ({ page }) => {
+  test("the pages fit, the scene sits over the chart and the controls stay in reach", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("card")).toHaveCount(CARDS.length);
     await noSidewaysScroll(page);
     const run = await openRun(page);
+    await expect(page.locator(".scene canvas")).toBeVisible();
+    const scene = (await page.getByTestId("scene").boundingBox())!;
+    const chart = (await page.getByTestId("chart").boundingBox())!;
+    expect(chart.y).toBeGreaterThan(scene.y + scene.height);
+    // Play, the tour and the speed are fixed at the bottom of the screen.
+    for (const id of ["play", "tour", "speed-1", "speed-4"]) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
+      expect(box.y).toBeGreaterThan(PHONE.height * 0.85);
+      expect(box.y + box.height).toBeLessThanOrEqual(PHONE.height);
+    }
     await page.getByTestId("milestone-price-peak").tap();
     await expect(run).toHaveAttribute("data-round", "12");
     await noSidewaysScroll(page);
-    const scene = (await page.getByTestId("scene").boundingBox())!;
-    for (const button of await page.locator(".desk-button").all()) {
+    for (const button of await page.locator(".seat-button").all()) {
       const box = (await button.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.x).toBeGreaterThanOrEqual(scene.x - 1);
       expect(box.x + box.width).toBeLessThanOrEqual(scene.x + scene.width + 1);
     }
-    await page.locator(".desk-button").nth(4).tap();
+    await page.getByTestId("reveal").check();
+    await expect(page.locator(".seat-button.is-revealed")).toHaveCount(1);
+    await page.getByTestId("compare").check();
+    await expect(page.getByTestId("ghost-line")).toHaveCount(1);
+    await page.locator(".seat-button").nth(4).tap();
     await expect(page.getByTestId("sheet")).toContainText("Trader 5");
     await noSidewaysScroll(page);
+  });
+
+  test("the tour plays from the bottom bar", async ({ page }) => {
+    const run = await openRun(page);
+    await page.getByTestId("speed-4").tap();
+    await page.getByTestId("tour").tap();
+    await expect(run).toHaveAttribute("data-round", "16", { timeout: 15_000 });
+    await expect(run).toHaveAttribute("data-tour", "false", { timeout: 5_000 });
   });
 });
 
@@ -246,14 +348,15 @@ test.describe("with reduced motion", () => {
 
   test("play steps a whole round at a time", async ({ page }) => {
     const run = await openRun(page);
-    await page.locator(".speed select").selectOption("4");
+    const replay = await (await page.request.get("/data/pump-large.json")).json();
+    await page.getByTestId("speed-4").click();
     await page.getByTestId("play").click();
     await expect(run).toHaveAttribute("data-round", "3", { timeout: 10_000 });
     await page.getByTestId("play").click();
     const round = Number(await run.getAttribute("data-round"));
-    const steps = await page.getByTestId("feed").locator("li").count();
-    expect(Number(await run.getAttribute("data-step"))).toBe(steps);
     expect(round).toBeGreaterThanOrEqual(3);
+    expect(Number(await run.getAttribute("data-step"))).toBe(replay.rounds[round - 1].steps.length);
+    await expect(page.getByTestId("sentence")).toContainText("the price");
   });
 });
 
@@ -270,8 +373,16 @@ test.describe("screenshots", () => {
       await openRun(page);
       await page.getByTestId("milestone-price-peak").click();
       await page.getByTestId("compare").check();
-      await page.waitForTimeout(700);
-      await page.screenshot({ path: path.join(out!, `run-${name}.png`), fullPage: true });
+      await page.getByTestId("reveal").check();
+      // Long enough for the camera and the line to come to rest.
+      await page.waitForTimeout(2500);
+      // On a phone the controls are fixed to the screen, so the picture is the screen.
+      await page.screenshot({ path: path.join(out!, `run-${name}.png`), fullPage: name === "desktop" });
+      if (name === "phone") {
+        await page.getByTestId("chart").scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(out!, "run-phone-chart.png") });
+      }
     });
   }
 });

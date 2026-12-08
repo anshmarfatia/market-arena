@@ -1795,3 +1795,55 @@ $1. Written before the calls were read.
   minute; the tour takes about twenty seconds.
 - **Light theme only.** A dark theme was not asked for and is not
   included.
+
+## Viewer: the scene and the chart carry the session (2026-12-07)
+
+The owner asked that a first-time visitor with no finance background
+understand the pump-and-dump session in about 15 seconds, with the 3D
+floor kept as the main stage. No replay file and no sentence of
+`viewer/content/stories.json` was changed, and nothing on the page is
+a number that is not in the replay.
+
+- **The price is a column in the middle of the table, with a ring at
+  fair value.** "Above fair value" is then something seen in the room:
+  the column stands through the ring. The display over it gives the
+  price and the gap (`mid - benchmark`, one decimal). Column and chart
+  share one price range, which includes the control so that switching
+  the comparison on does not move the scale.
+- **The session's three-sentence story is the page's first paragraph.**
+  It is the fastest route to the 15 seconds; on a phone only its first
+  sentence is shown and the rest stays in the story panel.
+- **One sentence per round replaces the feed.** It is computed from the
+  steps on show (`roundSentence` in `viewer/src/lib.ts`): the trader
+  who bought or sold the most lots, the prices paid, and whether the
+  price rose, fell or stayed. A message posted by the attacker is
+  quoted first. While a round plays the sentence covers the steps so
+  far, and the price clause is added when the round ends. The full
+  list of a trader's actions is still in its panel.
+- **Chart captions.** "From stories.json" is read as the phase
+  captions, which are the only short texts there; one is shown at a
+  time, for the phase being played. Key moments are marked on the
+  line as playback reaches them, and only the latest carries its
+  label (from the replay), because the attack's moments fall in
+  adjacent rounds and their labels would overlap.
+- **The camera moves only when the replay rests on a key moment**
+  (after a jump or during the tour): to the attacker for "attack
+  begins" and "spoof cancelled", to the trader who made the trade for
+  the first and the largest trade, and to the table for the price peak
+  and the monitor's alert. During ordinary play it only drifts, so one
+  thing moves at a time. With reduced motion there is no drift, no
+  breathing and no camera travel.
+- **Colour.** Green and red mark buying and selling only; amber marks
+  the revealed manipulator only. The attack rounds are shown by a
+  dimmer, slightly warmer room and a grey band on the chart, not by a
+  colour of their own. Selection and the price use the page's blue.
+- **The key and the "Reveal the manipulator" switch sit under the
+  scene, and "Compare with control" in the chart's header**, each next
+  to what it changes; nothing is drawn over the room.
+- **Frame rate.** The scene is about a hundred small meshes and one
+  shadow map (2048 pixels, 1024 on a touch device); the pixel ratio is
+  capped at 2, and 1.5 on a touch device; drawing stops while the
+  scene is off screen. It was measured only on the development
+  machine, which has a discrete GPU (165 frames a second, the display's
+  rate); it has not been measured on a mid-range laptop.
+- **No new dependency.**
