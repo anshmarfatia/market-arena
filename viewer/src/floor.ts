@@ -5,20 +5,27 @@
 import * as THREE from "three";
 import type { Rest, Step } from "./types";
 
+/** The colour of a trader's figure, by the kind of trader it is. */
+export const KIND_COLORS: Record<string, number> = {
+  ai: 0x46587a,
+  trend: 0xa070c8,
+  program: 0x7fb2cf,
+  attacker: 0xe39a12,
+};
+
 export const COLORS = {
   floor: 0xd6dde4,
   floorAttack: 0xc6cfd9,
   table: 0xf6f7f3,
   tableEdge: 0xaab6c2,
   chair: 0x9aa8b8,
-  figure: 0x60728a,
+  figure: 0x46587a,
   console: 0xc4ced8,
   ink: 0x16233b,
   price: 0x2b5bd7,
   buy: 0x0e8c7f,
   sell: 0xc4366a,
   reveal: 0xe39a12,
-  revealDark: 0x8a5a00,
   sun: 0xffffff,
   sunAttack: 0xfff5e8,
 };
@@ -61,7 +68,6 @@ interface Trader {
   group: THREE.Group;
   figure: THREE.Group;
   parts: THREE.Mesh[];
-  chair: THREE.Mesh[];
   console: THREE.Mesh;
   ring: THREE.Mesh;
   rise: number;
@@ -163,6 +169,7 @@ export class Floor {
   private frame = 0;
   private last = 0;
   private revealed: number | null = null;
+  private kinds: string[] = [];
   private selected: number | null = null;
   private size = { width: 1, height: 1 };
   private motion: boolean;
@@ -279,7 +286,6 @@ export class Floor {
       group,
       figure,
       parts: [body, head],
-      chair: [chairSeat, chairBack, chairLeg],
       console: place,
       ring,
       rise: 0,
@@ -378,6 +384,12 @@ export class Floor {
     this.requestRender();
   }
 
+  /** The kind of trader in each seat; it sets the figure's colour. */
+  setKinds(kinds: string[]): void {
+    this.kinds = kinds;
+    this.paintTraders();
+  }
+
   /** Marks the manipulator's seat, or clears the mark. */
   setRevealed(seat: number | null): void {
     this.revealed = seat;
@@ -448,8 +460,7 @@ export class Floor {
   private paintTraders(): void {
     this.traders.forEach((trader, seat) => {
       const marked = seat === this.revealed;
-      for (const piece of trader.parts) paint(piece, marked ? COLORS.revealDark : COLORS.figure);
-      for (const piece of trader.chair) paint(piece, marked ? COLORS.reveal : COLORS.chair);
+      for (const piece of trader.parts) paint(piece, KIND_COLORS[this.kinds[seat]] ?? COLORS.figure);
       trader.ring.visible = marked || seat === this.selected;
       (trader.ring.material as THREE.MeshBasicMaterial).color.setHex(marked ? COLORS.reveal : COLORS.price);
     });

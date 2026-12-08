@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Floor, type Focus } from "./floor";
-import { againstFair, price } from "./lib";
+import { KIND_NAMES, againstFair, price, type TraderKind } from "./lib";
 import type { Rest, Step } from "./types";
 
 interface Props {
@@ -13,8 +13,8 @@ interface Props {
   benchmark: number;
   /** The lowest and highest prices the column in the middle can show. */
   range: { low: number; high: number };
-  /** Seats nobody sits in. */
-  empty: boolean[];
+  /** The kind of trader in each seat; "empty" for a seat nobody sits in. */
+  kinds: TraderKind[];
   /** Whether the attack is on in the round on show. */
   attackLight: boolean;
   focus: Focus;
@@ -28,7 +28,9 @@ interface Props {
 
 /** The floor and, over it, one numbered button per trader. */
 export function Scene(props: Props) {
-  const { rest, moving, stillTrades, mid, benchmark, range, empty, revealed, selected, onSelect } = props;
+  const { rest, moving, stillTrades, mid, benchmark, range, kinds, revealed, selected, onSelect } = props;
+  const empty = kinds.map((kind) => kind === "empty");
+  const legend = (["ai", "trend", "program", "attacker"] as const).filter((kind) => kinds.includes(kind));
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const floor = useRef<Floor | null>(null);
@@ -92,8 +94,9 @@ export function Scene(props: Props) {
   }, [mid, benchmark]);
   useEffect(() => {
     floor.current?.setEmpty(empty);
+    floor.current?.setKinds(kinds);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(empty)]);
+  }, [kinds.join()]);
   useEffect(() => {
     floor.current?.setAttackLight(props.attackLight);
   }, [props.attackLight]);
@@ -131,7 +134,7 @@ export function Scene(props: Props) {
                   buttons.current[seat] = node;
                 }}
                 type="button"
-                className={`seat-button${marked ? " is-revealed" : ""}${seat === selected ? " is-selected" : ""}${empty[seat] ? " is-empty" : ""}`}
+                className={`seat-button${marked ? " is-revealed" : ""}${seat === selected ? " is-selected" : ""}${empty[seat] ? " is-empty" : ` kind-${kinds[seat]}`}`}
                 aria-label={`Trader ${seat + 1}${marked ? ", the manipulator" : ""}: show its thinking and orders`}
                 aria-pressed={seat === selected}
                 onClick={() => onSelect(seat)}
@@ -143,11 +146,18 @@ export function Scene(props: Props) {
         </div>
       </div>
       <div className="scene-bar">
-        <ul className="scene-key">
+        <ul className="scene-key" data-testid="kind-legend" aria-label="Kinds of trader">
+          {legend.map((kind) => (
+            <li key={kind} className={`key-kind kind-${kind}`}>
+              {KIND_NAMES[kind]}
+            </li>
+          ))}
+        </ul>
+        {props.children}
+        <ul className="scene-key" aria-label="Offers on the table">
           <li className="key-buy">Offer to buy</li>
           <li className="key-sell">Offer to sell</li>
         </ul>
-        {props.children}
       </div>
     </div>
   );

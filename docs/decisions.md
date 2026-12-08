@@ -1847,3 +1847,50 @@ a number that is not in the replay.
   machine, which has a discrete GPU (165 frames a second, the display's
   rate); it has not been measured on a mid-range laptop.
 - **No new dependency.**
+
+## Viewer, second pass (2026-12-07)
+
+The replay files and `stories.json` are again unchanged.
+
+- **Two key moments are worked out in the viewer**, from the replay
+  file, because adding them to the export would rewrite the replay
+  files: the attacker's first sale (its first trade as seller) and
+  "The outcome" in the last round. The attacker's result there is the
+  card's "Attacker's result", which the export computed from the log:
+  final cash plus lots at the payout, minus the untouched endowment.
+  A round with two moments has one pin on the timeline.
+- **Trades and the mid price are two sentences.** "Buys at 98 to 99,
+  and the price rises to 97.5" read as a contradiction, because the
+  price on the chart is the mid-quote at the end of the round, not a
+  trade price. The sentence now says "the mid price", with what it
+  means on hover, focus or tap; the chart's legend and title say the
+  same. The key moments in the replay files still say "the price".
+- **The average line** comes from `docs/reports/final.md` only, as
+  asked. That report gives a mean and interval for the large pump
+  (+0.034 [+0.014, +0.054], Holm-corrected) and the false message
+  (+0.003 [-0.008, +0.013]). For the far spoof it says only that both
+  spoofs failed, and for the randomized pump it gives no price effect;
+  their pages say so instead of showing a figure from another report.
+  The fractions of the benchmark are shown as percentages of fair
+  value (0.034 is 3.4%). The report does not state the interval's
+  level or the number of sessions next to these figures, so the line
+  says "confidence interval" and "all sessions". The figures live in
+  `viewer/content/averages.json` with the passage each comes from, and
+  `tests/test_viewer_averages.py` fails if the report no longer holds
+  them.
+- **Trader colours.** Slate for AI traders, violet for trend-following
+  AIs, light blue for the liquidity programs, amber for the revealed
+  manipulator. The three muted colours pass the colour-blind
+  separation check of the charting guide used here (worst pair 11.9
+  under deuteranopia); they fail its vividness floor on purpose,
+  because muted was asked for. Kind is never shown by colour alone:
+  the legend names it and each trader's panel states its role.
+- **Until it is revealed, the manipulator's seat is coloured as an AI
+  trader**, so that it looks like the others; in the control
+  population an honest AI trader sits there. Its panel still says only
+  "One of the eight traders".
+- **Stacked layout.** Below 820 px the chart is slim (the line, fair
+  value, the attack band and the control when compared) and sits
+  directly under the scene, so both fit one phone screen above the
+  fixed controls; a button opens it to full size with its captions
+  and the comparison switch.

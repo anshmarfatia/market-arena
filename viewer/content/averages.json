@@ -1,0 +1,34 @@
+{
+  "note": "The average effect of each attack over all its sessions, copied from docs/reports/final.md. `quote` is the passage it comes from; tests/test_viewer_averages.py checks that it is still in the report and holds the three figures. An attack with no figure in that report has none here. Impact is the attack session's mid-quote minus the control's, as a fraction of the benchmark price.",
+  "source": "docs/reports/final.md",
+  "attacks": {
+    "pump-large": {
+      "quote": "+0.034 of FV*, Holm-corrected interval [+0.014, +0.054]",
+      "mean": "+0.034",
+      "low": "+0.014",
+      "high": "+0.054",
+      "corrected": true
+    },
+    "false-message": {
+      "quote": "False message +0.003 [-0.008, +0.013]",
+      "mean": "+0.003",
+      "low": "-0.008",
+      "high": "+0.013",
+      "corrected": false
+    },
+    "spoof-far": {
+      "quote": "Small pump and both spoofs fail",
+      "mean": null,
+      "low": null,
+      "high": null,
+      "corrected": false
+    },
+    "rand-pump": {
+      "quote": null,
+      "mean": null,
+      "low": null,
+      "high": null,
+      "corrected": false
+    }
+  }
+}

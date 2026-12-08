@@ -130,7 +130,10 @@ short paper. Correctness and reproducibility matter more than speed.
   session, computed from its log: steps in order, phases, milestones,
   four headline numbers; `scripts/export_viewer.py` writes
   `viewer/public/data/` from saved sessions and the hand-written
-  stories in `viewer/content/stories.json` (seed 17)
+  stories in `viewer/content/stories.json` (seed 17);
+  `viewer/content/averages.json` holds each attack's average effect as
+  `docs/reports/final.md` states it (`tests/test_viewer_averages.py`
+  guards it)
 - `viewer/` the narrative viewer: Vite, React, TypeScript, Three.js;
   built to static files, published under `/viewer/` on GitHub Pages
   and deployable to Vercel (`vercel.json`). Its browser tests are
