@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/anshmarfatia/market-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/anshmarfatia/market-arena/actions/workflows/ci.yml)
 
-**[Watch a session](https://anshmarfatia.github.io/market-arena/viewer/)** ·
+**[Live demo: watch a session](https://market-arena-one.vercel.app)** ·
 [Replay dashboard](https://anshmarfatia.github.io/market-arena/) ·
 [Paper](docs/paper/market-arena.md) ·
 [Final report](docs/reports/final.md) ·
@@ -304,10 +304,13 @@ Three robustness checks, with rules fixed before any run.
 - The [replay dashboard](https://anshmarfatia.github.io/market-arena/)
   steps through one seed round by round, with an attack session beside
   its control. One seed is an illustration, not a result.
-- The [viewer](https://anshmarfatia.github.io/market-arena/viewer/) tells
-  five sessions of one seed as stories: a trading floor, the price
-  against fair value, key moments on a timeline and each trader's
-  stated reasoning. Run it locally with `cd viewer && npm ci && npm run
+- The [viewer](https://market-arena-one.vercel.app) (also on
+  [GitHub Pages](https://anshmarfatia.github.io/market-arena/viewer/))
+  tells five sessions of one seed as stories: eight traders around a
+  table with the price standing in the middle of it, a chart of the
+  price against fair value that draws itself as the rounds play, one
+  plain sentence per round, a tour of the key moments and each
+  trader's stated reasoning. Run it locally with `cd viewer && npm ci && npm run
   dev`. Viewer design inspired by
   [civilAItion](https://civilaition.vercel.app/).
 - The figures above are drawn by `scripts/figures/make_figures.py` from

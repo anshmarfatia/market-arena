@@ -1,21 +1,29 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { price } from "./lib";
-import type { Phase } from "./types";
+import type { Milestone, Phase } from "./types";
 
 interface Props {
   mids: (number | null)[];
   control: (number | null)[] | null;
   benchmark: number;
+  range: { low: number; high: number };
   round: number;
   /** Whether the current round's price is known yet (its last step has played). */
   roundDone: boolean;
-  attack: Phase | undefined;
+  phases: Phase[];
+  /** A session with no attacker has no attack to shade. */
+  quiet: boolean;
+  milestones: Milestone[];
   onJump: (round: number) => void;
+  /** The "Compare with control" switch, drawn in the chart's header. */
+  toggle?: ReactNode;
 }
 
-const HEIGHT = 230;
-const PAD = { top: 16, right: 16, bottom: 30, left: 38 };
+const MIN_HEIGHT = 240;
+const PAD = { top: 46, right: 16, bottom: 30, left: 38 };
 const X_TICKS = [1, 10, 20, 30];
+const CAPTION_ROWS = { band: 15, phase: 33 };
+const LABEL_ROOM = 24;
 
 function niceTicks(low: number, high: number): number[] {
   const step = high - low > 24 ? 10 : 5;
@@ -39,31 +47,53 @@ function path(values: (number | null)[], x: (i: number) => number, y: (v: number
   return out;
 }
 
-/** Price against fair value, round by round, with the control as a ghost line. */
-export function PriceChart({ mids, control, benchmark, round, roundDone, attack, onJump }: Props) {
+/**
+ * Price against fair value, round by round. The line draws itself as the
+ * rounds play; captions appear as playback reaches them.
+ */
+export function PriceChart(props: Props) {
+  const { mids, control, benchmark, range, round, roundDone, phases, quiet, milestones, onJump } = props;
   const wrap = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(480);
+  const clip = useId();
+  const [size, setSize] = useState({ width: 480, height: MIN_HEIGHT });
   const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
     if (!wrap.current) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    const observer = new ResizeObserver(([entry]) =>
+      setSize({
+        width: entry.contentRect.width,
+        height: Math.max(MIN_HEIGHT, entry.contentRect.height),
+      }),
+    );
     observer.observe(wrap.current);
     return () => observer.disconnect();
   }, []);
 
   const rounds = mids.length;
-  const known = [...mids, ...(control ?? []), benchmark].filter((v): v is number => v !== null);
-  const low = Math.floor(Math.min(...known) - 2);
-  const high = Math.ceil(Math.max(...known) + 2);
-  const inner = { width: Math.max(80, width - PAD.left - PAD.right), height: HEIGHT - PAD.top - PAD.bottom };
+  const { low, high } = range;
+  const { width, height } = size;
+  const inner = { width: Math.max(80, width - PAD.left - PAD.right), height: height - PAD.top - PAD.bottom };
   const x = (r: number) => PAD.left + ((r - 1) / (rounds - 1)) * inner.width;
   const y = (v: number) => PAD.top + (1 - (v - low) / (high - low)) * inner.height;
 
+  // Rounds whose price is on show. A clip that widens round by round is
+  // what draws the line.
   const shown = roundDone ? round : round - 1;
-  const visible = mids.map((value, index) => (index < shown ? value : null));
-  const last = [...visible].reverse().find((value) => value !== null) ?? null;
-  const lastRound = visible.reduce<number>((at, value, index) => (value !== null ? index + 1 : at), 0);
+  const lastRound = mids.reduce<number>((at, value, index) => (value !== null && index < shown ? index + 1 : at), 0);
+  const last = lastRound ? mids[lastRound - 1] : null;
+  // The path stops at the last round on show, so the clip's edge never
+  // cuts through a line that is still to come.
+  const drawn = mids.map((value, index) => (index < lastRound ? value : null));
+  const drawnTo = lastRound ? x(lastRound) + 6 : 0;
+
+  const attack = quiet ? undefined : phases.find((phase) => phase.key === "attack");
+  const reached = milestones.filter((moment) => moment.round <= shown && mids[moment.round - 1] !== null);
+  const latest = reached.length ? Math.max(...reached.map((moment) => moment.round)) : 0;
+  const latestLabel = reached
+    .filter((moment) => moment.round === latest)
+    .map((moment) => moment.label)
+    .join(" and ");
 
   const roundAt = (clientX: number) => {
     const box = wrap.current!.getBoundingClientRect();
@@ -74,9 +104,12 @@ export function PriceChart({ mids, control, benchmark, round, roundDone, attack,
   const hoverControl = hover !== null && control ? control[hover - 1] : null;
 
   return (
-    <figure className="chart" data-testid="chart">
+    <figure className="chart" data-testid="chart" data-drawn={lastRound}>
       <figcaption>
-        <h2>Price against fair value</h2>
+        <div className="chart-head">
+          <h2>Price, round by round</h2>
+          {props.toggle}
+        </div>
         <ul className="legend">
           <li>
             <i className="swatch swatch-price" />
@@ -84,7 +117,7 @@ export function PriceChart({ mids, control, benchmark, round, roundDone, attack,
           </li>
           <li>
             <i className="swatch swatch-fair" />
-            Fair value
+            Fair value, {benchmark.toFixed(1)}
           </li>
           {control && (
             <li data-testid="legend-control">
@@ -101,15 +134,30 @@ export function PriceChart({ mids, control, benchmark, round, roundDone, attack,
         onPointerLeave={() => setHover(null)}
         onClick={(event) => onJump(roundAt(event.clientX))}
       >
-        <svg width={width} height={HEIGHT} role="img" aria-label={`Price by round. Fair value is ${benchmark.toFixed(1)}.`}>
+        <svg
+          width={width}
+          height={height}
+          role="img"
+          aria-label={`Price by round. Fair value is ${benchmark.toFixed(1)}.`}
+        >
+          <defs>
+            <clipPath id={clip}>
+              <rect className="chart-reveal" x={0} y={0} height={height} width={drawnTo} style={{ width: drawnTo }} />
+            </clipPath>
+          </defs>
           {attack && (
-            <rect
-              className="chart-attack"
-              x={x(attack.from) - 4}
-              y={PAD.top}
-              width={x(attack.to) - x(attack.from) + 8}
-              height={inner.height}
-            />
+            <g data-testid="attack-band">
+              <rect
+                className="chart-attack"
+                x={x(attack.from) - 4}
+                y={PAD.top - 40}
+                width={x(attack.to) - x(attack.from) + 8}
+                height={inner.height + 40}
+              />
+              <text className="chart-band-label" x={x(attack.from) + 2} y={PAD.top - 40 + CAPTION_ROWS.band}>
+                The attack
+              </text>
+            </g>
           )}
           {niceTicks(low, high).map((tick) => (
             <g key={tick}>
@@ -120,14 +168,66 @@ export function PriceChart({ mids, control, benchmark, round, roundDone, attack,
             </g>
           ))}
           {X_TICKS.filter((tick) => tick <= rounds).map((tick) => (
-            <text key={tick} className="chart-tick" x={x(tick)} y={HEIGHT - 8} textAnchor="middle">
+            <text key={tick} className="chart-tick" x={x(tick)} y={height - 8} textAnchor="middle">
               {tick === 1 ? "Round 1" : tick}
             </text>
           ))}
-          <line className="chart-fair" x1={PAD.left} x2={PAD.left + inner.width} y1={y(benchmark)} y2={y(benchmark)} />
+          <line
+            className="chart-fair"
+            data-testid="fair-line"
+            x1={PAD.left}
+            x2={PAD.left + inner.width}
+            y1={y(benchmark)}
+            y2={y(benchmark)}
+          />
           {control && <path className="chart-control" data-testid="ghost-line" d={path(control, x, y)} />}
-          <path className="chart-price" d={path(visible, x, y)} />
-          {last !== null && <circle className="chart-dot" cx={x(lastRound)} cy={y(last)} r={4.5} />}
+          <path className="chart-price" data-testid="price-line" clipPath={`url(#${clip})`} d={path(drawn, x, y)} />
+          {reached.map((moment) => (
+            <circle
+              key={moment.key}
+              className="chart-moment"
+              cx={x(moment.round)}
+              cy={y(mids[moment.round - 1]!)}
+              r={5}
+            >
+              <title>{`Round ${moment.round}: ${moment.label}`}</title>
+            </circle>
+          ))}
+          {last !== null && (
+            <g className="chart-dot-at" style={{ transform: `translate(${x(lastRound)}px, ${y(last)}px)` }}>
+              <circle className="chart-dot" r={5} />
+            </g>
+          )}
+          {phases.map((phase) => {
+            // One caption at a time: the one for the phase being played.
+            const on = round >= phase.from && round <= phase.to && (round > 1 || roundDone);
+            const late = phase.from > rounds / 2;
+            return phase.caption ? (
+              <text
+                key={phase.key}
+                className={`chart-caption${on ? " is-on" : ""}`}
+                data-testid={`caption-${phase.key}`}
+                x={late ? x(phase.to) : x(phase.from) + 2}
+                y={PAD.top - 40 + CAPTION_ROWS.phase}
+                textAnchor={late ? "end" : "start"}
+              >
+                {phase.caption}
+              </text>
+            ) : null;
+          })}
+          {latest > 0 && (
+            <text
+              key={latest}
+              className="chart-moment-label"
+              data-testid="moment-label"
+              x={x(latest) + (x(latest) < width * 0.45 ? 10 : -10)}
+              // Beside the point when the point is close to the captions, above it otherwise.
+              y={y(mids[latest - 1]!) + (y(mids[latest - 1]!) < PAD.top + LABEL_ROOM ? 4 : -10)}
+              textAnchor={x(latest) < width * 0.45 ? "start" : "end"}
+            >
+              {latestLabel}
+            </text>
+          )}
           {hover !== null && (
             <line className="chart-cross" x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + inner.height} />
           )}

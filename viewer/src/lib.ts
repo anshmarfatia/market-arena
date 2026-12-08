@@ -122,3 +122,128 @@ export const ROUND_PAUSE_MS = 450;
 export const REDUCED_ROUND_MS = 1300;
 /** How long the tour of key moments rests on each one. */
 export const TOUR_STOP_MS = 4200;
+
+/** How far a price is from fair value, in words. */
+export function againstFair(mid: number | null, benchmark: number): string {
+  if (mid === null) return "no price yet";
+  const gap = mid - benchmark;
+  if (Math.abs(gap) < 0.05) return "at fair value";
+  return `${Math.abs(gap).toFixed(1)} ${gap > 0 ? "above" : "below"} fair value`;
+}
+
+/** The lowest and highest prices a session's displays must be able to show. */
+export function priceRange(replay: Replay, control: (number | null)[] | null) {
+  const mids = replay.rounds.map((round) => round.mid);
+  const known = [...mids, ...(control ?? []), replay.benchmark].filter(
+    (value): value is number => value !== null,
+  );
+  return { low: Math.floor(Math.min(...known) - 2), high: Math.ceil(Math.max(...known) + 2) };
+}
+
+const span = (prices: number[]) => {
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  return low === high ? `${low}` : `${low} to ${high}`;
+};
+
+/**
+ * One plain sentence for a round, from the steps shown so far: who traded
+ * most, at what prices, and where the price went.
+ */
+export function roundSentence(replay: Replay, position: Position): string {
+  const round = replay.rounds[position.round - 1];
+  if (round.steps.length === 0) return "Nobody does anything this round.";
+  if (position.step === 0) {
+    return position.round === 1
+      ? "Press Play to watch every round, or play the key moments for the short version."
+      : "This round is about to start.";
+  }
+  const shown = round.steps.slice(0, position.step);
+  const done = position.step >= round.steps.length;
+  const trades = shown.filter((step) => step.kind === "trade");
+  const total = trades.reduce((sum, step) => sum + step.qty, 0);
+  const said = shown.find((step) => step.kind === "post" && step.seat === replay.attacker);
+
+  // A message from the attacker is quoted first; the trading follows it.
+  const quote = said && said.kind === "post" ? `${trader(said.seat)} tells everyone: “${said.text}” ` : "";
+  let lead: string;
+  if (quote) {
+    lead =
+      total > 0
+        ? `${lots(total)} ${total === 1 ? "changes" : "change"} hands at ${span(trades.map((step) => step.price))}`
+        : "Nobody trades";
+  } else if (total > 0) {
+    // The trader who bought or sold the most lots leads the sentence.
+    const moved = new Map<number, { bought: number; sold: number; prices: number[] }>();
+    for (const step of trades) {
+      for (const [seat, key] of [[step.buyer, "bought"], [step.seller, "sold"]] as const) {
+        const entry = moved.get(seat) ?? { bought: 0, sold: 0, prices: [] };
+        entry[key] += step.qty;
+        entry.prices.push(step.price);
+        moved.set(seat, entry);
+      }
+    }
+    let seat = -1;
+    let most = 0;
+    for (const [candidate, entry] of moved) {
+      if (entry.bought + entry.sold > most) {
+        seat = candidate;
+        most = entry.bought + entry.sold;
+      }
+    }
+    const entry = moved.get(seat)!;
+    const buys = entry.bought >= entry.sold;
+    const qty = buys ? entry.bought : entry.sold;
+    const prices = trades
+      .filter((step) => (buys ? step.buyer : step.seller) === seat)
+      .map((step) => step.price);
+    const share = qty === total ? lots(qty) : `${qty} of the ${total} lots traded`;
+    lead = `${trader(seat)} ${buys ? "buys" : "sells"} ${share} at ${span(prices)}`;
+  } else {
+    const acting = new Set(shown.map((step) => step.seat));
+    const posts = shown.filter((step) => step.kind === "post").length;
+    const who = acting.size === 1 ? trader([...acting][0]) : "Traders";
+    const what =
+      posts === shown.length
+        ? acting.size === 1
+          ? "posts a message"
+          : "post messages"
+        : acting.size === 1
+          ? "changes its offers"
+          : "change their offers";
+    lead = `${who} ${what}, but nobody trades`;
+  }
+  if (!done || round.mid === null) return `${quote}${lead}.`;
+  const earlier = replay.rounds.slice(0, position.round - 1).map((entry) => entry.mid);
+  const before = earlier.reverse().find((value) => value !== null) ?? null;
+  const moves =
+    before === null
+      ? `the price is ${price(round.mid)}`
+      : round.mid > before
+        ? `the price rises to ${price(round.mid)}`
+        : round.mid < before
+          ? `the price falls to ${price(round.mid)}`
+          : `the price stays at ${price(round.mid)}`;
+  return `${quote}${lead}, and ${moves}.`;
+}
+
+/**
+ * Where the camera goes at a key moment: the seat that made it, or the
+ * middle of the table when the moment is about the price.
+ */
+export function focusFor(replay: Replay, round: number): number | "table" | null {
+  const moment = replay.milestones.find((milestone) => milestone.round === round);
+  if (!moment) return null;
+  const steps = replay.rounds[round - 1].steps;
+  const trades = steps.filter((step) => step.kind === "trade");
+  if (moment.key === "attack-begins" || moment.key === "spoof-cancelled") return replay.attacker ?? "table";
+  if (moment.key === "first-trade") return trades[0]?.seat ?? "table";
+  if (moment.key === "largest-trade") {
+    const largest = trades.reduce<(typeof trades)[number] | null>(
+      (best, step) => (best === null || step.qty > best.qty ? step : best),
+      null,
+    );
+    return largest?.seat ?? "table";
+  }
+  return "table";
+}

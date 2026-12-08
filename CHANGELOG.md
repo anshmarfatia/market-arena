@@ -25,6 +25,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The viewer's run page is rebuilt around the scene and the chart. The
+  scene seats eight numbered traders around a table; the price stands
+  in the middle as a column with a ring at fair value and a display
+  that says how far above or below it is; a buy travels to the table
+  as a green pulse and a sell as a red one, larger for more lots; the
+  room dims during the attack rounds; the camera drifts and goes to
+  the acting trader at a key moment; shadows are soft and the pixel
+  ratio is capped on phones. The chart sits beside the scene (below
+  it on a phone), draws the price as the rounds play, shades and
+  labels the attack rounds, and shows the phase caption from
+  `stories.json` and the label of the latest key moment. The
+  scrolling feed is replaced by one sentence per round, computed
+  from the log. The three phases are Opening, The attack and
+  Aftermath; the speed is a three-way switch; on a phone Play, the
+  key-moments tour and the speed are fixed at the bottom of the
+  screen. No replay file and no story text changed.
+- The README's first link is the live demo at
+  `https://market-arena-one.vercel.app`.
 - The paper's related-work section discusses ten references supplied
   by the owner, and its References section lists them. Each title,
   author list and year was checked against its page; each paper is

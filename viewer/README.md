@@ -1,8 +1,9 @@
 # Viewer
 
 A narrative replay of recorded sessions: a gallery of five sessions on one
-seed and, for each, a run page with a low-poly trading floor, the price
-against fair value, a timeline with key moments and a plain-language feed.
+seed and, for each, a run page with eight traders around a table, the
+price standing in the middle of it, a chart of the price against fair
+value, a timeline in three phases and one plain sentence per round.
 It only replays exported files; it never calls a model.
 
 Stack: Vite, React, TypeScript, Three.js (orthographic camera). The build
@@ -49,15 +50,22 @@ log (`src/market_arena/story.py`). A different seed needs new stories.
 
 ## Layout
 
-- `src/floor.ts` the Three.js scene: desks, price board, resting orders,
-  and the one-at-a-time animations
+- `src/floor.ts` the Three.js scene: the table, the traders, the price
+  column and its fair-value ring, resting offers, lights, camera, and
+  the one-at-a-time animations
+- `src/Scene.tsx` the scene's canvas, its numbered seat buttons and the
+  bar under it
 - `src/Run.tsx` the run page and its playback
-- `src/parts.tsx` timeline, feed, trader panel, the four panels
-- `src/PriceChart.tsx` price against fair value, with the control as a
-  ghost line
+- `src/parts.tsx` timeline and controls, the sentence for the round,
+  trader panel, the four panels
+- `src/PriceChart.tsx` price against fair value: draws as the rounds
+  play, with the attack rounds shaded and the control as a grey line
 - `src/Gallery.tsx` the gallery
-- `src/lib.ts` loading, routing, plain-language sentences
+- `src/lib.ts` loading, routing, the sentence for a round, where the
+  camera goes at a key moment
 - `tests/viewer.spec.ts` the browser tests
+
+Live: <https://market-arena-one.vercel.app>.
 
 Viewer design inspired by [civilAItion](https://civilaition.vercel.app/):
 its interaction patterns only. No code, asset, text or visual identity

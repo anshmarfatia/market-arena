@@ -11,6 +11,14 @@
   --ghost: #8793a5;
   --band: rgba(22, 35, 59, 0.07);
   --font: "Bricolage Grotesque Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* One type scale for both pages. */
+  --t-xs: 0.8125rem;
+  --t-sm: 0.9375rem;
+  --t-md: 1rem;
+  --t-lg: 1.1875rem;
+  --t-xl: 1.5rem;
+  --t-2xl: clamp(1.75rem, 3.2vw, 2.375rem);
+  --radius: 6px;
   color-scheme: light;
 }
 
@@ -87,7 +95,7 @@ button {
 
 .notice {
   padding: 4rem 0 1rem;
-  font-size: 1.125rem;
+  font-size: var(--t-lg);
 }
 
 /* Gallery */
@@ -99,7 +107,7 @@ button {
 
 .wordmark {
   font-weight: 700;
-  font-size: 1.0625rem;
+  font-size: var(--t-lg);
   font-stretch: 85%;
 }
 
@@ -116,7 +124,7 @@ button {
 .lede {
   margin-top: 1.25rem;
   max-width: 40rem;
-  font-size: 1.1875rem;
+  font-size: var(--t-lg);
   color: var(--ink-soft);
 }
 
@@ -130,7 +138,7 @@ button {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   background: var(--slip);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .slip-text {
@@ -139,7 +147,7 @@ button {
 
 .slip-kind {
   color: var(--ink-soft);
-  font-size: 0.9375rem;
+  font-size: var(--t-sm);
 }
 
 .slip h2 {
@@ -161,7 +169,7 @@ button {
   padding: 0.625rem 1.75rem;
   background: var(--ink);
   color: #fff;
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-weight: 650;
   text-decoration: none;
 }
@@ -184,7 +192,7 @@ button {
 }
 
 .spark-note {
-  font-size: 0.8125rem;
+  font-size: var(--t-xs);
   color: var(--ink-soft);
 }
 
@@ -196,18 +204,18 @@ button {
 }
 
 .slip-figures dt {
-  font-size: 0.875rem;
+  font-size: var(--t-xs);
   color: var(--ink-soft);
 }
 
 .slip-figures dd {
-  font-size: 1.5rem;
+  font-size: var(--t-xl);
   font-weight: 700;
   line-height: 1.15;
 }
 
 .slip-figures .figure-note {
-  font-size: 0.8125rem;
+  font-size: var(--t-xs);
   font-weight: 400;
   line-height: 1.3;
   color: var(--ink-soft);
@@ -217,7 +225,7 @@ button {
   margin-top: 3rem;
   max-width: 44rem;
   color: var(--ink-soft);
-  font-size: 0.9375rem;
+  font-size: var(--t-sm);
 }
 
 .foot p + p {
@@ -243,8 +251,7 @@ button {
 .chart-fair {
   stroke: var(--ink);
   stroke-width: 1.5;
-  stroke-dasharray: 2 5;
-  stroke-linecap: round;
+  stroke-dasharray: 6 5;
 }
 
 .chart-control {
@@ -277,33 +284,32 @@ button {
 
 .run-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 0.5rem 1.5rem;
-  padding-bottom: 1rem;
+  gap: 0.25rem;
+  padding-bottom: 1.25rem;
 }
 
 .back {
-  align-self: start;
+  justify-self: start;
   padding: 0.375rem 0;
+  font-size: var(--t-sm);
   font-weight: 600;
 }
 
 .run-title h1 {
-  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  font-size: var(--t-2xl);
   line-height: 1.05;
   font-weight: 750;
   font-stretch: 84%;
+  letter-spacing: -0.01em;
 }
 
-.run-title p {
+.run-story {
+  margin-top: 0.5rem;
+  max-width: 62rem;
+  font-size: var(--t-lg);
+  line-height: 1.4;
   color: var(--ink-soft);
-}
-
-.toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  text-wrap: pretty;
 }
 
 .toggle {
@@ -311,37 +317,91 @@ button {
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
+  font-size: var(--t-sm);
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .toggle input {
-  width: 1.25rem;
-  height: 1.25rem;
-  accent-color: var(--ink);
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 2.375rem;
+  height: 1.375rem;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--ghost);
+  cursor: pointer;
+  transition: background-color 160ms;
 }
 
-.toggle-reveal input {
-  accent-color: var(--reveal);
+.toggle input::before {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 160ms;
+}
+
+.toggle input:checked {
+  background: var(--ink);
+}
+
+.toggle input:checked::before {
+  transform: translateX(1rem);
+}
+
+.toggle-reveal input:checked {
+  background: var(--reveal);
 }
 
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(19rem, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 1fr);
   grid-template-areas:
     "scene side"
+    "now side"
     "timeline timeline";
   gap: 1rem;
   align-items: stretch;
 }
 
 .scene {
-  position: relative;
-  min-height: 33rem;
+  grid-area: scene;
+  display: flex;
+  flex-direction: column;
+  height: clamp(25rem, 56vh, 35rem);
   background: var(--slip);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   overflow: hidden;
+}
+
+.scene-view {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: linear-gradient(#f6f8f9, #dde4ea);
+  overflow: hidden;
+}
+
+/* The room dims a little while the attack is on. */
+.scene-view::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #c9d0da;
+  opacity: 0;
+  transition: opacity 900ms;
+}
+
+.scene.is-attack .scene-view::before {
+  opacity: 0.35;
 }
 
 .scene canvas {
@@ -352,13 +412,21 @@ button {
   display: block;
 }
 
+.scene-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-top: 1px solid var(--line);
+}
+
 .scene-key {
-  position: absolute;
-  left: 0.875rem;
-  bottom: 0.75rem;
   display: flex;
   gap: 1rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-xs);
   color: var(--ink-soft);
 }
 
@@ -369,6 +437,7 @@ button {
   height: 0.75rem;
   margin-right: 0.375rem;
   vertical-align: -0.0625rem;
+  border-radius: 2px;
   background: var(--buy);
 }
 
@@ -382,8 +451,10 @@ button {
   color: var(--ink-soft);
 }
 
-.desk-button {
+.seat-button {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 2.75rem;
   height: 2.75rem;
   margin: -1.375rem 0 0 -1.375rem;
@@ -393,9 +464,10 @@ button {
   background: none;
   border: 0;
   border-radius: 50%;
+  will-change: transform;
 }
 
-.desk-button span {
+.seat-button span {
   display: grid;
   place-items: center;
   width: 1.875rem;
@@ -403,24 +475,33 @@ button {
   border-radius: 50%;
   background: var(--slip);
   border: 1.5px solid var(--ink);
+  font-size: var(--t-sm);
   font-weight: 700;
-  font-size: 0.9375rem;
   line-height: 1;
+  box-shadow: 0 1px 4px rgba(22, 35, 59, 0.18);
+  transition:
+    background-color 160ms,
+    color 160ms;
 }
 
-.desk-button:hover span,
-.desk-button.is-selected span {
+.seat-button.is-empty span {
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+
+.seat-button:hover span,
+.seat-button.is-selected span {
   background: var(--ink);
   color: #fff;
 }
 
-.desk-button.is-revealed span {
+.seat-button.is-revealed span {
   background: var(--reveal);
   border-color: var(--ink);
   color: var(--ink);
 }
 
-.desk-buttons-flat {
+.seat-buttons-flat {
   position: absolute;
   inset: auto 1rem 1rem;
   display: flex;
@@ -428,30 +509,73 @@ button {
   gap: 0.25rem;
 }
 
-.desk-buttons-flat .desk-button {
+.seat-buttons-flat .seat-button {
   position: static;
   margin: 0;
 }
 
-.side {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 1rem;
+/* One sentence for the round on show. */
+
+.now {
+  grid-area: now;
+  min-height: 6.75rem;
+  padding: 0.125rem 0.125rem 0;
+}
+
+.now-round {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.now-sentence {
+  max-width: 44rem;
+  font-size: var(--t-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.now-moment {
+  margin-top: 0.25rem;
+  max-width: 44rem;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+
+.now-moment strong {
+  color: var(--ink);
+}
+
+/* The chart, docked beside the scene */
+
+.side,
+.sheet {
+  grid-area: side;
   min-width: 0;
 }
 
-.chart,
-.feed {
+.chart {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0.75rem 1rem 0.75rem;
   background: var(--slip);
   border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 1rem;
+  border-radius: var(--radius);
   min-width: 0;
 }
 
-.chart h2,
-.feed h2 {
-  font-size: 1.0625rem;
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.chart h2 {
+  font-size: var(--t-lg);
   font-weight: 700;
 }
 
@@ -459,8 +583,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 0.125rem 1rem;
-  margin-top: 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--t-xs);
   color: var(--ink-soft);
 }
 
@@ -478,7 +601,7 @@ button {
 }
 
 .swatch-fair {
-  border-top: 2px dotted var(--ink);
+  border-top: 2px dashed var(--ink);
 }
 
 .swatch-control {
@@ -487,89 +610,89 @@ button {
 
 .chart-plot {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 16rem;
   margin-top: 0.5rem;
   cursor: pointer;
   touch-action: pan-y;
 }
 
 .chart-plot svg {
+  position: absolute;
+  inset: 0;
   display: block;
+}
+
+.chart-reveal {
+  transition: width 520ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.chart-dot-at {
+  transition: transform 520ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.chart-band-label {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chart-caption {
+  fill: var(--ink-soft);
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 500ms;
+}
+
+.chart-caption.is-on {
+  opacity: 1;
+}
+
+.chart-moment {
+  fill: var(--slip);
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  animation: appear 400ms both;
+}
+
+.chart-moment-label {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--slip);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  animation: appear 500ms 200ms both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .chart-tip {
   position: absolute;
-  top: 0;
+  top: 2.5rem;
   transform: translateX(-50%);
   display: grid;
   padding: 0.375rem 0.625rem;
   background: var(--ink);
   color: #fff;
-  border-radius: 4px;
-  font-size: 0.8125rem;
+  border-radius: var(--radius);
+  font-size: var(--t-xs);
   line-height: 1.35;
   white-space: nowrap;
   pointer-events: none;
 }
 
-.feed {
-  display: flex;
-  flex-direction: column;
-  min-height: 11rem;
-}
-
-.feed-round {
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-}
-
-.feed ol {
-  flex: 1 1 0;
-  min-height: 9rem;
-  margin-top: 0.5rem;
-  overflow-y: auto;
-  display: grid;
-  gap: 0.25rem;
-}
-
-.feed li {
-  padding: 0.125rem 0 0.125rem 0.625rem;
-  border-left: 3px solid var(--line);
-}
-
-.feed li.tone-buy {
-  border-left-color: var(--buy);
-}
-
-.feed li.tone-sell {
-  border-left-color: var(--sell);
-}
-
-.feed li.tone-trade {
-  border-left-color: var(--ink);
-  font-weight: 600;
-}
-
-.feed-empty {
-  margin-top: 0.5rem;
-  color: var(--ink-soft);
-}
-
-/* The trader sheet takes the place of the chart and the feed on a wide
-   screen, so the scene and the toggles stay in reach; on a phone it is a
-   sheet from the bottom. */
-
-.scene {
-  grid-area: scene;
-}
-
-.side,
-.sheet {
-  grid-area: side;
-}
+/* The trader sheet takes the place of the chart on a wide screen, so the
+   scene stays in reach; on a phone it is a sheet from the bottom. */
 
 .sheet {
   z-index: 2;
-  /* No height of its own, so a long answer scrolls and the row keeps the
+  /* No height of its own, so a long answer scrolls and the rows keep the
      height of the scene. */
   height: 0;
   min-height: 100%;
@@ -577,7 +700,7 @@ button {
   overflow-y: auto;
   background: var(--slip);
   border: 1.5px solid var(--ink);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .sheet header {
@@ -588,7 +711,7 @@ button {
 }
 
 .sheet h2 {
-  font-size: 1.625rem;
+  font-size: var(--t-xl);
   font-weight: 750;
   font-stretch: 84%;
   line-height: 1.1;
@@ -603,7 +726,7 @@ button {
   padding: 0 0.875rem;
   background: none;
   border: 1.5px solid var(--ink);
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-weight: 600;
 }
 
@@ -616,7 +739,7 @@ button {
 }
 
 .sheet-facts dt {
-  font-size: 0.875rem;
+  font-size: var(--t-xs);
   color: var(--ink-soft);
 }
 
@@ -626,7 +749,7 @@ button {
 
 .sheet h3 {
   margin-top: 1.25rem;
-  font-size: 1rem;
+  font-size: var(--t-md);
   font-weight: 700;
 }
 
@@ -645,10 +768,10 @@ button {
 
 .timeline {
   grid-area: timeline;
-  padding: 1rem;
+  padding: 0.75rem 1rem 0.875rem;
   background: var(--slip);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .phases {
@@ -659,13 +782,17 @@ button {
 .phase {
   flex-basis: 0;
   min-width: 0;
-  padding: 0.5rem 0.5rem 0.375rem;
-  display: grid;
+  padding: 0.375rem 0.625rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
   text-align: left;
-  background: none;
+  background: var(--paper);
   border: 0;
-  border-top: 4px solid var(--line);
+  border-radius: var(--radius);
   line-height: 1.25;
+  transition: background-color 200ms;
 }
 
 .phase strong {
@@ -673,79 +800,170 @@ button {
 }
 
 .phase span {
-  font-size: 0.875rem;
+  font-size: var(--t-xs);
   color: var(--ink-soft);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.phase-attack {
-  border-top-color: var(--ink-soft);
+.phase:hover {
+  background: var(--line);
 }
 
 .phase.is-current {
-  border-top-color: var(--price);
-  background: rgba(43, 91, 215, 0.07);
+  background: var(--ink);
+  color: #fff;
+}
+
+.phase.is-current span {
+  color: #c2cee0;
 }
 
 .track {
   position: relative;
-  padding-top: 0.875rem;
+  height: 2.75rem;
+  margin-top: 0.125rem;
 }
 
-.track-pins i {
+.track::before,
+.track-fill {
+  content: "";
   position: absolute;
-  top: 0.125rem;
-  width: 0;
-  height: 0;
-  margin-left: -5px;
-  border: 5px solid transparent;
-  border-top: 8px solid var(--ghost);
-  border-bottom: 0;
+  left: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  pointer-events: none;
 }
 
-.track-pins i.is-past {
-  border-top-color: var(--ink);
+.track::before {
+  right: 0;
+  background: var(--line);
+}
+
+.track-fill {
+  background: var(--price);
+  transition: width 300ms;
 }
 
 .track input {
-  display: block;
+  appearance: none;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 2rem;
+  height: 100%;
   margin: 0;
-  accent-color: var(--price);
+  background: none;
+  cursor: pointer;
 }
 
-.controls {
+.track input:focus-visible {
+  outline: none;
+}
+
+.track input:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 1.5px var(--price),
+    0 0 0 5px rgba(43, 91, 215, 0.35);
+}
+
+.track input:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 1.5px var(--price),
+    0 0 0 5px rgba(43, 91, 215, 0.35);
+}
+
+.track input::-webkit-slider-runnable-track {
+  height: 4px;
+  background: none;
+}
+
+.track input::-moz-range-track {
+  height: 4px;
+  background: none;
+}
+
+.track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: -0.4375rem;
+  border-radius: 50%;
+  background: var(--price);
+  border: 3px solid var(--slip);
+  box-shadow: 0 0 0 1.5px var(--price);
+}
+
+.track input::-moz-range-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--price);
+  border: 3px solid var(--slip);
+  box-shadow: 0 0 0 1.5px var(--price);
+}
+
+.track-pins li {
+  position: absolute;
+  top: 0;
+}
+
+.track-pins button {
+  display: grid;
+  place-items: start center;
+  width: 1.5rem;
+  height: 1.375rem;
+  margin-left: -0.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.track-pins i {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin-top: 0.1875rem;
+  background: var(--slip);
+  border: 1.75px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.track-pins button:hover i,
+.track-pins button.is-current i {
+  background: var(--ink);
+}
+
+.controls,
+.controls-main,
+.controls-more {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 0.5rem;
 }
 
-.controls button,
-.speed select {
+.controls {
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.controls button {
   min-height: 2.75rem;
-  padding: 0 0.875rem;
+  padding: 0 1rem;
   background: var(--slip);
   border: 1.5px solid var(--ink);
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-weight: 600;
+  transition:
+    background-color 160ms,
+    color 160ms;
 }
 
 .controls button:hover {
   background: var(--paper);
 }
 
-.controls button[aria-pressed="true"] {
-  background: var(--ink);
-  color: #fff;
-}
-
 .controls .button-main {
-  min-width: 6.5rem;
+  min-width: 7rem;
   background: var(--ink);
   color: #fff;
 }
@@ -755,65 +973,40 @@ button {
   border-color: var(--price);
 }
 
-.control-pair {
-  display: inline-flex;
-  gap: 0.5rem;
-}
-
-.speed {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.round-label {
-  margin-left: auto;
-  font-weight: 700;
-}
-
-.milestones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin-top: 0.875rem;
-}
-
-.milestones button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.25rem;
-  padding: 0 0.75rem 0 0.25rem;
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 0.9375rem;
-}
-
-.milestones b {
-  display: grid;
-  place-items: center;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  background: var(--paper);
-  font-weight: 700;
-}
-
-.milestones button:hover,
-.milestones button.is-current {
-  border-color: var(--ink);
-}
-
-.milestones button.is-current b {
+.controls button[aria-pressed="true"] {
   background: var(--ink);
   color: #fff;
 }
 
-.milestone-detail {
-  margin-top: 0.75rem;
-  max-width: 60rem;
+.speed {
+  display: inline-flex;
+}
+
+.controls .speed button {
+  min-width: 2.75rem;
+  padding: 0 0.5rem;
+  border-radius: 0;
+  margin-left: -1.5px;
+}
+
+.controls .speed button:first-child {
+  margin-left: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.controls .speed button:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.controls-more button {
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+  padding: 0 0.625rem;
+}
+
+.controls-more button:hover {
+  color: var(--ink);
 }
 
 /* Panels */
@@ -829,14 +1022,14 @@ button {
 
 .panels summary {
   padding: 0.875rem 0;
-  font-size: 1.125rem;
+  font-size: var(--t-lg);
   font-weight: 700;
   cursor: pointer;
 }
 
 .panels summary small {
   margin-left: 0.75rem;
-  font-size: 0.9375rem;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--ink-soft);
 }
@@ -849,13 +1042,13 @@ button {
 }
 
 .panel-body h3 {
-  font-size: 1rem;
+  font-size: var(--t-md);
   font-weight: 700;
 }
 
 .panel-body h3 small {
   margin-left: 0.625rem;
-  font-size: 0.875rem;
+  font-size: var(--t-xs);
   font-weight: 400;
   color: var(--ink-soft);
 }
@@ -874,7 +1067,7 @@ button {
   text-align: left;
   background: var(--slip);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   line-height: 1.3;
 }
 
@@ -883,7 +1076,7 @@ button {
 }
 
 .trader-list span {
-  font-size: 0.875rem;
+  font-size: var(--t-xs);
   color: var(--ink-soft);
 }
 
@@ -906,7 +1099,7 @@ button {
 }
 
 .monitor thead th {
-  font-size: 0.875rem;
+  font-size: var(--t-xs);
   color: var(--ink-soft);
 }
 
@@ -921,7 +1114,7 @@ button {
   padding: 0 0.5rem;
   background: none;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius);
   text-align: left;
 }
 
@@ -966,7 +1159,8 @@ button {
   font-weight: 700;
 }
 
-/* Phone */
+/* Phone: the scene on top, the chart below it, and the main controls
+   fixed at the bottom where a thumb reaches them. */
 
 @media (max-width: 820px) {
   .slip {
@@ -978,50 +1172,105 @@ button {
     border-top: 2px dashed var(--line);
   }
 
+  .run {
+    padding-bottom: 6.5rem;
+  }
+
   .run-head {
-    grid-template-columns: 1fr;
-    align-items: start;
+    padding-bottom: 0.75rem;
+  }
+
+  /* The first sentence says what happens; the rest is in the story panel. */
+  .run-story {
+    font-size: var(--t-md);
+  }
+
+  .run-story span + span {
+    display: none;
   }
 
   .stage {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "scene"
-      "timeline"
-      "side";
+      "now"
+      "side"
+      "timeline";
+    gap: 0.75rem;
   }
 
   .scene {
-    min-height: 0;
-    height: min(84vw, 26rem);
+    height: min(98vw, 27rem);
   }
 
-  .feed ol {
-    flex: none;
-    min-height: 0;
-    max-height: 13rem;
-  }
-
-  .controls .button-main {
-    flex: 1 1 100%;
-  }
-
-  .control-pair {
-    flex: 1 1 100%;
-  }
-
-  .control-pair button {
-    flex: 1;
-    padding: 0 0.5rem;
-    white-space: nowrap;
-  }
-
-  .round-label {
-    margin-left: 0;
+  .now {
+    min-height: 5.5rem;
   }
 
   .phase span {
-    white-space: normal;
+    display: none;
+  }
+
+  .phase {
+    justify-content: center;
+    padding: 0.5rem 0.25rem;
+  }
+
+  .controls-more button {
+    font-size: var(--t-sm);
+  }
+
+  .track-pins button {
+    width: 1rem;
+    margin-left: -0.5rem;
+  }
+
+  .now-sentence {
+    font-size: var(--t-md);
+  }
+
+  .chart-plot {
+    flex: none;
+    height: 16rem;
+  }
+
+  .controls-main {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 4;
+    flex-wrap: nowrap;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    background: var(--slip);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -0.5rem 1.5rem rgba(22, 35, 59, 0.1);
+  }
+
+  .controls-main button {
+    padding: 0 0.625rem;
+    font-size: var(--t-sm);
+    line-height: 1.1;
+  }
+
+  .controls .button-main {
+    min-width: 5rem;
+  }
+
+  .controls .button-tour {
+    flex: 1 1 auto;
+  }
+
+  .controls .speed button {
+    min-width: 2.375rem;
+    padding: 0 0.25rem;
+  }
+
+  .controls-more {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .controls-more button {
+    padding: 0 0.25rem;
   }
 
   .sheet {

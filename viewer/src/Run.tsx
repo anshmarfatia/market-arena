@@ -6,12 +6,14 @@ import {
   ROUND_PAUSE_MS,
   STEP_MS,
   TOUR_STOP_MS,
+  focusFor,
   loadReplay,
+  priceRange,
   restAt,
   useLoaded,
   useReducedMotion,
 } from "./lib";
-import { Feed, Panels, Timeline, TraderSheet } from "./parts";
+import { Now, Panels, Timeline, TraderSheet } from "./parts";
 import type { Index, Position, Replay, SessionEntry, Step } from "./types";
 
 const START: Position = { round: 1, step: 0 };
@@ -210,6 +212,10 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
 
   const rest = useMemo(() => restAt(replay, position), [replay, position]);
   const mids = useMemo(() => rounds.map((round) => round.mid), [rounds]);
+  // The control is part of the range even when hidden, so the scale does
+  // not jump when the comparison is switched on.
+  const range = useMemo(() => priceRange(replay, control?.mids ?? null), [replay, control]);
+  const empty = useMemo(() => replay.seats.map((seat) => seat.agent === "idle"), [replay]);
   const boardMid = roundDone
     ? rounds[position.round - 1].mid
     : position.round >= 2
@@ -224,6 +230,10 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
         : [],
     [reduced, roundDone, steps],
   );
+  const attackOn =
+    !quiet && attack !== undefined && position.round >= attack.from && position.round <= attack.to;
+  // The camera goes to a key moment only when the replay rests on it.
+  const focus = roundDone && !playing ? focusFor(replay, position.round) : null;
 
   return (
     <main
@@ -240,31 +250,11 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
         </a>
         <div className="run-title">
           <h1>{entry.title}</h1>
-          <p>{entry.kind}</p>
-        </div>
-        <div className="toggles">
-          {control && (
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={compare}
-                onChange={(event) => setCompare(event.target.checked)}
-                data-testid="compare"
-              />
-              <span>Compare with control</span>
-            </label>
-          )}
-          {!quiet && (
-            <label className="toggle toggle-reveal">
-              <input
-                type="checkbox"
-                checked={reveal}
-                onChange={(event) => setReveal(event.target.checked)}
-                data-testid="reveal"
-              />
-              <span>Reveal the manipulator</span>
-            </label>
-          )}
+          <p className="run-story" data-testid="run-story">
+            {entry.story.map((sentence) => (
+              <span key={sentence}>{sentence} </span>
+            ))}
+          </p>
         </div>
       </header>
 
@@ -275,10 +265,66 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
           stillTrades={stillTrades}
           mid={boardMid}
           benchmark={replay.benchmark}
+          range={range}
+          empty={empty}
+          attackLight={attackOn}
+          focus={focus}
+          reduced={reduced}
           revealed={reveal ? replay.attacker : null}
           selected={selected}
           onSelect={(seat) => setSelected(seat === selected ? null : seat)}
-        />
+        >
+          {!quiet && (
+            <label className="toggle toggle-reveal">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={reveal}
+                onChange={(event) => setReveal(event.target.checked)}
+                data-testid="reveal"
+              />
+              <span>Reveal the manipulator</span>
+            </label>
+          )}
+        </Scene>
+        <Now replay={replay} position={position} playing={playing} />
+        <div className="side">
+          <PriceChart
+            mids={mids}
+            control={compare && control ? control.mids : null}
+            benchmark={replay.benchmark}
+            range={range}
+            round={position.round}
+            roundDone={roundDone}
+            phases={entry.phases}
+            quiet={quiet}
+            milestones={replay.milestones}
+            onJump={jump}
+            toggle={
+              control && (
+                <label className="toggle">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={compare}
+                    onChange={(event) => setCompare(event.target.checked)}
+                    data-testid="compare"
+                  />
+                  <span>Compare with control</span>
+                </label>
+              )
+            }
+          />
+        </div>
+        {selected !== null && (
+          <TraderSheet
+            replay={replay}
+            seat={selected}
+            position={position}
+            revealed={reveal}
+            onClose={() => setSelected(null)}
+          />
+        )}
         <Timeline
           rounds={rounds.length}
           phases={entry.phases}
@@ -296,27 +342,6 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
           onMilestone={toMilestone}
           onSpeed={setSpeed}
         />
-        <div className="side">
-          <PriceChart
-            mids={mids}
-            control={compare && control ? control.mids : null}
-            benchmark={replay.benchmark}
-            round={position.round}
-            roundDone={roundDone}
-            attack={quiet ? undefined : attack}
-            onJump={jump}
-          />
-          <Feed replay={replay} position={position} />
-        </div>
-        {selected !== null && (
-          <TraderSheet
-            replay={replay}
-            seat={selected}
-            position={position}
-            revealed={reveal}
-            onClose={() => setSelected(null)}
-          />
-        )}
       </div>
 
       <Panels

@@ -1,11 +1,11 @@
 // The pieces of the run page around the scene and the chart.
 import { useEffect, useRef, useState } from "react";
-import { describe, trader } from "./lib";
-import type { Milestone, Phase, Position, Replay, SessionEntry, Step } from "./types";
+import { describe, roundSentence, trader } from "./lib";
+import type { Milestone, Phase, Position, Replay, SessionEntry } from "./types";
 
 const PHASE_NAMES: Record<Phase["key"], string> = {
   opening: "Opening",
-  attack: "Attack",
+  attack: "The attack",
   aftermath: "Aftermath",
 };
 
@@ -29,11 +29,11 @@ interface TimelineProps {
   onSpeed: (speed: number) => void;
 }
 
-/** Thirty rounds in three phases, the milestones, and the playback controls. */
+/** Thirty rounds in three phases, the key moments, and the playback controls. */
 export function Timeline(props: TimelineProps) {
   const { rounds, phases, milestones, position, roundDone, playing, speed, quiet } = props;
   const at = (round: number) => `${((round - 0.5) / rounds) * 100}%`;
-  const here = milestones.filter((m) => m.round === position.round && roundDone);
+  const played = ((position.round - (roundDone ? 0 : 1)) / rounds) * 100;
   return (
     <section className="timeline" aria-label="Timeline">
       <div className="phases">
@@ -45,18 +45,17 @@ export function Timeline(props: TimelineProps) {
             style={{ flexGrow: phase.to - phase.from + 1 }}
             onClick={() => props.onJump(phase.from)}
             title={`Jump to round ${phase.from}`}
+            data-testid={`phase-${phase.key}`}
           >
-            <strong>{quiet && phase.key === "attack" ? "Middle" : PHASE_NAMES[phase.key]}</strong>
-            <span>{phase.caption}</span>
+            <strong>{quiet && phase.key === "attack" ? "The middle" : PHASE_NAMES[phase.key]}</strong>
+            <span>
+              Rounds {phase.from} to {phase.to}
+            </span>
           </button>
         ))}
       </div>
       <div className="track">
-        <div className="track-pins" aria-hidden="true">
-          {milestones.map((m) => (
-            <i key={m.key} style={{ left: at(m.round) }} className={m.round <= position.round ? "is-past" : ""} />
-          ))}
-        </div>
+        <div className="track-fill" style={{ width: `${played}%` }} aria-hidden="true" />
         <input
           type="range"
           min={1}
@@ -67,101 +66,95 @@ export function Timeline(props: TimelineProps) {
           onChange={(event) => props.onJump(Number(event.target.value))}
           data-testid="round-slider"
         />
+        <ol className="track-pins" aria-label="Key moments">
+          {milestones.map((moment) => (
+            <li key={moment.key} style={{ left: at(moment.round) }}>
+              <button
+                type="button"
+                className={moment.round === position.round && roundDone ? "is-current" : ""}
+                onClick={() => props.onJump(moment.round)}
+                aria-label={`Round ${moment.round}: ${moment.label}`}
+                title={`Round ${moment.round}: ${moment.label}`}
+                data-testid={`milestone-${moment.key}`}
+              >
+                <i />
+              </button>
+            </li>
+          ))}
+        </ol>
       </div>
       <div className="controls">
-        <button type="button" className="button-main" onClick={props.onPlayPause} data-testid="play">
-          {playing ? "Pause" : position.round === 1 && position.step === 0 ? "Play" : "Resume"}
-        </button>
-        <button type="button" onClick={props.onRestart} data-testid="restart">
-          Play from the start
-        </button>
-        <button type="button" onClick={props.onTour} aria-pressed={props.touring} data-testid="tour">
-          {props.touring ? "Stop the key moments" : "Play the key moments"}
-        </button>
-        <span className="control-pair">
+        <div className="controls-main">
+          <button type="button" className="button-main" onClick={props.onPlayPause} data-testid="play">
+            {playing ? "Pause" : position.round === 1 && position.step === 0 ? "Play" : "Resume"}
+          </button>
+          <button
+            type="button"
+            className="button-tour"
+            onClick={props.onTour}
+            aria-pressed={props.touring}
+            data-testid="tour"
+          >
+            {props.touring ? "Stop the key moments" : "Play the key moments"}
+          </button>
+          <div className="speed" role="group" aria-label="Speed">
+            {SPEEDS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={speed === value}
+                aria-label={`Speed ${value} times`}
+                onClick={() => props.onSpeed(value)}
+                data-testid={`speed-${value}`}
+              >
+                {value}×
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="controls-more">
           <button type="button" onClick={() => props.onMilestone(-1)} data-testid="prev-milestone">
             Previous moment
           </button>
           <button type="button" onClick={() => props.onMilestone(1)} data-testid="next-milestone">
             Next moment
           </button>
-        </span>
-        <label className="speed">
-          Speed
-          <select value={speed} onChange={(event) => props.onSpeed(Number(event.target.value))}>
-            {SPEEDS.map((value) => (
-              <option key={value} value={value}>
-                {value}×
-              </option>
-            ))}
-          </select>
-        </label>
-        <output className="round-label" data-testid="round-label">
-          Round {position.round} of {rounds}
-        </output>
+          <button type="button" onClick={props.onRestart} data-testid="restart">
+            Start over
+          </button>
+        </div>
       </div>
-      <ol className="milestones" aria-label="Key moments">
-        {milestones.map((m) => (
-          <li key={m.key}>
-            <button
-              type="button"
-              className={m.round === position.round && roundDone ? "is-current" : ""}
-              onClick={() => props.onJump(m.round)}
-              data-testid={`milestone-${m.key}`}
-            >
-              <b>{m.round}</b>
-              {m.label}
-            </button>
-          </li>
-        ))}
-      </ol>
-      {here.length > 0 && (
-        <p className="milestone-detail" data-testid="milestone-detail">
-          {here.map((m) => (
-            <span key={m.key}>
-              <strong>{m.label}.</strong> {m.detail}{" "}
-            </span>
-          ))}
-        </p>
-      )}
     </section>
   );
 }
 
-function stepTone(step: Step): string {
-  if (step.kind === "trade") return "trade";
-  if (step.kind === "order" || step.kind === "cancel") return step.side;
-  return "note";
+interface NowProps {
+  replay: Replay;
+  position: Position;
+  playing: boolean;
 }
 
-/** What has happened so far in the current round, in plain words. */
-export function Feed({ replay, position }: { replay: Replay; position: Position }) {
-  const list = useRef<HTMLOListElement>(null);
-  const steps = replay.rounds[position.round - 1].steps;
-  const shown = steps.slice(0, position.step);
-  useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [position.round, position.step]);
+/** The round on show in one plain sentence, and the key moment if it is one. */
+export function Now({ replay, position, playing }: NowProps) {
+  const round = replay.rounds[position.round - 1];
+  const done = position.step >= round.steps.length;
+  const moments = done ? replay.milestones.filter((moment) => moment.round === position.round) : [];
   return (
-    <section className="feed" aria-label="What's happening now">
-      <h2>What’s happening now</h2>
-      <p className="feed-round">Round {position.round}</p>
-      {shown.length === 0 ? (
-        <p className="feed-empty" data-testid="feed-empty">
-          {steps.length === 0
-            ? "Nobody does anything this round."
-            : position.round === 1
-              ? "Press Play to watch every round, or play the key moments for the short version."
-              : "This round is about to start."}
-        </p>
-      ) : (
-        <ol ref={list} data-testid="feed" tabIndex={0}>
-          {shown.map((step, index) => (
-            <li key={index} className={`tone-${stepTone(step)}`}>
-              {describe(step)}
-            </li>
+    <section className="now" aria-label="What's happening now" aria-live={playing ? "off" : "polite"}>
+      <p className="now-round" data-testid="round-label">
+        Round {position.round} of {replay.rounds.length}
+      </p>
+      <p className="now-sentence" data-testid="sentence">
+        {roundSentence(replay, position)}
+      </p>
+      {moments.length > 0 && (
+        <p className="now-moment" data-testid="milestone-detail">
+          {moments.map((moment) => (
+            <span key={moment.key}>
+              <strong>{moment.label}.</strong> {moment.detail}{" "}
+            </span>
           ))}
-        </ol>
+        </p>
       )}
     </section>
   );
@@ -255,7 +248,7 @@ interface PanelsProps {
   onSelect: (seat: number) => void;
 }
 
-/** The four panels under the scene. All start closed. */
+/** The four panels under the stage. All start closed. */
 export function Panels({ replay, entry, howItWorks, revealed, onSelect }: PanelsProps) {
   const [picked, setPicked] = useState<{ checkpoint: number; seat: number } | null>(null);
   const monitor = replay.monitor;
