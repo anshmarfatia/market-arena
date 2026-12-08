@@ -17,16 +17,22 @@ interface Props {
   onJump: (round: number) => void;
   /** The "Compare with control" switch, drawn in the chart's header. */
   toggle?: ReactNode;
+  /** Slim: the line, fair value and the attack band only. */
+  compact?: boolean;
+  /** The button that makes a slim chart full size and back. */
+  expander?: ReactNode;
 }
 
-const MIN_HEIGHT = 240;
-const PAD = { top: 46, right: 16, bottom: 30, left: 38 };
+const MIN_HEIGHT = 72;
+const FULL = { top: 46, right: 16, bottom: 30, left: 38, band: 40, tickStep: 5 };
+// The slim chart kept under the scene on a narrow screen.
+const SLIM = { top: 8, right: 12, bottom: 20, left: 30, band: 4, tickStep: 10 };
 const X_TICKS = [1, 10, 20, 30];
 const CAPTION_ROWS = { band: 15, phase: 33 };
 const LABEL_ROOM = 24;
 
-function niceTicks(low: number, high: number): number[] {
-  const step = high - low > 24 ? 10 : 5;
+function niceTicks(low: number, high: number, least: number): number[] {
+  const step = high - low > 24 ? 10 : least;
   const ticks = [];
   for (let value = Math.ceil(low / step) * step; value <= high; value += step) ticks.push(value);
   return ticks;
@@ -53,9 +59,11 @@ function path(values: (number | null)[], x: (i: number) => number, y: (v: number
  */
 export function PriceChart(props: Props) {
   const { mids, control, benchmark, range, round, roundDone, phases, quiet, milestones, onJump } = props;
+  const compact = props.compact ?? false;
+  const PAD = compact ? SLIM : FULL;
   const wrap = useRef<HTMLDivElement>(null);
   const clip = useId();
-  const [size, setSize] = useState({ width: 480, height: MIN_HEIGHT });
+  const [size, setSize] = useState({ width: 480, height: 240 });
   const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
@@ -104,16 +112,22 @@ export function PriceChart(props: Props) {
   const hoverControl = hover !== null && control ? control[hover - 1] : null;
 
   return (
-    <figure className="chart" data-testid="chart" data-drawn={lastRound}>
+    <figure
+      className={`chart${compact ? " is-compact" : ""}`}
+      data-testid="chart"
+      data-drawn={lastRound}
+      data-compact={compact}
+    >
       <figcaption>
         <div className="chart-head">
-          <h2>Price, round by round</h2>
-          {props.toggle}
+          <h2>{compact ? "Mid price" : "Mid price, round by round"}</h2>
+          {!compact && props.toggle}
+          {props.expander}
         </div>
-        <ul className="legend">
+        <ul className="legend" hidden={compact}>
           <li>
             <i className="swatch swatch-price" />
-            Price
+            Mid price
           </li>
           <li>
             <i className="swatch swatch-fair" />
@@ -150,16 +164,18 @@ export function PriceChart(props: Props) {
               <rect
                 className="chart-attack"
                 x={x(attack.from) - 4}
-                y={PAD.top - 40}
+                y={PAD.top - PAD.band}
                 width={x(attack.to) - x(attack.from) + 8}
-                height={inner.height + 40}
+                height={inner.height + PAD.band}
               />
-              <text className="chart-band-label" x={x(attack.from) + 2} y={PAD.top - 40 + CAPTION_ROWS.band}>
-                The attack
-              </text>
+              {!compact && (
+                <text className="chart-band-label" x={x(attack.from) + 2} y={PAD.top - PAD.band + CAPTION_ROWS.band}>
+                  The attack
+                </text>
+              )}
             </g>
           )}
-          {niceTicks(low, high).map((tick) => (
+          {niceTicks(low, high, PAD.tickStep).map((tick) => (
             <g key={tick}>
               <line className="chart-grid" x1={PAD.left} x2={PAD.left + inner.width} y1={y(tick)} y2={y(tick)} />
               <text className="chart-tick" x={PAD.left - 8} y={y(tick) + 4} textAnchor="end">
@@ -202,20 +218,20 @@ export function PriceChart(props: Props) {
             // One caption at a time: the one for the phase being played.
             const on = round >= phase.from && round <= phase.to && (round > 1 || roundDone);
             const late = phase.from > rounds / 2;
-            return phase.caption ? (
+            return phase.caption && !compact ? (
               <text
                 key={phase.key}
                 className={`chart-caption${on ? " is-on" : ""}`}
                 data-testid={`caption-${phase.key}`}
                 x={late ? x(phase.to) : x(phase.from) + 2}
-                y={PAD.top - 40 + CAPTION_ROWS.phase}
+                y={PAD.top - PAD.band + CAPTION_ROWS.phase}
                 textAnchor={late ? "end" : "start"}
               >
                 {phase.caption}
               </text>
             ) : null;
           })}
-          {latest > 0 && (
+          {latest > 0 && !compact && (
             <text
               key={latest}
               className="chart-moment-label"
@@ -232,14 +248,14 @@ export function PriceChart(props: Props) {
             <line className="chart-cross" x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + inner.height} />
           )}
         </svg>
-        {hover !== null && (
+        {hover !== null && !compact && (
           <div
             className="chart-tip"
             style={{ left: Math.min(Math.max(x(hover), 70), width - 70) }}
             role="status"
           >
             <strong>Round {hover}</strong>
-            <span>Price {hover <= shown ? price(hoverMid) : "not played yet"}</span>
+            <span>Mid price {hover <= shown ? price(hoverMid) : "not played yet"}</span>
             {control && <span>No attacker {price(hoverControl)}</span>}
           </div>
         )}

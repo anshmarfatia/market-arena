@@ -43,6 +43,11 @@ They are written by `scripts/export_viewer.py` from saved sessions under
 python scripts/export_viewer.py
 ```
 
+`content/averages.json` holds the average effect of each attack over all
+its sessions, copied from `docs/reports/final.md` with the passage each
+figure comes from; `tests/test_viewer_averages.py` checks them against the
+report.
+
 The titles, the three-sentence stories and the phase texts in
 `content/stories.json` were written by hand from the sessions of seed 17.
 Milestones, phases and the four headline numbers are computed from the

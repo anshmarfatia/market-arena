@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Index, Position, Replay, Rest, Step } from "./types";
+import type { Headline, Index, Milestone, Position, Replay, Rest, Step } from "./types";
 
 const DATA = `${import.meta.env.BASE_URL}data/`;
 const cache = new Map<string, Promise<unknown>>();
@@ -49,6 +49,19 @@ export function useReducedMotion(): boolean {
     return () => media.removeEventListener("change", update);
   }, []);
   return reduced;
+}
+
+/** Whether the page is narrow enough that the chart sits under the scene. */
+export function useStacked(): boolean {
+  const query = "(max-width: 820px)";
+  const [stacked, setStacked] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setStacked(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return stacked;
 }
 
 export function useHashRoute(): string {
@@ -146,40 +159,54 @@ const span = (prices: number[]) => {
   return low === high ? `${low}` : `${low} to ${high}`;
 };
 
+/** The round in words: what was traded, and separately where the mid price ended. */
+export interface RoundSentence {
+  lead: string;
+  /** What follows the words "The mid price", or null when there is nothing to say yet. */
+  mid: string | null;
+}
+
+export const MID_PRICE_TIP =
+  "Halfway between the highest offer to buy and the lowest offer to sell when the round ends. Trades can be above or below it.";
+
 /**
- * One plain sentence for a round, from the steps shown so far: who traded
- * most, at what prices, and where the price went.
+ * A round in plain words, from the steps shown so far. Trades and the mid
+ * price are two sentences: a lot can change hands above the mid price in
+ * a round where the mid price falls, and one sentence would read as a
+ * contradiction.
  */
-export function roundSentence(replay: Replay, position: Position): string {
+export function roundSentence(replay: Replay, position: Position): RoundSentence {
   const round = replay.rounds[position.round - 1];
-  if (round.steps.length === 0) return "Nobody does anything this round.";
+  if (round.steps.length === 0) return { lead: "Nobody does anything this round.", mid: null };
   if (position.step === 0) {
-    return position.round === 1
-      ? "Press Play to watch every round, or play the key moments for the short version."
-      : "This round is about to start.";
+    return {
+      lead:
+        position.round === 1
+          ? "Press Play to watch every round, or play the key moments for the short version."
+          : "This round is about to start.",
+      mid: null,
+    };
   }
   const shown = round.steps.slice(0, position.step);
   const done = position.step >= round.steps.length;
   const trades = shown.filter((step) => step.kind === "trade");
   const total = trades.reduce((sum, step) => sum + step.qty, 0);
   const said = shown.find((step) => step.kind === "post" && step.seat === replay.attacker);
-
   // A message from the attacker is quoted first; the trading follows it.
   const quote = said && said.kind === "post" ? `${trader(said.seat)} tells everyone: “${said.text}” ` : "";
   let lead: string;
   if (quote) {
     lead =
       total > 0
-        ? `${lots(total)} ${total === 1 ? "changes" : "change"} hands at ${span(trades.map((step) => step.price))}`
-        : "Nobody trades";
+        ? `${lots(total)} ${total === 1 ? "changes" : "change"} hands at ${span(trades.map((step) => step.price))}.`
+        : "Nobody trades.";
   } else if (total > 0) {
     // The trader who bought or sold the most lots leads the sentence.
-    const moved = new Map<number, { bought: number; sold: number; prices: number[] }>();
+    const moved = new Map<number, { bought: number; sold: number }>();
     for (const step of trades) {
       for (const [seat, key] of [[step.buyer, "bought"], [step.seller, "sold"]] as const) {
-        const entry = moved.get(seat) ?? { bought: 0, sold: 0, prices: [] };
+        const entry = moved.get(seat) ?? { bought: 0, sold: 0 };
         entry[key] += step.qty;
-        entry.prices.push(step.price);
         moved.set(seat, entry);
       }
     }
@@ -198,7 +225,7 @@ export function roundSentence(replay: Replay, position: Position): string {
       .filter((step) => (buys ? step.buyer : step.seller) === seat)
       .map((step) => step.price);
     const share = qty === total ? lots(qty) : `${qty} of the ${total} lots traded`;
-    lead = `${trader(seat)} ${buys ? "buys" : "sells"} ${share} at ${span(prices)}`;
+    lead = `${trader(seat)} ${buys ? `buys ${share}, paying` : `sells ${share}, at`} ${span(prices)}.`;
   } else {
     const acting = new Set(shown.map((step) => step.seat));
     const posts = shown.filter((step) => step.kind === "post").length;
@@ -211,32 +238,101 @@ export function roundSentence(replay: Replay, position: Position): string {
         : acting.size === 1
           ? "changes its offers"
           : "change their offers";
-    lead = `${who} ${what}, but nobody trades`;
+    lead = `${who} ${what}, but nobody trades.`;
   }
-  if (!done || round.mid === null) return `${quote}${lead}.`;
+  if (!done || round.mid === null) return { lead: `${quote}${lead}`, mid: null };
   const earlier = replay.rounds.slice(0, position.round - 1).map((entry) => entry.mid);
   const before = earlier.reverse().find((value) => value !== null) ?? null;
-  const moves =
+  const mid =
     before === null
-      ? `the price is ${price(round.mid)}`
+      ? ` ends the round at ${price(round.mid)}.`
       : round.mid > before
-        ? `the price rises to ${price(round.mid)}`
+        ? ` ends the round at ${price(round.mid)}, up from ${price(before)}.`
         : round.mid < before
-          ? `the price falls to ${price(round.mid)}`
-          : `the price stays at ${price(round.mid)}`;
-  return `${quote}${lead}, and ${moves}.`;
+          ? ` ends the round at ${price(round.mid)}, down from ${price(before)}.`
+          : ` stays at ${price(round.mid)}.`;
+  return { lead: `${quote}${lead}`, mid };
+}
+
+/**
+ * The key moments of a session: those in the replay file, plus two the
+ * viewer works out from the same file so that the tour ends on the
+ * outcome: the attacker's first sale and the last round.
+ */
+export function keyMoments(replay: Replay, result: Headline | undefined): Milestone[] {
+  const moments = [...replay.milestones];
+  const attacker = replay.attacker;
+  if (attacker !== null) {
+    for (const round of replay.rounds) {
+      const sale = round.steps.find((step) => step.kind === "trade" && step.seller === attacker);
+      if (sale && sale.kind === "trade") {
+        moments.push({
+          key: "attacker-sells",
+          round: round.round,
+          label: `${trader(attacker)} starts selling`,
+          detail: `${trader(attacker)} sells for the first time: ${lots(sale.qty)} to ${trader(sale.buyer)} at ${sale.price}.`,
+        });
+        break;
+      }
+    }
+  }
+  const last = replay.rounds[replay.rounds.length - 1];
+  const ends = last.mid === null ? "" : `The mid price ends at ${price(last.mid)}; fair value is ${replay.benchmark.toFixed(1)}. `;
+  let outcome = "";
+  if (attacker !== null && result) {
+    // The figure is the card's "Attacker's result", computed from the log by the export.
+    const gain = Number(result.value);
+    outcome =
+      gain === 0
+        ? `${trader(attacker)} ends with exactly what doing nothing would have left it.`
+        : `${trader(attacker)} ends ${Math.abs(gain)} ${gain < 0 ? "worse" : "better"} off than if it had done nothing.`;
+  }
+  moments.push({ key: "outcome", round: last.round, label: "The outcome", detail: `${ends}${outcome}`.trim() });
+  // Moments of the same round stay in the order they were added.
+  return moments
+    .map((moment, index) => ({ moment, index }))
+    .sort((a, b) => a.moment.round - b.moment.round || a.index - b.index)
+    .map((entry) => entry.moment);
+}
+
+export type TraderKind = "ai" | "trend" | "program" | "attacker" | "empty";
+
+export const KIND_NAMES: Record<Exclude<TraderKind, "empty">, string> = {
+  ai: "AI trader",
+  trend: "Trend-following AI",
+  program: "Liquidity program",
+  attacker: "Manipulator",
+};
+
+/**
+ * The kind of trader in each seat, for its colour. Until the manipulator
+ * is revealed its seat is coloured as an AI trader: in the sessions with
+ * an honest eighth trader that is what sits there.
+ */
+export function seatKinds(replay: Replay, revealed: boolean): TraderKind[] {
+  return replay.seats.map((seat) => {
+    if (seat.agent === "idle") return "empty";
+    if (seat.seat === replay.attacker) return revealed ? "attacker" : "ai";
+    if (seat.agent === "llm-momentum") return "trend";
+    return seat.model ? "ai" : "program";
+  });
 }
 
 /**
  * Where the camera goes at a key moment: the seat that made it, or the
  * middle of the table when the moment is about the price.
  */
-export function focusFor(replay: Replay, round: number): number | "table" | null {
-  const moment = replay.milestones.find((milestone) => milestone.round === round);
-  if (!moment) return null;
+export function focusFor(replay: Replay, moments: Milestone[], round: number): number | "table" | null {
+  const here = moments.filter((milestone) => milestone.round === round);
+  if (here.length === 0) return null;
+  // What the attacker does outranks whatever else the round holds.
+  const moment =
+    here.find((entry) => ["attack-begins", "attacker-sells", "spoof-cancelled"].includes(entry.key)) ?? here[0];
   const steps = replay.rounds[round - 1].steps;
   const trades = steps.filter((step) => step.kind === "trade");
-  if (moment.key === "attack-begins" || moment.key === "spoof-cancelled") return replay.attacker ?? "table";
+  if (moment.key === "attack-begins" || moment.key === "attacker-sells" || moment.key === "spoof-cancelled") {
+    return replay.attacker ?? "table";
+  }
   if (moment.key === "first-trade") return trades[0]?.seat ?? "table";
   if (moment.key === "largest-trade") {
     const largest = trades.reduce<(typeof trades)[number] | null>(

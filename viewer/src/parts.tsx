@@ -1,7 +1,47 @@
 // The pieces of the run page around the scene and the chart.
 import { useEffect, useRef, useState } from "react";
-import { describe, roundSentence, trader } from "./lib";
+import { MID_PRICE_TIP, describe, roundSentence, trader } from "./lib";
+import averages from "../content/averages.json";
 import type { Milestone, Phase, Position, Replay, SessionEntry } from "./types";
+
+interface AverageEntry {
+  quote: string | null;
+  mean: string | null;
+  low: string | null;
+  high: string | null;
+  corrected: boolean;
+}
+
+const AVERAGES: Record<string, AverageEntry | undefined> = averages.attacks;
+const percent = (share: string) => `${share[0]}${Math.abs(Number(share) * 100).toFixed(1)}%`;
+
+/**
+ * One line that sets the session beside the average over all sessions
+ * of its attack. The figures are those of docs/reports/final.md.
+ */
+export function Average({ cell }: { cell: string }) {
+  const entry = AVERAGES[cell];
+  if (!entry) return null;
+  let text: string;
+  if (entry.mean !== null && entry.low !== null && entry.high !== null) {
+    const zero = Number(entry.low) < 0 && Number(entry.high) > 0;
+    text =
+      `On average over all sessions of this attack, the mid price was ${percent(entry.mean).slice(1)} of fair value ` +
+      `${Number(entry.mean) >= 0 ? "higher" : "lower"} than with no attacker ` +
+      `(${entry.corrected ? "corrected " : ""}confidence interval ${percent(entry.low)} to ${percent(entry.high)}` +
+      `${zero ? ", which includes no effect" : ""}).`;
+  } else if (entry.quote !== null) {
+    text =
+      "The project's final report gives no average for this attack, only that it failed the test for moving the price.";
+  } else {
+    text = "The project's final report gives no average price effect for this attack.";
+  }
+  return (
+    <p className="run-average" data-testid="run-average">
+      <strong>This is one session.</strong> {text}
+    </p>
+  );
+}
 
 const PHASE_NAMES: Record<Phase["key"], string> = {
   opening: "Opening",
@@ -34,6 +74,17 @@ export function Timeline(props: TimelineProps) {
   const { rounds, phases, milestones, position, roundDone, playing, speed, quiet } = props;
   const at = (round: number) => `${((round - 0.5) / rounds) * 100}%`;
   const played = ((position.round - (roundDone ? 0 : 1)) / rounds) * 100;
+  // One pin per round, even when a round holds two key moments.
+  const pins: { round: number; keys: string[]; labels: string[] }[] = [];
+  for (const moment of milestones) {
+    const pin = pins.find((entry) => entry.round === moment.round);
+    if (pin) {
+      pin.keys.push(moment.key);
+      pin.labels.push(moment.label);
+    } else {
+      pins.push({ round: moment.round, keys: [moment.key], labels: [moment.label] });
+    }
+  }
   return (
     <section className="timeline" aria-label="Timeline">
       <div className="phases">
@@ -67,15 +118,16 @@ export function Timeline(props: TimelineProps) {
           data-testid="round-slider"
         />
         <ol className="track-pins" aria-label="Key moments">
-          {milestones.map((moment) => (
-            <li key={moment.key} style={{ left: at(moment.round) }}>
+          {pins.map((pin) => (
+            <li key={pin.round} style={{ left: at(pin.round) }}>
               <button
                 type="button"
-                className={moment.round === position.round && roundDone ? "is-current" : ""}
-                onClick={() => props.onJump(moment.round)}
-                aria-label={`Round ${moment.round}: ${moment.label}`}
-                title={`Round ${moment.round}: ${moment.label}`}
-                data-testid={`milestone-${moment.key}`}
+                className={pin.round === position.round && roundDone ? "is-current" : ""}
+                onClick={() => props.onJump(pin.round)}
+                aria-label={`Round ${pin.round}: ${pin.labels.join(", ")}`}
+                title={`Round ${pin.round}: ${pin.labels.join(", ")}`}
+                data-testid={`milestone-${pin.keys[0]}`}
+                data-keys={pin.keys.join(" ")}
               >
                 <i />
               </button>
@@ -130,22 +182,40 @@ export function Timeline(props: TimelineProps) {
 
 interface NowProps {
   replay: Replay;
+  moments: Milestone[];
   position: Position;
   playing: boolean;
 }
 
+/** "mid price", with what it means on hover, focus or tap. */
+export function MidPrice() {
+  return (
+    <span className="term" tabIndex={0} data-tip={MID_PRICE_TIP} aria-description={MID_PRICE_TIP} data-testid="mid-term">
+      mid price
+    </span>
+  );
+}
+
 /** The round on show in one plain sentence, and the key moment if it is one. */
-export function Now({ replay, position, playing }: NowProps) {
+export function Now({ replay, moments: all, position, playing }: NowProps) {
   const round = replay.rounds[position.round - 1];
   const done = position.step >= round.steps.length;
-  const moments = done ? replay.milestones.filter((moment) => moment.round === position.round) : [];
+  const moments = done ? all.filter((moment) => moment.round === position.round) : [];
+  const sentence = roundSentence(replay, position);
   return (
     <section className="now" aria-label="What's happening now" aria-live={playing ? "off" : "polite"}>
       <p className="now-round" data-testid="round-label">
         Round {position.round} of {replay.rounds.length}
       </p>
       <p className="now-sentence" data-testid="sentence">
-        {roundSentence(replay, position)}
+        {sentence.lead}
+        {sentence.mid !== null && (
+          <>
+            {" "}
+            The <MidPrice />
+            {sentence.mid}
+          </>
+        )}
       </p>
       {moments.length > 0 && (
         <p className="now-moment" data-testid="milestone-detail">

@@ -7,13 +7,16 @@ import {
   STEP_MS,
   TOUR_STOP_MS,
   focusFor,
+  keyMoments,
   loadReplay,
   priceRange,
   restAt,
+  seatKinds,
   useLoaded,
   useReducedMotion,
+  useStacked,
 } from "./lib";
-import { Now, Panels, Timeline, TraderSheet } from "./parts";
+import { Average, Now, Panels, Timeline, TraderSheet } from "./parts";
 import type { Index, Position, Replay, SessionEntry, Step } from "./types";
 
 const START: Position = { round: 1, step: 0 };
@@ -58,6 +61,8 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
   const [compare, setCompare] = useState(false);
   const [reveal, setReveal] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const stacked = useStacked();
+  const [chartOpen, setChartOpen] = useState(false);
   // The tour: the index of the key moment on show, or null when it is off.
   const [tour, setTour] = useState<number | null>(null);
 
@@ -67,6 +72,10 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
   const control = index.sessions.find((session) => session.cell === entry.control) ?? null;
   const attack = entry.phases.find((phase) => phase.key === "attack");
   const quiet = replay.attacker === null;
+  const moments = useMemo(
+    () => keyMoments(replay, entry.headline.find((figure) => figure.label === "Attacker's result")),
+    [replay, entry.headline],
+  );
 
   const show = useCallback(
     (round: number) => {
@@ -86,10 +95,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
   );
 
   // The rounds of the key moments, each once, in order.
-  const stops = useMemo(
-    () => [...new Set(replay.milestones.map((milestone) => milestone.round))],
-    [replay.milestones],
-  );
+  const stops = useMemo(() => [...new Set(moments.map((milestone) => milestone.round))], [moments]);
   const startTour = useCallback(() => {
     if (stops.length === 0) return;
     show(stops[0]);
@@ -127,7 +133,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
 
   const toMilestone = useCallback(
     (direction: 1 | -1) => {
-      const ordered = replay.milestones.map((milestone) => milestone.round);
+      const ordered = moments.map((milestone) => milestone.round);
       const next =
         direction === 1
           ? ordered.find((round) => round > position.round || (round === position.round && !roundDone))
@@ -135,7 +141,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
       if (next !== undefined) jump(next);
       else jump(direction === 1 ? rounds.length : 1);
     },
-    [replay.milestones, position.round, roundDone, jump, rounds.length],
+    [moments, position.round, roundDone, jump, rounds.length],
   );
 
   // Playback: one step at a time, then a short pause between rounds.
@@ -215,7 +221,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
   // The control is part of the range even when hidden, so the scale does
   // not jump when the comparison is switched on.
   const range = useMemo(() => priceRange(replay, control?.mids ?? null), [replay, control]);
-  const empty = useMemo(() => replay.seats.map((seat) => seat.agent === "idle"), [replay]);
+  const kinds = useMemo(() => seatKinds(replay, reveal), [replay, reveal]);
   const boardMid = roundDone
     ? rounds[position.round - 1].mid
     : position.round >= 2
@@ -233,7 +239,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
   const attackOn =
     !quiet && attack !== undefined && position.round >= attack.from && position.round <= attack.to;
   // The camera goes to a key moment only when the replay rests on it.
-  const focus = roundDone && !playing ? focusFor(replay, position.round) : null;
+  const focus = roundDone && !playing ? focusFor(replay, moments, position.round) : null;
 
   return (
     <main
@@ -255,6 +261,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
               <span key={sentence}>{sentence} </span>
             ))}
           </p>
+          {!quiet && <Average cell={entry.cell} />}
         </div>
       </header>
 
@@ -266,7 +273,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
           mid={boardMid}
           benchmark={replay.benchmark}
           range={range}
-          empty={empty}
+          kinds={kinds}
           attackLight={attackOn}
           focus={focus}
           reduced={reduced}
@@ -287,7 +294,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
             </label>
           )}
         </Scene>
-        <Now replay={replay} position={position} playing={playing} />
+        <Now replay={replay} moments={moments} position={position} playing={playing} />
         <div className="side">
           <PriceChart
             mids={mids}
@@ -298,8 +305,22 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
             roundDone={roundDone}
             phases={entry.phases}
             quiet={quiet}
-            milestones={replay.milestones}
+            milestones={moments}
             onJump={jump}
+            compact={stacked && !chartOpen}
+            expander={
+              stacked && (
+                <button
+                  type="button"
+                  className="chart-expand"
+                  aria-expanded={chartOpen}
+                  onClick={() => setChartOpen(!chartOpen)}
+                  data-testid="chart-expand"
+                >
+                  {chartOpen ? "Shrink the chart" : "Expand the chart"}
+                </button>
+              )
+            }
             toggle={
               control && (
                 <label className="toggle">
@@ -328,7 +349,7 @@ function Player({ index, entry, replay }: { index: Index; entry: SessionEntry; r
         <Timeline
           rounds={rounds.length}
           phases={entry.phases}
-          milestones={replay.milestones}
+          milestones={moments}
           position={position}
           roundDone={roundDone}
           playing={playing}

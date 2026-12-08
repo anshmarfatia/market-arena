@@ -25,6 +25,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Viewer, second pass. The key moments gain the attacker's first sale
+  and "The outcome" in the last round (the final mid price and the
+  attacker's result against doing nothing), so the tour ends on the
+  outcome. On a narrow screen a slim chart stays under the scene and
+  opens to full size. The round's sentence now tells the trades and
+  the mid price separately, and "mid price" carries an explanation.
+  Each attack page sets "this is one session" beside the average
+  effect and interval from `docs/reports/final.md`
+  (`viewer/content/averages.json`; a test checks the figures against
+  the report). AI traders, trend-following AIs, liquidity programs
+  and the revealed manipulator have their own colours and a legend.
 - The viewer's run page is rebuilt around the scene and the chart. The
   scene seats eight numbered traders around a table; the price stands
   in the middle as a column with a ring at fair value and a display
