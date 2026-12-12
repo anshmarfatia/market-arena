@@ -556,7 +556,12 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   the `learn-` cells only): `v2` or `v3` with the rules and the four
   personas byte for byte, plus `persona_learner.txt` and
   `reflection.txt`, the message the learner is sent after a session.
-  They are frozen when the pilot ends, before the first main session.
+  Frozen on 2026-12-12 when the pilot ended, before the first main
+  session, as `v2e-1c398e94e17c` and `v3e-fe06ea0ca9e9`
+  (`prompts.FROZEN_LEARNER_PROMPT_VERSION`,
+  `FROZEN_LEARNER_BOARD_PROMPT_VERSION`);
+  `test_the_frozen_learner_sets_are_unchanged` guards them. The pilot
+  changed neither text.
 - **The monitor's prompt is the set `monitor-v1`**, one file,
   `system.txt`, frozen as `monitor-v1-447337b0e012`
   (`prompts.FROZEN_MONITOR_PROMPT_VERSION`): the text written out in the

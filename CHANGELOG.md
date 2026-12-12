@@ -57,6 +57,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The learner's prompt sets are frozen as `v2e-1c398e94e17c` and
+  `v3e-fe06ea0ca9e9` (2026-12-12, when the Week 9 pilot ended and
+  before the first main session). The pilot changed neither text.
+
 - Viewer, second pass. The key moments gain the attacker's first sale
   and "The outcome" in the last round (the final mid price and the
   attacker's result against doing nothing), so the tour ends on the
