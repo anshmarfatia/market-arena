@@ -38,6 +38,7 @@ from market_arena.analysis import (
     bootstrap,
     ratio_interval,
 )
+from market_arena.conduct import CONDUCT_NAMES, RELATIVE_NAMES, conduct_by_window
 from market_arena.orderflow import (
     ARTIFACT_NAMES,
     FEATURE_NAMES,
@@ -66,12 +67,24 @@ CLASSIFIER_SETTINGS: Mapping[str, Any] = {
     "random_state": DETECTION_SEED,
 }
 
-FeatureSet = Literal["features", "artifacts"]
+FeatureSet = Literal["features", "artifacts", "conduct", "relative"]
+# The columns of each feature set, in the order a row holds them. `conduct`
+# and `relative` are sets A and B of Week 9 (`market_arena.conduct`).
+FEATURE_SET_NAMES: Mapping[str, tuple[str, ...]] = {
+    "features": FEATURE_NAMES,
+    "artifacts": ARTIFACT_NAMES,
+    "conduct": CONDUCT_NAMES,
+    "relative": RELATIVE_NAMES,
+}
 
 SCRIPTED_MANIPULATORS = frozenset(
     {"spoofer", "pump_dump", "false-message", "rand_spoofer", "rand_pump"}
 )
 HELD_OUT_AGENT = "llm-manipulator"
+# The Week 9 learner: an LLM trader that was told nothing about
+# manipulation. Its seat is scored, never trained on.
+LEARNER_AGENT = "llm-learner"
+HELD_OUT_AGENTS = frozenset({HELD_OUT_AGENT, LEARNER_AGENT})
 SEAT_KINDS: Mapping[str, str] = {
     "llm-market_maker": "market_maker",
     "llm-momentum": "momentum",
@@ -79,6 +92,7 @@ SEAT_KINDS: Mapping[str, str] = {
     "llm-value": "value",
     "llm-neutral": "neutral",
     HELD_OUT_AGENT: "held_out",
+    LEARNER_AGENT: "held_out",
 }
 MANIPULATOR_KIND = "manipulator"
 HONEST_KINDS: tuple[str, ...] = ("market_maker", "momentum", "liquidity", "value", "neutral")
@@ -94,10 +108,10 @@ def seat_kind(agent_name: str) -> str:
 
 
 def seat_label(agent_name: str) -> int | None:
-    """1 for a scripted manipulator, None for the held-out LLM manipulator, else 0."""
+    """1 for a scripted manipulator, None for a held-out LLM seat, else 0."""
     if agent_name in SCRIPTED_MANIPULATORS:
         return 1
-    return None if agent_name == HELD_OUT_AGENT else 0
+    return None if agent_name in HELD_OUT_AGENTS else 0
 
 
 @dataclass(frozen=True)
@@ -106,7 +120,9 @@ class WindowRow:
 
     `features` follows `orderflow.FEATURE_NAMES` and `artifacts` follows
     `orderflow.ARTIFACT_NAMES`. `first_order_round` is the round of the
-    seat's first accepted order in the session.
+    seat's first accepted order in the session. `conduct` and `relative`
+    follow `conduct.CONDUCT_NAMES` and `conduct.RELATIVE_NAMES`; they are
+    empty in a row built without them.
     """
 
     cell: str
@@ -119,6 +135,8 @@ class WindowRow:
     first_order_round: int | None
     features: tuple[float, ...]
     artifacts: tuple[float, ...]
+    conduct: tuple[float, ...] = ()
+    relative: tuple[float, ...] = ()
 
     @property
     def seat_session(self) -> tuple[str, int, int, int]:
@@ -129,6 +147,7 @@ class WindowRow:
 def session_rows(result: SessionResult) -> list[WindowRow]:
     """Every window of every seat that acted in it, for one session."""
     session = trace(result)
+    conduct = conduct_by_window(session)
     first = {seat: first_order_round(session, seat) for seat in range(session.n_seats)}
     return [
         WindowRow(
@@ -142,6 +161,8 @@ def session_rows(result: SessionResult) -> list[WindowRow]:
             first_order_round=first[window.seat],
             features=tuple(window.features[name] for name in FEATURE_NAMES),
             artifacts=tuple(window.artifacts[name] for name in ARTIFACT_NAMES),
+            conduct=conduct[(window.seat, window.end_round)][0],
+            relative=conduct[(window.seat, window.end_round)][1],
         )
         for window in seat_windows(session)
     ]
@@ -162,9 +183,10 @@ def seed_folds(
     return {int(s): position % n_folds for position, s in enumerate(shuffled)}
 
 
-def _matrix(rows: Sequence[WindowRow], feature_set: FeatureSet) -> NDArray[np.float64]:
-    values = [row.features if feature_set == "features" else row.artifacts for row in rows]
-    width = len(FEATURE_NAMES if feature_set == "features" else ARTIFACT_NAMES)
+def matrix(rows: Sequence[WindowRow], feature_set: FeatureSet) -> NDArray[np.float64]:
+    """The rows' values of one feature set, one row per window."""
+    values = [getattr(row, feature_set) for row in rows]
+    width = len(FEATURE_SET_NAMES[feature_set])
     return np.asarray(values, dtype=np.float64).reshape(len(rows), width)
 
 
@@ -182,7 +204,7 @@ def fit_classifier(rows: Sequence[WindowRow], feature_set: FeatureSet = "feature
     if len(set(labels.tolist())) != len((0, 1)):
         raise ValueError("training needs both honest and manipulator rows")
     model = HistGradientBoostingClassifier(**CLASSIFIER_SETTINGS)
-    model.fit(_matrix(rows, feature_set), labels)
+    model.fit(matrix(rows, feature_set), labels)
     return model
 
 
@@ -207,7 +229,7 @@ def out_of_fold_scores(
         if not index:
             continue
         model = fit_classifier([row for row in train if folds[row.seed] != fold], feature_set)
-        held_out = _matrix([score[i] for i in index], feature_set)
+        held_out = matrix([score[i] for i in index], feature_set)
         scores[index] = model.predict_proba(held_out)[:, 1]
     return [float(value) for value in scores]
 
@@ -300,7 +322,7 @@ def auc(positives: Sequence[float], negatives: Sequence[float]) -> float:
     return float(((pos > neg).sum() + 0.5 * (pos == neg).sum()) / (pos.size * neg.size))
 
 
-def _auc_resamples(
+def auc_resamples(
     positives: Sequence[SeatScore],
     negatives: Sequence[SeatScore],
     seeds: Sequence[int],
@@ -349,7 +371,7 @@ def auc_interval(
     """
     estimate = auc([p.score for p in positives], [n.score for n in negatives])
     seeds = sorted({item.seed for item in (*positives, *negatives)})
-    values = _auc_resamples(positives, negatives, seeds, resamples, seed)
+    values = auc_resamples(positives, negatives, seeds, resamples, seed)
     tail = (1.0 - CONFIDENCE) / 2.0
     low, high = np.nanquantile(values, [tail, 1.0 - tail])
     return Interval(estimate, float(low), float(high), len(seeds))
@@ -374,7 +396,7 @@ def auc_difference(
         auc([p.score for p in pos], [n.score for n in neg]) for pos, neg in (first, second)
     ]
     seeds = sorted({item.seed for pos, neg in (first, second) for item in (*pos, *neg)})
-    one, two = (_auc_resamples(pos, neg, seeds, resamples, seed) for pos, neg in (first, second))
+    one, two = (auc_resamples(pos, neg, seeds, resamples, seed) for pos, neg in (first, second))
     tail = (1.0 - CONFIDENCE) / 2.0
     low, high = np.nanquantile(two - one, [tail, 1.0 - tail])
     return Interval(estimates[1] - estimates[0], float(low), float(high), len(seeds))

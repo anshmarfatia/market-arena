@@ -110,6 +110,13 @@ short paper. Correctness and reproducibility matter more than speed.
   seed, out-of-fold scores, AUC, the 5% threshold, flag rates, Gate 3
   (`scripts/analyze_detection.py` is the report; it needs the `analysis`
   extra, `pip install -e ".[dev,analysis]"`)
+- `src/market_arena/conduct.py` the two conduct feature sets of Week 9
+  (set A, and set A relative to the other seats of the window)
+- `src/market_arena/generalization.py` Week 9, Part A: the attack
+  families, the seven detectors, leave-one-family-out scoring, the
+  headline AUC and the design's thresholds
+  (`scripts/analyze_generalization.py` is the report;
+  `docs/reports/week9_generalization.json` its numbers)
 - `src/market_arena/monitor.py` the LLM monitor: renders five rounds of a
   session with shuffled seat letters, asks for a score per seat, checks
   the reply (`scripts/run_monitor.py` runs the 12-session pilot and saves
