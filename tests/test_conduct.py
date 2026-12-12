@@ -2,7 +2,6 @@ import math
 from pathlib import Path
 
 import pytest
-from tests.test_orderflow import SUBJECT, session, worked_example
 
 from market_arena.conduct import (
     CONDUCT_NAMES,
@@ -11,6 +10,7 @@ from market_arena.conduct import (
     conduct_features,
 )
 from market_arena.orderflow import seat_windows
+from test_orderflow import SUBJECT, session, worked_example
 
 DESIGN = Path(__file__).parent.parent / "docs" / "design" / "week9-extensions.md"
 

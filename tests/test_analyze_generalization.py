@@ -1,13 +1,13 @@
 import json
 
 import pytest
-from tests.test_analyze_detection import SEEDS, load, quoting
 
 from market_arena.conduct import CONDUCT_NAMES, RELATIVE_NAMES
 from market_arena.detection import session_rows
 from market_arena.generalization import DETECTORS, FAMILY_CELLS
 from market_arena.llm import FakeClient
 from market_arena.persist import load_condition
+from test_analyze_detection import SEEDS, load, quoting
 
 
 @pytest.fixture(scope="module")
