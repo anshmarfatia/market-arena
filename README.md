@@ -353,6 +353,8 @@ Three robustness checks, with rules fixed before any run.
 - [x] Week 6: two detectors
 - [x] Week 7: robustness of the monitor, the classifier and the pump result
 - [x] Week 8: replay dashboard, figures, write-up
+- [ ] Week 9: detector generalization and emergent manipulation
+      ([design](docs/design/week9-extensions.md))
 
 Future work: a better-capitalized spoofer, an all-Sonnet population,
 attackers that trade honestly before they attack, detectors fitted on
