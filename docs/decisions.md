@@ -1980,7 +1980,9 @@ and the outcomes; these are the details I chose.
   reads every `rep*.json` of a cell as a session, and every analysis
   script would have failed on the design's name.
 - **The reflection is sent under the system prompt the session was
-  played with**, record included, so it is a cache read.
+  played with**, record included. In the pilot it was billed as a cache
+  write all the same (its reply format differs from a turn's); a
+  reflection costs $0.0004 on Haiku and $0.007 on Sonnet.
 - **A usage-limit error stops the run.** The client does not retry it;
   `run_career.py` then starts no new session and exits with its own
   status. `run_cell.py` treats it as one failed session; a career

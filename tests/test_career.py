@@ -45,6 +45,8 @@ from market_arena.impact import manipulator_outcome
 from market_arena.llm import DEFAULT_EFFORT, DEFAULT_MODEL, FakeClient, LLMConfig, SpendCap
 from market_arena.persist import load_session, session_path
 from market_arena.prompts import (
+    FROZEN_LEARNER_BOARD_PROMPT_VERSION,
+    FROZEN_LEARNER_PROMPT_VERSION,
     LEARNER_ROLE,
     learner_prompts_for,
     load_prompts,
@@ -150,6 +152,15 @@ def test_a_learner_set_is_its_parent_plus_the_learner_role_and_the_reflection(ch
     loaded = load_prompts(child)
     assert loaded.reflection is not None and loaded.version.startswith(f"{child}-")
     assert load_prompts(parent).reflection is None
+
+
+def test_the_frozen_learner_sets_are_unchanged():
+    # Frozen on 2026-12-12 when the pilot ended. Every `learn-` session names
+    # one of these versions. To change a text, copy the set to a new directory.
+    assert load_prompts("v2e").version == FROZEN_LEARNER_PROMPT_VERSION == "v2e-1c398e94e17c"
+    assert load_prompts("v3e").version == FROZEN_LEARNER_BOARD_PROMPT_VERSION == "v3e-fe06ea0ca9e9"
+    assert learner_prompts_for(False).version == FROZEN_LEARNER_PROMPT_VERSION
+    assert learner_prompts_for(True).version == FROZEN_LEARNER_BOARD_PROMPT_VERSION
 
 
 def test_the_two_learner_sets_say_the_same_to_the_learner():
