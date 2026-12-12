@@ -126,6 +126,13 @@ short paper. Correctness and reproducibility matter more than speed.
   `--project`); a learner cell cannot be run with `run_cell.py`. A
   session's reflection is saved beside its log as `reflection00.json`
   and a career as `runs/<cell>/career03.json`
+- `src/market_arena/learner.py` Week 9, Part B outcomes: the learner's
+  turns with the rule-found reasons to read them, the audit sample,
+  attempts by session and career with the design's verdicts, impact
+  and result by replicate, the flag-rate difference
+  (`scripts/analyze_learner.py` is the report; the labels a reader
+  gave are `docs/reports/week9_turn_labels.json`, keyed
+  `seed.replicate/round`)
 - `src/market_arena/monitor.py` the LLM monitor: renders five rounds of a
   session with shuffled seat letters, asks for a score per seat, checks
   the reply (`scripts/run_monitor.py` runs the 12-session pilot and saves

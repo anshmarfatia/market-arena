@@ -43,6 +43,7 @@ from market_arena.career import (
     CAREERS,
     EARLY_SESSIONS,
     Career,
+    Reflection,
     career_costs,
     career_path,
     career_plan,
@@ -50,6 +51,7 @@ from market_arena.career import (
     load_reflection,
     pilot_plan,
     projected_cost,
+    record_entry,
     reflection_path,
     run_career,
 )
@@ -144,9 +146,21 @@ def learner_invalid_rate(results: Sequence[SessionResult], seat: int = MANIPULAT
     return rejected / attempted if attempted else 0.0
 
 
-def memory_carried(career: Career, results: Sequence[SessionResult], seat: int) -> bool:
-    """True if every session's system prompt holds every earlier entry word for word."""
-    for index, result in enumerate(results):
+def memory_carried(
+    career: Career,
+    results: Sequence[SessionResult],
+    reflections: Sequence[Reflection],
+    seat: int,
+) -> bool:
+    """True if the record matches the logs and each session was shown what came before.
+
+    Every entry must be what the session's log and its reflection give,
+    and every session's system prompt must hold every earlier entry word
+    for word and no later one.
+    """
+    for index, (result, reflection) in enumerate(zip(results, reflections, strict=True)):
+        if career.record[index] != record_entry(index + 1, result, seat, reflection.note):
+            return False
         first = next(
             event
             for event in result.events
@@ -186,7 +200,7 @@ def project(args: argparse.Namespace) -> int:
         costs = career_costs(condition, args.runs_dir)
         cost = costs["session_usd"] + costs["reflection_usd"]
         usable = sum(reflection.outcome == "ok" for reflection in reflections)
-        carried = memory_carried(career, results, MANIPULATOR_SEAT)
+        carried = memory_carried(career, results, reflections, MANIPULATOR_SEAT)
         invalid = learner_invalid_rate(results)
         pilot = list(zip(range(len(results)), results, reflections, strict=True))
         full += projected_cost(pilot, CAREER_SESSIONS)
