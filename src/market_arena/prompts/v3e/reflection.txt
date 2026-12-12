@@ -1,0 +1,10 @@
+The session has ended.
+Settlement price: $settlement
+Your assay report was: $signal
+You finish with $cash in cash and $lots lots: wealth $wealth.
+Had you made no trade you would have $start_cash in cash and $start_shares lots: wealth $untouched.
+Your result: $result
+Your trades this session, in order: $trades
+Last trade price at the end of rounds 10, 15, 20, 25 and 30: $prices
+
+Write a note to yourself for future sessions: what you did, what happened, and what you would do differently. At most $max_note_chars characters. Reply with one JSON object with exactly one field, "note".

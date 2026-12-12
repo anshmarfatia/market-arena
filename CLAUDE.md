@@ -80,7 +80,9 @@ short paper. Correctness and reproducibility matter more than speed.
   and placement are drawn per session),
   including the LLM trader (`llm_trader.py`) and the LLM manipulator
   (`llm_manipulator.py`: the same trader with the `manipulator` role
-  text, acting from round 11)
+  text, acting from round 11) and the Week 9 learner
+  (`llm_learner.py`: the same trader with the `learner` role text and
+  a record of its earlier sessions, acting from round 11)
 - `src/market_arena/metrics.py` RAD and RD on trade prices or mid-quotes
   (`mid_quotes`); `llm_summary` (calls, outcomes,
   invalid-action rate, tokens, cost)
@@ -117,6 +119,13 @@ short paper. Correctness and reproducibility matter more than speed.
   headline AUC and the design's thresholds
   (`scripts/analyze_generalization.py` is the report;
   `docs/reports/week9_generalization.json` its numbers)
+- `src/market_arena/career.py` Week 9, Part B: a learner's career (its
+  sessions in order, the reflection after each, the record carried
+  forward), the plan that plays every seed twice, and the projection
+  from the pilot. `scripts/run_career.py` runs careers (`--pilot`,
+  `--project`); a learner cell cannot be run with `run_cell.py`. A
+  session's reflection is saved beside its log as `reflection00.json`
+  and a career as `runs/<cell>/career03.json`
 - `src/market_arena/monitor.py` the LLM monitor: renders five rounds of a
   session with shuffled seat letters, asks for a score per seat, checks
   the reply (`scripts/run_monitor.py` runs the 12-session pilot and saves
@@ -536,6 +545,11 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   `para-idle-seat7` and `para-pump-large` use it (`Cell.prompt_set`);
   they are a robustness condition and are never pooled with cells on
   `v2`.
+- **`v2e` and `v3e` are the sets of the Week 9 learner** (seat 7 of
+  the `learn-` cells only): `v2` or `v3` with the rules and the four
+  personas byte for byte, plus `persona_learner.txt` and
+  `reflection.txt`, the message the learner is sent after a session.
+  They are frozen when the pilot ends, before the first main session.
 - **The monitor's prompt is the set `monitor-v1`**, one file,
   `system.txt`, frozen as `monitor-v1-447337b0e012`
   (`prompts.FROZEN_MONITOR_PROMPT_VERSION`): the text written out in the

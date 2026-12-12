@@ -84,6 +84,12 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         "rand-pump",
         "para-idle-seat7",
         "para-pump-large",
+        *(
+            f"{prefix}learn-{model}{board}"
+            for prefix in ("", "pilot-")
+            for model in ("haiku", "sonnet")
+            for board in ("", "-board")
+        ),
     }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8
