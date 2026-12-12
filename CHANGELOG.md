@@ -84,6 +84,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interval [-0.028, +0.000]) and `week7.md` (+0.005 [-0.011, +0.020],
   descriptive); `averages.json` names the report of each figure.
 
+### Fixed
+
+- The viewer's phone-fit browser test ran four sessions in one test and
+  passed its 60-second limit on CI. It is now one test per session,
+  each with the longer limit of a slow test.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

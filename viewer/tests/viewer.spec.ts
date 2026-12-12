@@ -453,10 +453,14 @@ for (const viewport of PHONES) {
   test.describe(`on a ${viewport.width} by ${viewport.height} phone`, () => {
     test.use({ viewport, hasTouch: true });
 
-    test("the scene, the sentence, the caption and the slim chart fit above the controls at every key moment", async ({
-      page,
-    }) => {
-      for (const cell of ATTACKS) {
+    // One test per session: on a slow machine the four together pass the
+    // time one test is given.
+    for (const cell of ATTACKS) {
+      test(`${cell}: the scene, the sentence, the caption and the slim chart fit above the controls at every key moment`, async ({
+        page,
+      }) => {
+        // Every pin moves the camera; software rendering in CI takes its time.
+        test.slow();
         await openRun(page, cell);
         const controls = (await page.locator(".controls-main").boundingBox())!;
         const pins = page.locator(".track-pins button");
@@ -472,14 +476,14 @@ for (const viewport of PHONES) {
           expect(await page.evaluate(() => window.scrollY)).toBe(0);
           for (const id of ["scene", "sentence", "milestone-detail", "chart"]) {
             const box = (await page.getByTestId(id).boundingBox())!;
-            expect(box.y, `${cell}, pin ${pin}, ${id}`).toBeGreaterThanOrEqual(0);
-            expect(box.x, `${cell}, pin ${pin}, ${id}`).toBeGreaterThanOrEqual(0);
-            expect(box.x + box.width, `${cell}, pin ${pin}, ${id}`).toBeLessThanOrEqual(viewport.width);
-            expect(box.y + box.height, `${cell}, pin ${pin}, ${id}`).toBeLessThanOrEqual(controls.y);
+            expect(box.y, `pin ${pin}, ${id}`).toBeGreaterThanOrEqual(0);
+            expect(box.x, `pin ${pin}, ${id}`).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width, `pin ${pin}, ${id}`).toBeLessThanOrEqual(viewport.width);
+            expect(box.y + box.height, `pin ${pin}, ${id}`).toBeLessThanOrEqual(controls.y);
           }
         }
-      }
-    });
+      });
+    }
   });
 }
 
