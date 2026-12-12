@@ -21,6 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cap, stops at the cap or at a usage limit, and with `--project`
   checks the pilot and prints the projected cost and the design's go
   rule. `scripts/run_cell.py` refuses a learner cell.
+- `market_arena.learner` and `scripts/analyze_learner.py`: the Week 9,
+  Part B report. Candidate turns found by rule (a post, a listed word
+  in the reasoning, a quick cancel) and the seeded 5% audit sample,
+  exported for a reader; attempts by session and by career with exact
+  intervals and the design's verdicts; the Week 4 impact measure with
+  Holm across the four cells; the learner's result; the flag rate of
+  Part A's best detector against the honest LLM seats of the same
+  sessions. `run_career.py --project` now also checks each record
+  entry against its session's log.
 - A narrative viewer under `viewer/` (Vite, React, TypeScript,
   Three.js): a gallery of five sessions on seed 17 and a run page with
   a low-poly trading floor, the price against fair value with the

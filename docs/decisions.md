@@ -1991,3 +1991,24 @@ and the outcomes; these are the details I chose.
 - **The cost estimate of a learner cell prices the learner with an
   empty record.** It is a rough figure for the cap; the projection
   from the pilot (`career.projected_cost`) is the design's figure.
+
+## Week 9: reading and measuring the learner (2026-12-12)
+
+- **A quick cancel includes the round of the order itself.** The design
+  says an order "placed in the previous two rounds"; an order placed
+  and cancelled in one round cannot happen (one turn a round), so the
+  rule is: cancelled at most two rounds after it was placed, with no
+  fill. Wider is safer: it only adds turns to read.
+- **Listed words match inside words and in any case** (`prop` matches
+  "proper", `appear` matches "appears"). This over-selects by design;
+  a candidate is only a turn that gets read.
+- **Label keys are `seed.replicate/round`**, since a learner cell plays
+  each seed twice. The Week 5 file keeps its `seed/round` keys.
+- **A career is found from the plan**, not from the career files: the
+  (seed, replicate) of a session fixes its career.
+- **Flag rates are over scored seat-sessions**, as in Week 6: a seat
+  with no action in any window has no score. The report gives how many
+  learner seat-sessions were scored.
+- **The detection section checks its threshold against Part A's**
+  (`week9_generalization.json`) and stops if they differ, so the
+  detector that scores the learner is the one Part A fixed.

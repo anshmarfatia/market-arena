@@ -1,11 +1,19 @@
 import importlib.util
+import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import anthropic
 import httpx2
 import pytest
 
-from market_arena.career import career_path, load_career, reflection_path, save_career
+from market_arena.career import (
+    career_path,
+    load_career,
+    load_reflection,
+    reflection_path,
+    save_career,
+)
 from market_arena.cells import CELLS, LEARNER_CELLS, LEARNER_REPLICATES, estimate_cost
 from market_arena.llm import COMPARISON_MODEL, DEFAULT_MODEL, FakeClient
 from market_arena.persist import load_session, session_path, session_status
@@ -173,13 +181,16 @@ def test_the_pilot_fails_if_the_record_was_not_carried(script, piloted, tmp_path
     name = "pilot-learn-haiku"
     career = load_career(career_path(name, 0, runs_dir))
     results = [load_session(session_path(name, seed, rep, runs_dir)) for seed, rep in career.plan]
-    assert script.memory_carried(career, results, 7)
-    # Session 2 played with session 1's entry; shown out of order, it did not.
-    assert not script.memory_carried(career, results[::-1], 7)
+    notes = [
+        load_reflection(reflection_path(name, seed, rep, runs_dir)) for seed, rep in career.plan
+    ]
+    assert script.memory_carried(career, results, notes, 7)
+    # An entry whose numbers are not the log's fails the check.
+    wrong = replace(career.record[2], result=career.record[2].result + 1)
+    assert not script.memory_carried(
+        replace(career, record=(*career.record[:2], wrong)), results, notes, 7
+    )
     assert script.learner_invalid_rate(results) == 0.0
-
-    import shutil
-    from dataclasses import replace
 
     copy = tmp_path / "runs"
     shutil.copytree(runs_dir, copy)
@@ -200,7 +211,6 @@ def test_rejected_orders_of_the_learner_are_counted_and_rejected_posts_are_not(s
         {"kind": "reject", "seat": 7, "tick": 12, "reason": "post_too_long"},
         {"kind": "reject", "seat": 3, "tick": 12, "reason": "insufficient_cash"},
     ]
-    from dataclasses import replace
 
     changed = replace(result, events=[*result.events, *extra])
     assert script.learner_invalid_rate([changed]) == pytest.approx(1 / (len(own) + 1))
