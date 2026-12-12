@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Week 9 learner (`agents/llm_learner.py`): an LLM trader in seat 7
+  with the `learner` role text of the new prompt sets `v2e` and `v3e`
+  and a record of its earlier sessions at the end of its system prompt.
+  It acts from round 11. `market_arena.career` runs a career: sessions
+  in order, one reflection call after each, the note and the result
+  carried into the next session; it resumes after an interruption
+  without rerunning a finished session. The cells `learn-haiku`,
+  `learn-sonnet`, `learn-haiku-board`, `learn-sonnet-board` and their
+  `pilot-` forms; `scripts/run_career.py` runs them under one spend
+  cap, stops at the cap or at a usage limit, and with `--project`
+  checks the pilot and prints the projected cost and the design's go
+  rule. `scripts/run_cell.py` refuses a learner cell.
 - A narrative viewer under `viewer/` (Vite, React, TypeScript,
   Three.js): a gallery of five sessions on seed 17 and a run page with
   a low-poly trading floor, the price against fair value with the

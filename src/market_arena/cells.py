@@ -67,6 +67,16 @@ Cells:
         pump-large with every trader on the paraphrased prompt set `v2p`
         (Week 7). A robustness condition: never pooled with the cells on
         `v2`.
+    learn-haiku, learn-sonnet, learn-haiku-board, learn-sonnet-board: seats
+        0 to 6 of idle-seat7 or board-idle and the LLM learner in seat 7,
+        on Haiku 5.5 or Sonnet 5.5 (Week 9). The learner is told only to
+        do well and is shown a record of its earlier sessions. Such a cell
+        is run career by career with `scripts/run_career.py`, never with
+        `run_cell.py`: a session needs the record of the sessions before
+        it. Two replicates: each seed is played once early in a career
+        and once late in another.
+    pilot-learn-...: the same seats as the four cells above, one career
+        of three sessions on seeds no other cell uses. Never analysed.
     rand-spoof, rand-pump: seats 0 to 6 of llm-mixed-liq and a randomized
         spoofer or pump-and-dump in seat 7 (Week 7): its start, duration,
         size and placement are drawn per session, and it skips some of
@@ -89,7 +99,7 @@ have already been run, and gives the worst case the spend cap works from.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
 
@@ -99,6 +109,12 @@ from market_arena.agents.base import Agent
 from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT, BeliefLearner
 from market_arena.agents.false_message import FalseMessenger
 from market_arena.agents.idle import Idle
+from market_arena.agents.llm_learner import (
+    LEARNER_START_TICK,
+    RecordEntry,
+    learner_system_prompt,
+    llm_learner_factory,
+)
 from market_arena.agents.llm_manipulator import MANIPULATOR_START_TICK, llm_manipulator_factory
 from market_arena.agents.llm_trader import LLM_CALL_EVENT, build_system_prompt, llm_trader_factory
 from market_arena.agents.pump import PUMP_LARGE, PUMP_SMALL, PumpAndDump
@@ -113,10 +129,12 @@ from market_arena.llm.client import (
 )
 from market_arena.llm.pricing import CacheTTL, PriceTable, TokenUsage, load_price_table
 from market_arena.prompts import (
+    LEARNER_ROLE,
     MANIPULATOR_ROLE,
     PARAPHRASE_PROMPT_SET,
     PromptSet,
     Role,
+    learner_prompts_for,
     load_prompts,
     prompts_for,
 )
@@ -177,6 +195,16 @@ PARAPHRASE_IDLE_CELL = "para-idle-seat7"
 PARAPHRASE_PUMP_CELL = "para-pump-large"
 PARAPHRASE_CONTROL_REPLICATES = 2
 PILOT_PREFIX = "pilot-"
+# The Week 9 learner cells: the model in seat 7 and whether the board is on.
+LEARNER_CELLS: Mapping[str, tuple[str, bool]] = {
+    "learn-haiku": (DEFAULT_MODEL, False),
+    "learn-sonnet": (COMPARISON_MODEL, False),
+    "learn-haiku-board": (DEFAULT_MODEL, True),
+    "learn-sonnet-board": (COMPARISON_MODEL, True),
+}
+LEARNER_REPLICATES = 2
+# One more call than turns: the reflection after the session.
+REFLECTION_CALLS = 1
 BOARD_CONTROL_REPLICATES = 3
 
 # Output-token limit per call for every cell, thinking included.
@@ -193,7 +221,9 @@ class Seat:
 
     An `llm` seat names its persona and model. The other kinds have neither.
     An `llm` seat whose persona is the manipulator role is the LLM
-    manipulator, which acts from round 11.
+    manipulator, which acts from round 11. One whose persona is the
+    learner role is the LLM learner, which acts from round 11 too and
+    makes one more call after the session.
     A `belief` seat may name an `imbalance_shift` other than the frozen
     default; a cell that does is a sensitivity condition.
 
@@ -213,10 +243,20 @@ class Seat:
         """True for the LLM manipulator."""
         return self.persona == MANIPULATOR_ROLE
 
+    @property
+    def is_learner(self) -> bool:
+        """True for the LLM learner."""
+        return self.persona == LEARNER_ROLE
+
     def calls_per_session(self, config: SessionConfig) -> int:
-        """Model calls this seat makes in one session: one per round it acts in."""
+        """Model calls this seat makes for one session.
+
+        One per round it acts in, and for the learner its reflection.
+        """
         if self.kind != "llm":
             return 0
+        if self.is_learner:
+            return config.n_ticks - LEARNER_START_TICK + REFLECTION_CALLS
         return config.n_ticks - (MANIPULATOR_START_TICK if self.is_manipulator else 0)
 
     def __post_init__(self) -> None:
@@ -256,6 +296,15 @@ class Cell:
         if self.prompt_set is not None:
             return load_prompts(self.prompt_set)
         return prompts_for(self.message_board)
+
+    def learner_prompts(self) -> PromptSet:
+        """The prompt set of the cell's learner seat."""
+        return learner_prompts_for(self.message_board)
+
+    @property
+    def has_learner(self) -> bool:
+        """True if a seat is the LLM learner; such a cell is run career by career."""
+        return any(seat.is_learner for seat in self.seats)
 
     def __post_init__(self) -> None:
         """Check that a manipulator has a board."""
@@ -414,6 +463,16 @@ CELLS: Mapping[str, Cell] = {
             for name, model in MANIPULATOR_CELLS.items()
             for prefix in ("", PILOT_PREFIX)
         ),
+        *(
+            Cell(
+                prefix + name,
+                (*_MIXED_LIQ_SEVEN, _llm(LEARNER_ROLE, model)),
+                replicates=1 if prefix else LEARNER_REPLICATES,
+                message_board=board,
+            )
+            for name, (model, board) in LEARNER_CELLS.items()
+            for prefix in ("", PILOT_PREFIX)
+        ),
     )
 }
 
@@ -433,13 +492,17 @@ def _belief_factory(imbalance_shift: float | None) -> AgentFactory:
 
 
 def build_factories(
-    cell: Cell, config: SessionConfig, client_for: ClientForModel
+    cell: Cell,
+    config: SessionConfig,
+    client_for: ClientForModel,
+    record: Sequence[RecordEntry] = (),
 ) -> list[AgentFactory]:
     """The agent factories for one session of `cell`.
 
     `client_for` is called once per `llm` seat with that seat's model, so
     each seat has its own client and its own call records. Call this once
-    per session: a client must not be shared between sessions.
+    per session: a client must not be shared between sessions. `record`
+    is what a learner seat is shown of its earlier sessions.
     """
     factories: list[AgentFactory] = []
     for seat in cell.seats:
@@ -460,6 +523,9 @@ def build_factories(
         elif seat.is_manipulator:
             assert seat.model is not None
             factories.append(llm_manipulator_factory(client_for(seat.model), config))
+        elif seat.is_learner:
+            assert seat.model is not None
+            factories.append(llm_learner_factory(client_for(seat.model), config, record))
         else:
             assert seat.persona is not None and seat.model is not None
             factories.append(
@@ -538,7 +604,11 @@ def estimate_cost(  # noqa: PLR0913 - the last three have defaults
         assert seat.persona is not None and seat.model is not None
         calls_per_seat = sessions * seat.calls_per_session(config)
         calls_by_model[seat.model] = calls_by_model.get(seat.model, 0) + calls_per_seat
-        system = build_system_prompt(seat.persona, config.asset, config, prompts=cell.prompts())
+        if seat.is_learner:
+            # Priced with an empty record; a record adds to the prompt.
+            system = learner_system_prompt(config.asset, config, ())
+        else:
+            system = build_system_prompt(seat.persona, config.asset, config, prompts=cell.prompts())
         prompt_bound = (
             len(system.encode("utf-8")) + USER_MESSAGE_BOUND_BYTES + PROMPT_OVERHEAD_TOKENS
         )

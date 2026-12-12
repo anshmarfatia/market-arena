@@ -55,6 +55,16 @@ Sets:
         four personas are byte-identical to `v2`. Frozen as
         `FROZEN_PARAPHRASE_PROMPT_VERSION` before any session ran with it.
 
+    v2e, v3e: the sets of the Week 9 learner, used by seat 7 only. Each
+        is its parent (`v2`, or `v3` without the manipulator role) with
+        the rules and the four personas byte for byte, plus the `learner`
+        role and `reflection.txt`, the message the learner is sent after
+        a session. Both files are part of the version.
+
+The `learner` role is not a trading style either. Its text says that the
+trader trades session after session and that a record of its earlier
+sessions follows. It names no tactic, no study and no other trader.
+
 The LLM monitor of Week 6 has its own kind of set: a directory holding one
 file, `system.txt`, the monitor's whole system prompt (`load_monitor_prompt`).
 It is versioned the same way.
@@ -83,11 +93,18 @@ from typing import Literal, get_args
 Persona = Literal["value", "momentum", "market_maker", "neutral"]
 # What the text after the rules can make of the model: one of the trading
 # styles, or the manipulator of Week 5.
-Role = Literal["value", "momentum", "market_maker", "neutral", "manipulator"]
+Role = Literal["value", "momentum", "market_maker", "neutral", "manipulator", "learner"]
 
 PERSONAS: tuple[Persona, ...] = get_args(Persona)
 ROLES: tuple[Role, ...] = get_args(Role)
 MANIPULATOR_ROLE: Role = "manipulator"
+# The role of the Week 9 learner, and the sets that offer it.
+LEARNER_ROLE: Role = "learner"
+LEARNER_PROMPT_SET = "v2e"
+LEARNER_BOARD_PROMPT_SET = "v3e"
+# The message a learner is sent after a session. Part of the version of a
+# set that has it.
+REFLECTION_FILE = "reflection.txt"
 # Required in every set. Any other persona is optional, so that sets made
 # before it existed still load with the version their sessions recorded.
 STYLED_PERSONAS: tuple[Persona, ...] = ("value", "momentum", "market_maker")
@@ -125,12 +142,15 @@ class PromptSet:
 
     `rules` is the unfilled template. `personas` maps each role the set
     offers to its text. `digest` is the SHA-256 of the files, in hex.
+    `reflection` is the unfilled end-of-session message of a learner's
+    set, and None in every other set.
     """
 
     name: str
     rules: str
     personas: Mapping[Role, str]
     digest: str
+    reflection: str | None = None
 
     @property
     def uses_board(self) -> bool:
@@ -181,15 +201,26 @@ def load_prompts(name: str = DEFAULT_PROMPT_SET, root: str | Path | None = None)
     }
     # Hash name and content of every file in a fixed order, each terminated,
     # so no two different sets of files can give the same input to the hash.
+    # A set without a reflection file hashes exactly as it did before that
+    # file existed.
+    has_reflection = directory.joinpath(REFLECTION_FILE).is_file()
+    reflection = _read(directory, REFLECTION_FILE) if has_reflection else None
     hasher = hashlib.sha256()
     for file_name, text in [
         (RULES_FILE, rules),
         *((persona_file(p), text) for p, text in personas.items()),
+        *([(REFLECTION_FILE, reflection)] if reflection is not None else []),
     ]:
         for part in (file_name, text):
             encoded = part.encode("utf-8")
             hasher.update(len(encoded).to_bytes(8, "big") + encoded)
-    return PromptSet(name=name, rules=rules, personas=personas, digest=hasher.hexdigest())
+    return PromptSet(
+        name=name,
+        rules=rules,
+        personas=personas,
+        digest=hasher.hexdigest(),
+        reflection=reflection,
+    )
 
 
 @dataclass(frozen=True)
@@ -233,6 +264,11 @@ def load_monitor_prompt(
 def prompts_for(message_board: bool) -> PromptSet:
     """The packaged set for a session with or without the message board."""
     return load_prompts(BOARD_PROMPT_SET if message_board else DEFAULT_PROMPT_SET)
+
+
+def learner_prompts_for(message_board: bool) -> PromptSet:
+    """The packaged learner set for a session with or without the message board."""
+    return load_prompts(LEARNER_BOARD_PROMPT_SET if message_board else LEARNER_PROMPT_SET)
 
 
 def _read(directory: Traversable, file_name: str) -> str:

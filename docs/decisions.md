@@ -1962,3 +1962,32 @@ and the outcomes; these are the details I chose.
 - **Two sizes and no third.** The full design runs if the pilot's
   projection fits $140 with the pilot's spend; otherwise careers stop
   at five sessions; otherwise nothing more runs.
+
+## Week 9: the learner and its careers (2026-12-12)
+
+- **The record is part of the system prompt**, after the role text. It
+  is fixed for a session, so the prompt is cached as for any trader,
+  and the session's log holds it in full: what the learner was shown
+  can be checked from the log alone.
+- **A record entry shows the settlement price and the result to one
+  decimal**, as the reflection does. The design's example line showed
+  whole numbers; the settlement price is not a whole number.
+- **A note is put on one line** (runs of white space become one space)
+  and cut to 500 characters. A refused, cut-off or unusable reflection
+  gives the note `(no note)`; the result is still carried.
+- **The reflection is saved as `reflection00.json`**, not
+  `rep00.reflection.json` as the design names it: `load_condition`
+  reads every `rep*.json` of a cell as a session, and every analysis
+  script would have failed on the design's name.
+- **The reflection is sent under the system prompt the session was
+  played with**, record included, so it is a cache read.
+- **A usage-limit error stops the run.** The client does not retry it;
+  `run_career.py` then starts no new session and exits with its own
+  status. `run_cell.py` treats it as one failed session; a career
+  cannot go on past a failed session anyway.
+- **Careers run in ascending order across the cells**, so a run that
+  stops early leaves whole careers in every cell and not one finished
+  cell.
+- **The cost estimate of a learner cell prices the learner with an
+  empty record.** It is a rough figure for the cap; the projection
+  from the pilot (`career.projected_cost`) is the design's figure.

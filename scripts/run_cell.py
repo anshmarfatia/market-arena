@@ -99,6 +99,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     except ValueError as error:
         parser.error(f"--seeds: {error}")
     cell = CELLS[args.cell]
+    if cell.has_learner:
+        parser.error("a learner cell is run career by career: use scripts/run_career.py")
     if args.replicates is None:
         args.replicates = cell.replicates
     if args.replicates < 1 or args.workers < 1:
