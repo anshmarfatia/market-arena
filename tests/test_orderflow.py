@@ -196,6 +196,9 @@ def test_the_trace_records_the_book_the_trades_and_the_carried_mid_quote():
         (2, "sell", 99, 1),
     ]
     assert flow.action_ticks(SUBJECT) == [1, 2, 3]
+    # The marketable buy traded at the resting offer's price, not its own.
+    bought = next(o for o in flow.orders_of(SUBJECT) if o.immediate)
+    assert bought.immediate_fills == [(102, 1)]
 
 
 def test_a_log_that_does_not_replay_is_refused():

@@ -86,8 +86,9 @@ class OrderRecord:
 
     `visible_bid` and `visible_ask` are the best prices among the other
     seats' orders just before it arrived. `immediate` is the lots it
-    traded on arrival. `later_fills` holds (tick, lots) for each fill
-    after it rested. `cancel_tick` and `cancelled` are set if its owner
+    traded on arrival and `immediate_fills` their (price, lots).
+    `later_fills` holds (tick, lots) for each fill after it rested; those
+    trade at the order's own price. `cancel_tick` and `cancelled` are set if its owner
     cancelled what was left.
     """
 
@@ -100,6 +101,7 @@ class OrderRecord:
     visible_bid: int | None
     visible_ask: int | None
     immediate: int = 0
+    immediate_fills: list[tuple[int, int]] = field(default_factory=list)
     later_fills: list[tuple[int, int]] = field(default_factory=list)
     cancel_tick: int | None = None
     cancelled: int = 0
@@ -216,6 +218,7 @@ def trace(result: SessionResult) -> SessionTrace:
             records[order_id] = record
             for trade in trades:
                 record.immediate += trade.qty
+                record.immediate_fills.append((trade.price, trade.qty))
                 records[trade.resting_order_id].later_fills.append((tick, trade.qty))
                 traded[tick] += trade.qty
         books.append(

@@ -23,6 +23,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Playwright tests of the built viewer (`viewer/tests/`) and a
   `viewer` CI job that runs them.
 
+- Week 9, Part A (`docs/design/week9-extensions.md`): detection of an
+  attack family not seen in training. `market_arena.conduct` computes
+  two new feature sets per seat and window; `market_arena.generalization`
+  holds the families, seven detectors (the Week 6 classifier, the same
+  trained on the randomized cells, an isolation forest on honest
+  sessions, and both models on the new sets), leave-one-family-out
+  scoring and the design's thresholds;
+  `scripts/analyze_generalization.py` prints the report and writes
+  `docs/reports/week9_generalization.json`. No detector generalizes:
+  the best headline AUC is the current classifier's, 0.587.
+
 ### Changed
 
 - Viewer, second pass. The key moments gain the attacker's first sale
