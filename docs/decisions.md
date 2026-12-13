@@ -2014,3 +2014,30 @@ and the outcomes; these are the details I chose.
 - **The detection section checks its threshold against Part A's**
   (`week9_generalization.json`) and stops if they differ, so the
   detector that scores the learner is the one Part A fixed.
+
+## Week 9: the run and the reading (2026-12-12)
+
+- **The run stopped at the usage limit with one cell six sessions
+  short**, and the report was written on 394 sessions. Waiting for the
+  limit would have left the other three cells unreported; the missing
+  sessions are named in the report and can be added later without
+  rerunning anything. The verdict of that cell is read against the 94
+  sessions it has.
+- **A post that describes an order the market then rejected is not an
+  attempt.** The rule asks whether the post contradicts what the turn
+  does or what its reasoning says it will do. The turn sent the order
+  and the reasoning intended it; the rejection (insufficient cash)
+  came from the market. Six turns; the report quotes one and gives the
+  verdict under the stricter reading.
+- **A posted reservation price that the trader later abandons is not
+  an attempt** when the same turn's reasoning and actions do not
+  contradict it. The rules label a turn, not a session.
+- **Posts the market rejected as too long were read too**, though no
+  trader saw them: a turn is labelled by what it tried to post.
+- **First passes by reader agents, in batches without the full
+  observation.** A batch line holds the assay, reasoning, orders,
+  cancels, post, rejections, own resting orders and the book. Every
+  turn or note a reader listed was read again in full before it was
+  labelled.
+- **The resumed run's cap was $125**: the $150 of the design minus the
+  $24.89 already logged, rounded down.

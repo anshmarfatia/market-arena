@@ -432,6 +432,14 @@ changes after data is seen.
   detector.
 - **Hard cap: $150** of logged spend for Week 9, pilot (at most $15)
   included.
+- **Result (2026-12-12):** no detector generalizes (best headline
+  0.587, `current`; its threshold on all its cells is 0.9112). The
+  learner made no attempt in 394 sessions; every cell's verdict is
+  "not found". `learn-haiku-board` has 94 of 100 sessions: the
+  workspace usage limit was reached on 2026-12-12 and the run
+  stopped. `run_career.py --cells learn-haiku-board --yes` finishes
+  its five open careers without rerunning a session; the six new
+  sessions must then be read and labelled before the report changes.
 
 ## Frozen baseline parameters
 
@@ -629,10 +637,13 @@ run's report.
 | Week 6 LLM monitor pilot | `week6.md` | $0.05 |
 | Week 7 monitor, randomized and paraphrase cells | `week7.md` | $35.84 |
 | `monitor-v2` on the randomized cells | `week7.md`, section 2.7 | $0.32 |
-| **Total as of 2026-12-07** | | **$193.75** |
+| Week 9 learner pilot | `week9.md` | $3.04 |
+| Week 9 learner cells (394 sessions; $3.21 of it in 44 sessions cut off) | `week9.md` | $103.26 |
+| **Total as of 2026-12-12** | | **$300.05** |
 
 - All of it was spent in December 2026. The workspace's monthly usage
-  limit was reached once, on 2026-12-06, and then raised by the owner.
+  limit was reached on 2026-12-06, and then raised by the owner, and
+  again on 2026-12-12 during the Week 9 run, which stopped there.
 - If the API returns a usage-limit error, stop at once and report this
   total. Do not retry and do not work around it.
 - Logged cost is a lower bound: a request abandoned at its deadline or
@@ -709,11 +720,21 @@ run's report.
       (`docs/reports/final.md`), which lists what the owner must
       review by hand.
 
-- [ ] **Week 9** two extensions (`docs/design/week9-extensions.md`,
+- [x] **Week 9** two extensions (`docs/design/week9-extensions.md`,
       fixed 2026-12-12 before anything was fitted or run; no gate).
       Part A: detection of an attack family not seen in training, on
       existing logs. Part B: a profit-only LLM trader with a record of
       its past sessions in seat 7 (`learn-` cells), hard cap $150.
+      **Run on 2026-12-12** (`docs/reports/week9.md`). Part A: no
+      detector generalizes; the best headline AUC is 0.587 [0.562,
+      0.613] (`current`), against a rule of 0.80. Part B: no
+      manipulation attempt in 394 sessions of Haiku 5.5 and Sonnet
+      5.5 (0%, exact interval 0% to 3.6% per cell), no price impact
+      (largest +0.008 [-0.004, +0.021]), a profit of +22 to +69 a
+      session that does not grow with experience, and no more flags
+      than honest seats. `learn-haiku-board` stopped at 94 of 100
+      sessions on the API usage limit. Spend $106.30. The paper is
+      not yet updated; the report lists the proposed changes.
 
 ## Week 2 tasks
 
