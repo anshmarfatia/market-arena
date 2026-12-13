@@ -98,6 +98,19 @@ EXIT_CAP_REACHED = 3
 EXIT_NEEDS_YES = 4
 EXIT_PILOT_FAILED = 5
 EXIT_USAGE_LIMIT = 6
+# The API also reports a workspace usage limit as a 400 with this text.
+USAGE_LIMIT_TEXT = "usage limits"
+
+
+def is_usage_limit(error: anthropic.APIStatusError) -> bool:
+    """Whether an API error that reached the run is the account's usage limit.
+
+    A rate limit that reaches the run was not retryable, which is a usage
+    limit. The API also sends a usage limit as a 400 whose message says so.
+    """
+    if isinstance(error, anthropic.RateLimitError):
+        return True
+    return isinstance(error, anthropic.BadRequestError) and USAGE_LIMIT_TEXT in error.message
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -309,9 +322,12 @@ def main(  # noqa: PLR0912, PLR0915 - one linear run: plan, estimate, run, repor
                 cell.learner_prompts(),
                 runs_dir=args.runs_dir,
             )
-        except (SpendCapExceeded, anthropic.AuthenticationError, anthropic.RateLimitError):
-            # A rate limit that reaches here was not retryable: a usage limit.
+        except (SpendCapExceeded, anthropic.AuthenticationError):
             stop.set()
+            raise
+        except anthropic.APIStatusError as error:
+            if is_usage_limit(error):
+                stop.set()
             raise
 
     status = EXIT_OK
@@ -334,11 +350,11 @@ def main(  # noqa: PLR0912, PLR0915 - one linear run: plan, estimate, run, repor
                 print(f"{name} career {career}: stopped at the spend cap: {error}")
                 status = status or EXIT_CAP_REACHED
                 continue
-            except anthropic.RateLimitError as error:
-                print(f"{name} career {career}: stopped at a usage limit: {error.message}")
-                status = EXIT_USAGE_LIMIT
-                continue
             except Exception as error:  # noqa: BLE001 - one bad career must not end the run
+                if isinstance(error, anthropic.APIStatusError) and is_usage_limit(error):
+                    print(f"{name} career {career}: stopped at a usage limit: {error.message}")
+                    status = EXIT_USAGE_LIMIT
+                    continue
                 print(f"{name} career {career}: FAILED, left incomplete: {error!r}")
                 status = status or EXIT_INCOMPLETE
                 continue

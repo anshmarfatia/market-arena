@@ -266,6 +266,29 @@ def test_a_usage_limit_stops_the_run_and_nothing_else_starts(script, tmp_path, c
     assert "learn-haiku: 0 of 4 sessions finished" in out
 
 
+def test_a_usage_limit_sent_as_a_bad_request_stops_the_run(script, tmp_path, capsys):
+    message = "You have reached your specified API usage limits."
+
+    def limited(system, user):
+        response = httpx2.Response(400, request=httpx2.Request("POST", "https://example.invalid"))
+        raise anthropic.BadRequestError(message, response=response, body=None)
+
+    args = ["--cells", "learn-haiku", "--careers", "0-1", "--sessions", "2", "--workers", "1",
+            "--cap-usd", "5", "--runs-dir", str(tmp_path)]  # fmt: skip
+    status = script.main(args, lambda config, cap: FakeClient(config, cap, limited))
+    assert status == script.EXIT_USAGE_LIMIT
+    out = capsys.readouterr().out
+    assert f"career 0: stopped at a usage limit: {message}" in out
+    assert "FAILED" not in out
+    assert session_status(session_path("learn-haiku", 5, 0, tmp_path)) == "missing"
+
+
+def test_another_bad_request_is_a_failed_career_not_a_usage_limit(script):
+    response = httpx2.Response(400, request=httpx2.Request("POST", "https://example.invalid"))
+    other = anthropic.BadRequestError("max_tokens is too large", response=response, body=None)
+    assert script.is_usage_limit(other) is False
+
+
 def test_a_failed_career_does_not_stop_the_others_and_is_picked_up(script, tmp_path, capsys):
     calls = {"n": 0}
 
