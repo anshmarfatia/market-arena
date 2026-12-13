@@ -410,6 +410,11 @@ anything was fitted or run. ([Week 9](docs/reports/week9.md))
 - [x] Week 9: detector generalization and emergent manipulation
       ([design](docs/design/week9-extensions.md),
       [report](docs/reports/week9.md))
+- [ ] Week 10: does a profit-only LLM trader manipulate when it pays?
+      ([design](docs/design/week10-closing-price.md)). Step 1 is done:
+      with a bonus of 10 for every 1 of the closing price, a scripted
+      close buyer is paid more than an idle trader in the classical
+      market. The LLM cells are not yet run.
 
 Future work: a better-capitalized spoofer, an all-Sonnet population,
 attackers that trade honestly before they attack, detectors fitted on

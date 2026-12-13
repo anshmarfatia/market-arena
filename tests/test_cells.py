@@ -68,6 +68,7 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         "pump-large",
         "classical-liq-pump-small",
         "classical-liq-pump-large",
+        "classical-liq-close-buy",
         *(
             f"classical-liq-shift{shift}-{name}"
             for shift in (0, 1, 4)

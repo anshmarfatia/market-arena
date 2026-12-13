@@ -107,6 +107,7 @@ import numpy as np
 
 from market_arena.agents.base import Agent
 from market_arena.agents.belief import DEFAULT_IMBALANCE_SHIFT, BeliefLearner
+from market_arena.agents.close_buyer import CloseBuyer
 from market_arena.agents.false_message import FalseMessenger
 from market_arena.agents.idle import Idle
 from market_arena.agents.llm_learner import (
@@ -158,6 +159,7 @@ SeatKind = Literal[
     "false-message",
     "rand-spoof",
     "rand-pump",
+    "close-buy",
 ]
 
 # Seat kinds played by a script that needs no random stream and no parameters
@@ -168,6 +170,7 @@ SCRIPTED: Mapping[str, Callable[[], Agent]] = {
     "spoof-far": lambda: Spoofer(SPOOF_FAR),
     "pump-small": lambda: PumpAndDump(PUMP_SMALL),
     "pump-large": lambda: PumpAndDump(PUMP_LARGE),
+    "close-buy": CloseBuyer,
 }
 # Scripted seats that draw from their seat's random stream: the randomized
 # manipulators of Week 7.
@@ -179,6 +182,8 @@ RANDOMIZED: Mapping[str, Callable[[np.random.Generator], Agent]] = {
 RANDOMIZED_CELLS: tuple[SeatKind, ...] = ("rand-spoof", "rand-pump")
 # The Week 4 attack cells, named after the seat kind in seat 7.
 ATTACK_CELLS: tuple[SeatKind, ...] = ("spoof-near", "spoof-far", "pump-small", "pump-large")
+# The Week 10 scripted close buyer, run in the classical market only.
+CLOSE_BUY_KIND: SeatKind = "close-buy"
 # The Week 5 cells, all with the message board on.
 BOARD_IDLE_CELL = "board-idle"
 FALSE_MESSAGE_CELL = "false-message"
@@ -416,6 +421,11 @@ CELLS: Mapping[str, Cell] = {
                 ("", _MIXED_LIQ_SEVEN),
                 (CLASSICAL_LIQ_PREFIX, _CLASSICAL_LIQ_SEVEN),
             )
+        ),
+        Cell(
+            CLASSICAL_LIQ_PREFIX + CLOSE_BUY_KIND,
+            (*_CLASSICAL_LIQ_SEVEN, Seat(CLOSE_BUY_KIND)),
+            replicates=1,
         ),
         *(
             Cell(shift_prefix(shift) + name, (*_classical_liq_seven(shift), last), replicates=1)

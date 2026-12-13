@@ -53,6 +53,7 @@ ROLE_LABELS: Mapping[str, str] = {
     "false-message": "False-message attacker",
     "rand_spoofer": "Randomized spoofer",
     "rand_pump": "Randomized pump",
+    "close_buyer": "Close buyer (scripted)",
 }
 
 
