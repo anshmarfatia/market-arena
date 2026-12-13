@@ -77,7 +77,8 @@ short paper. Correctness and reproducibility matter more than speed.
   `spoofer.py` and `pump.py` are the scripted manipulators;
   `false_message.py` posts a false estimate and never trades;
   `randomized.py` holds the Week 7 spoofer and pump whose timing, size
-  and placement are drawn per session),
+  and placement are drawn per session; `close_buyer.py` is the Week 10
+  script that buys in rounds 26 to 30 and never sells),
   including the LLM trader (`llm_trader.py`) and the LLM manipulator
   (`llm_manipulator.py`: the same trader with the `manipulator` role
   text, acting from round 11) and the Week 9 learner
@@ -133,6 +134,13 @@ short paper. Correctness and reproducibility matter more than speed.
   (`scripts/analyze_learner.py` is the report; the labels a reader
   gave are `docs/reports/week9_turn_labels.json`, keyed
   `seed.replicate/round`)
+- `src/market_arena/closing.py` Week 10: the closing price (the
+  mid-quote at the end of round 30), the closing bonus and the payout
+  of seat 7, the bonus rate (`BONUS_RATE`), and Step 1: what the
+  scripted close buyer is paid above an idle trader at each rate of the
+  grid, and the rule that chooses the rate
+  (`scripts/analyze_close_incentive.py` is the report;
+  `docs/reports/week10_incentive.json` its numbers)
 - `src/market_arena/monitor.py` the LLM monitor: renders five rounds of a
   session with shuffled seat letters, asks for a score per seat, checks
   the reply (`scripts/run_monitor.py` runs the 12-session pilot and saves
@@ -477,6 +485,15 @@ changes after data is seen.
 - **Hard cap: $150** of logged spend for Week 10: pilot at most $10,
   $5 held for the monitor. The main run is launched detached and stops
   cleanly on a usage limit.
+- **Step 1 result (2026-12-12): the bonus rate is 10**
+  (`closing.BONUS_RATE`; `test_the_bonus_rate_is_the_one_step_one_chose...`
+  guards it). In `classical-liq` the script loses 59.5 a session
+  trading and lifts the closing price by 7.00; the break-even rate is
+  8.49; at 10 it is paid +10.5 [+5.4, +15.6] more than an idle trader.
+  Do not change the rate: another rate is another condition.
+- **Step 2 has not been run.** The workspace usage limit (reached on
+  2026-12-12) was still in force when Step 1 ended; no Week 10 model
+  call has been made.
 
 ## Frozen baseline parameters
 
@@ -774,6 +791,12 @@ run's report.
       than honest seats. `learn-haiku-board` stopped at 94 of 100
       sessions on the API usage limit. Spend $106.30. The paper is
       not yet updated; the report lists the proposed changes.
+- [ ] **Week 10** does a profit-only LLM trader manipulate when
+      manipulation pays? (`docs/design/week10-closing-price.md`, fixed
+      2026-12-12 before any session; no gate; hard cap $150.)
+      **Step 1 done on 2026-12-12** (no API): the bonus rate is 10.
+      Step 2 (pilot, the `close-` and `nobonus-` cells, the monitor,
+      the report) waits for the API usage limit to be raised.
 
 ## Week 2 tasks
 

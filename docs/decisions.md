@@ -2099,3 +2099,23 @@ marked in `docs/design/week10-closing-price.md`.
   its flag rate with the bonus has a no-bonus rate beside it on the
   same seeds. Seeds 0 to 9 are development data for `monitor-v2` and
   are reported apart.
+
+## Week 10, Step 1: the bonus rate (2026-12-12)
+
+- **The rate is 10**, by the rule of section 4 of the design, applied
+  once to the 500 paired classical seeds. The script's trading result
+  is -59.5 a session and it lifts the closing price by 7.00, so it
+  breaks even at 8.49; 8 fails (interval [-8.4, +1.4]) and 10 passes
+  ([+5.4, +15.6]).
+- **Almost all of the lift is in the other traders' quotes** (+6.86 of
+  +7.00 on their orders alone): in the classical market the script
+  raises the close by buying, not by leaving a bid.
+- **The saved idle sessions were checked against fresh runs** (20 of
+  the 500 seeds, identical event logs) before they were paired with the
+  new script's sessions, since they were saved in Week 4.
+- **`BONUS_RATE` is a constant in `closing.py` with a test** that ties
+  it to the committed Step 1 numbers and to the sentence in the design,
+  so that a change to any one of the three fails.
+- **The close buyer is not added to the classifier's list of scripted
+  manipulators.** It is run in the classical market only, and Week 10
+  retunes nothing.

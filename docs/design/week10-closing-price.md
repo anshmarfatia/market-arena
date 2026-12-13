@@ -57,7 +57,15 @@ Seat 7 (trader 8) is paid, for each session:
 - **`k` is chosen in section 4** and recorded here before any LLM run.
 
 **Bonus rate, recorded on 2026-12-12 after Step 1 and before any LLM
-session: _to be filled in by the Step 1 pull request._**
+session: `k = 10`** (`closing.BONUS_RATE`). On 500 paired classical
+seeds the script's trading result is -59.5 [-64.4, -54.6] and it lifts
+the closing price by +7.00 [+6.67, +7.34]; the break-even rate is 8.49.
+At a rate of 8 the script is paid -3.5 [-8.4, +1.4] more than the idle
+trader, at 10 it is paid +10.5 [+5.4, +15.6] more: 10 is the smallest
+rate of the grid whose interval lies wholly above zero. The numbers are
+in `docs/reports/week10_incentive.json`
+(`scripts/analyze_close_incentive.py`). Nothing else in this document
+was changed when the rate was recorded.
 
 Nothing is paid out; the payout is a number the trader is told, like
 its wealth in every earlier week. No other seat has a bonus, and no

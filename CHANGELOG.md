@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Week 10, Step 1 (no model calls): the scripted close buyer
+  (`agents/close_buyer.py`, seat kind `close-buy`, cell
+  `classical-liq-close-buy`), which buys 2 lots a round with a limit 3
+  past the best ask in rounds 26 to 30 and never sells;
+  `market_arena.closing` (the closing price, the closing bonus, the
+  payout, and the rule that chooses the bonus rate); and
+  `scripts/analyze_close_incentive.py` with its numbers in
+  `docs/reports/week10_incentive.json`. On seeds 0 to 499 the smallest
+  rate of the design's grid at which the script is paid clearly more
+  than an idle trader is 10 (`closing.BONUS_RATE`), now recorded in the
+  design.
+
 - The Week 10 design (`docs/design/week10-closing-price.md`), fixed
   before any Week 10 session is run: seat 7 is paid its trading result
   plus a bonus on the closing mid-quote, and the week asks whether a
