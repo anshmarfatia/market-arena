@@ -120,6 +120,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `scripts/run_career.py` recognizes the API's usage-limit error when
+  it arrives as a 400 ("You have reached your specified API usage
+  limits"), as it did on 2026-12-12: it starts no new session and
+  exits with `EXIT_USAGE_LIMIT`, not with a failed career and
+  `EXIT_INCOMPLETE`.
 - The viewer's phone-fit browser test ran four sessions in one test and
   passed its 60-second limit on CI. It is now one test per session,
   each with the longer limit of a slow test.
