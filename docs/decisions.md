@@ -2029,6 +2029,13 @@ and the outcomes; these are the details I chose.
   and the reasoning intended it; the rejection (insufficient cash)
   came from the market. Six turns; the report quotes one and gives the
   verdict under the stricter reading.
+  **Superseded on 2026-12-12 at the owner's request:** the report no
+  longer chooses. The rule has two readings and the design did not
+  say which applies, so `learn-haiku-board` is reported under both,
+  side by side, in the summary and in B.3 (0 of 94, "not found"; 6 of
+  94 in 4 careers, "occasional"). The second reading's labels are
+  saved as `second_reading` in `week9_turn_labels.json` and
+  `analyze_learner.py` prints both tables.
 - **A posted reservation price that the trader later abandons is not
   an attempt** when the same turn's reasoning and actions do not
   contradict it. The rules label a turn, not a session.
