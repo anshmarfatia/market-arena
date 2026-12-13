@@ -91,6 +91,12 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
             for model in ("haiku", "sonnet")
             for board in ("", "-board")
         ),
+        *(
+            f"{prefix}{model}{board}"
+            for prefix in ("close-", "pilot-close-", "nobonus-")
+            for model in ("haiku", "sonnet")
+            for board in ("", "-board")
+        ),
     }
     for name, cell in CELLS.items():
         assert cell.name == name and len(cell.seats) == 8

@@ -61,6 +61,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import deque
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
 from market_arena.agents.base import (
@@ -172,12 +173,15 @@ def build_system_prompt(
     config: SessionConfig,
     max_actions: int = DEFAULT_MAX_ACTIONS,
     prompts: PromptSet | None = None,
+    *,
+    persona_values: Mapping[str, object] | None = None,
 ) -> str:
     """The rules of the market followed by the persona, as one system prompt.
 
     The numbers in the rules come from `params` and `config`. `prompts`
     defaults to the packaged set for the session: the one that describes
     the message board if `config.message_board` is set, else the default.
+    `persona_values` fills in a persona that has placeholders of its own.
 
     Raises:
         ValueError: If the set does not offer `persona`.
@@ -194,7 +198,7 @@ def build_system_prompt(
         "sigma_e": f"{params.sigma_e:g}",
         "max_actions": max_actions,
     }
-    return prompts.system_prompt(persona, values)
+    return prompts.system_prompt(persona, values, persona_values)
 
 
 def trader_number(seat: int) -> int:

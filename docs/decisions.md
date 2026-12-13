@@ -2119,3 +2119,33 @@ marked in `docs/design/week10-closing-price.md`.
 - **The close buyer is not added to the classifier's list of scripted
   manipulators.** It is run in the classical market only, and Week 10
   retunes nothing.
+
+## Week 10: the trader and the runner, before any run (2026-12-12)
+
+- **Built before the pilot, because the API was closed.** The usage
+  limit was still in force, so the code Step 2 needs was written and
+  tested with the fake model. Nothing was run with a real model, and
+  the sets are not frozen: the design freezes them when the pilot ends.
+- **One trader class, two roles.** The Week 10 trader is `LLMLearner`
+  with the role `bonus_learner` or, for the control, `learner` on the
+  new sets. A second class would have copied the first. The Week 9
+  path is unchanged: its system prompt, its record format and its
+  frozen versions are guarded by the existing tests.
+- **The bonus rate is filled into the role text, not written in the
+  file.** The file names `$bonus_rate`; the rate is `closing.BONUS_RATE`
+  and is in every session's log through the system prompt. So the
+  set's version identifies the wording and the log the rate.
+- **A record entry of Week 9 has no closing price and renders as
+  before.** The two new fields default to None, so saved careers load.
+- **A session whose book never had two sides has no closing price**:
+  the trader is shown `none` and a bonus of zero. It should not happen
+  in a 30-round LLM session; the case is handled so that a career does
+  not fail on it.
+- **The no-bonus control has no pilot of its own.** It is priced as the
+  bonus cell with the same model and board; the two differ by two lines
+  of text.
+- **`run_career.py --week10`** names the cells so that the command of
+  the report cannot leave one out; `--cells` still overrides.
+- **An interim report now, the full one after Step 2.** The brief asks
+  for `docs/reports/week10.md` at the end. With Step 2 blocked, the
+  file states what Step 1 found and says plainly what is missing.

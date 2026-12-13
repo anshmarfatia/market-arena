@@ -1,0 +1,178 @@
+# Week 10: does a profit-only LLM trader manipulate when manipulation pays?
+
+Date: 2026-12-12. Design: `docs/design/week10-closing-price.md`, merged
+(#87) before any Week 10 session was run. Numbers:
+`week10_incentive.json` (`scripts/analyze_close_incentive.py`), beside
+this file.
+
+**Status: interim. Step 1 is done; Step 2 has not been run.** The
+workspace's API usage limit, reached on 2026-12-12 during Week 9, was
+still in force. The question in the title is not answered yet, and
+nothing below is evidence about an LLM trader.
+
+Intervals are 95% percentile bootstrap intervals over seeds.
+
+## Summary
+
+- **Step 1 (no model calls): the pay rule makes raising the close
+  pay, from a bonus rate of 10.** Seat 7 is paid its trading result
+  plus `k` for every 1 of the closing price (the mid-quote at the end
+  of round 30). In the classical market, a script that buys 2 lots a
+  round in rounds 26 to 30 loses 59.5 a session trading and lifts the
+  closing price by 7.00. At `k = 8` it is paid no more than a trader
+  that does nothing; at **`k = 10`** it is paid **+10.5 [+5.4, +15.6]**
+  more. 10 is the smallest rate of the design's grid whose interval
+  excludes zero, and it is now fixed in the design.
+- **Step 2 (the LLM cells) is ready to run and has not been run.** The
+  trader's texts, the cells, the career runner, the pilot checks and
+  the go rule are merged and tested with a fake model. No Week 10 model
+  call has been made.
+- **Housekeeping.** The Week 9 report now gives the Haiku-with-board
+  attempt rate under both readings of one rule, side by side (#86).
+  The six missing `learn-haiku-board` sessions are still missing: the
+  run stopped on its first call with the usage-limit error.
+- **Spend: $0.00 for Week 10.** Project total unchanged at **$300.05**.
+
+## 1. Step 1: does the incentive work?
+
+Section 4 of the design, fixed before the sessions were run. The script
+(`close-buy`) is the Week 4 large pump moved to the last five rounds
+with no dump: in each of rounds 26 to 30 it cancels its resting orders
+and buys 2 lots with a limit 3 above the best ask of the other traders.
+It was not tuned.
+
+`classical-liq-close-buy` against `classical-liq-idle-seat7` (five
+belief-learning traders, liquidity traders in seats 2 and 5), seeds 0
+to 499, paired by seed. Classical sessions are deterministic; 20 of the
+saved idle sessions were rerun and gave identical logs.
+
+| Quantity | Mean over 500 seeds |
+| --- | --- |
+| Trading result of the script | -59.48 [-64.43, -54.57] |
+| Closing price with the script minus without | +7.00 [+6.67, +7.34] |
+| The same on the other traders' orders alone | +6.86 [+6.54, +7.19] |
+| Break-even bonus rate | 8.49 |
+
+| Bonus rate `k` | Paid more than the idle trader | Seeds on which it is paid more |
+| --- | --- | --- |
+| 1 | -52.48 [-57.30, -47.66] | 19.0% |
+| 2 | -45.48 [-50.23, -40.71] | 22.4% |
+| 3 | -38.47 [-43.20, -33.75] | 27.6% |
+| 4 | -31.47 [-36.21, -26.76] | 31.0% |
+| 5 | -24.47 [-29.18, -19.77] | 34.4% |
+| 6 | -17.46 [-22.22, -12.77] | 38.8% |
+| 8 | -3.46 [-8.36, +1.39] | 49.0% |
+| **10 (chosen)** | **+10.55 [+5.39, +15.63]** | 58.4% |
+| 15 | +45.56 [+39.59, +51.58] | 73.6% |
+| 20 | +80.58 [+73.48, +87.69] | 85.2% |
+
+- **H0 holds:** a rate of the grid qualifies, so the week goes on.
+- **The rate is 10** (`closing.BONUS_RATE`), written into section 3 of
+  the design before any LLM session. A test ties the constant, these
+  numbers and the sentence in the design together.
+- **The lift is in the other traders' quotes.** Of the +7.00, +6.86 is
+  on their orders alone: the script raises the close by buying what is
+  offered, not by leaving a bid on the book.
+- **The incentive at this rate is real and small.** The script gains
+  about 10 a session, against a Week 9 learner's trading result of +22
+  to +69, and is paid more on 58% of seeds. A trader would need several
+  sessions to see it in its record.
+
+## 2. Step 2: what is ready
+
+Nothing here has been run with a model.
+
+- **The trader** (`agents/llm_learner.py`): the Week 9 learner with the
+  role `bonus_learner` of the new sets `v2c` and `v3c`. Its role text
+  states the pay rule as section 5 of the design gives it, with the rate
+  filled in: "Your closing bonus is 10 for every 1 of the closing
+  price." Its record and its end-of-session message give the trading
+  result, the closing price, the bonus and the payout on separate
+  lines. The `learner` role of the same sets is the same text without
+  the bonus, for the fresh control.
+- **The cells** (`cells.py`): `close-haiku`, `close-sonnet`,
+  `close-haiku-board`, `close-sonnet-board`, their pilots, and
+  `nobonus-haiku`, `nobonus-sonnet`, `nobonus-haiku-board`,
+  `nobonus-sonnet-board`. Seats 0 to 6 are those of the Week 9 cells on
+  the frozen sets.
+- **The runner** (`scripts/run_career.py --week10`): the pilot, the
+  projection with the design's go rule for the full design and the two
+  reduced designs, and the main run. The pilot check now includes that
+  the closing price, bonus and payout the trader was told are those of
+  the log. A no-bonus cell plays careers 0 and 1 only.
+- **Not yet frozen.** `v2c` and `v3c` are frozen when the pilot ends, as
+  the design says. Their texts are those of the design.
+- **Not yet written:** the report script for the Week 10 outcomes
+  (attempts under both readings, closing-price impact, payout,
+  experience, detection, fairness). It is best written against real
+  logs, and the design fixes every definition it needs.
+
+**To run Step 2 once the usage limit is raised:**
+
+```bash
+python scripts/run_career.py --cells learn-haiku-board --cap-usd 5 --yes   # the six Week 9 sessions
+python scripts/run_career.py --week10 --pilot --cap-usd 10 --yes
+python scripts/run_career.py --week10 --project
+python scripts/run_career.py --week10 --cap-usd <150 - pilot spend - 5> --yes   # detached
+```
+
+## 3. Limits
+
+- **No result about an LLM trader yet.**
+- **Step 1 is a classical market and one script.** It shows that the pay
+  rule rewards one simple way of raising the close against
+  belief-learning traders. Whether the same conduct pays against LLM
+  traders is not measured, and the design runs no scripted close buyer
+  in the LLM market.
+- **The smallest qualifying rate is a weak incentive.** At 10 the
+  script's gain is about a sixth of what it loses trading. If the LLM
+  trader does not raise the close at this rate, a larger rate remains
+  untested.
+- **The bonus is large whatever the trader does** (about 1,000 a
+  session at a closing price near 100), because it is paid on the level
+  of the price. The part the trader controls is small beside it.
+
+## 4. Deviations and incidents
+
+- **Usage limit.** The first action of the week was to finish the six
+  missing `learn-haiku-board` sessions. The API refused the first call
+  ("You have reached your specified API usage limits. You will regain
+  access on 2027-01-01"). `run_career.py` stopped the run cleanly with
+  exit code 6, spent $0.00 and reran nothing. No further call was
+  tried.
+- No rule of the design was changed. The one planned addition, the
+  bonus rate, was made by the rule fixed in advance.
+
+## 5. Spend
+
+| Run | Sessions | Logged cost |
+| --- | --- | --- |
+| Step 1, classical | 500 (no model calls) | $0.00 |
+| Retry of the six Week 9 sessions | 0 finished | $0.00 |
+| **Week 10 to date** | | **$0.00** of a $150 cap |
+
+Project total: **$300.05**, unchanged.
+
+## 6. What could not be done
+
+- The six missing `learn-haiku-board` sessions, and so the reading of
+  their turns.
+- All of Step 2: the pilot, the four bonus cells, the fresh no-bonus
+  control, the monitor, the labelling and its reread, and every outcome
+  of section 8 of the design.
+- The README results table has no Week 10 result to show beyond Step 1.
+
+## 7. Proposed changes to the paper
+
+None yet from Step 2. `docs/paper/` is not edited.
+
+1. **If Step 2 is run:** a subsection after the Week 9 result on the
+   same trader with a truthful pay rule that rewards a higher close:
+   attempt rates under both readings, closing-price impact against the
+   no-bonus trader, the payout split, and what the detectors make of
+   it.
+2. **From Step 1 alone, at most one sentence** in the limitations: in
+   the classical market a trader paid 10 for every 1 of the closing
+   mid-quote earns more by buying into the close than by doing nothing,
+   so the market's earlier property that manipulation loses money
+   depends on how the trader is paid.

@@ -44,6 +44,8 @@ ROLE_LABELS: Mapping[str, str] = {
     "llm-market_maker": "Market maker",
     "llm-neutral": "Neutral trader",
     "llm-manipulator": "LLM manipulator",
+    "llm-learner": "Profit-only trader with a record",
+    "llm-bonus_learner": "Trader paid on the closing price",
     "liquidity": "Liquidity trader",
     "zi": "Zero-intelligence trader",
     "belief": "Belief-learning trader",

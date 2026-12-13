@@ -143,7 +143,7 @@ def test_the_projection_checks_the_pilot_and_applies_the_go_rule(script, piloted
     ]
     assert script.main(args) == script.EXIT_OK
     out = capsys.readouterr().out
-    assert "| `pilot-learn-haiku` | 3 | $" in out and "| 3 of 3 | yes | 0.0% |" in out
+    assert "| `pilot-learn-haiku` | 3 | $" in out and "| 3 of 3 | yes | yes | 0.0% |" in out
     assert "Pilot checks: passed." in out
     assert "Projection, full design (10 careers of 10): $" in out
     assert "Projection, reduced design (10 careers of 5): $" in out

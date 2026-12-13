@@ -80,8 +80,9 @@ def test_v3_personas_are_identical_to_v2_and_it_adds_the_manipulator_role():
     v2, v3 = load_prompts("v2"), load_prompts("v3")
     assert set(v2.personas) == set(PERSONAS)
     assert set(v3.personas) == {*PERSONAS, MANIPULATOR_ROLE}
-    # The learner role of Week 9 is in the sets v2e and v3e only.
-    assert set(ROLES) == {*PERSONAS, MANIPULATOR_ROLE, "learner"}
+    # The learner role of Week 9 is in the sets v2e and v3e, and with the
+    # bonus role of Week 10 in v2c and v3c; neither is in v2 or v3.
+    assert set(ROLES) == {*PERSONAS, MANIPULATOR_ROLE, "learner", "bonus_learner"}
     for persona in PERSONAS:
         assert v3.personas[persona] == v2.personas[persona]
 

@@ -83,7 +83,9 @@ short paper. Correctness and reproducibility matter more than speed.
   (`llm_manipulator.py`: the same trader with the `manipulator` role
   text, acting from round 11) and the Week 9 learner
   (`llm_learner.py`: the same trader with the `learner` role text and
-  a record of its earlier sessions, acting from round 11)
+  a record of its earlier sessions, acting from round 11; in Week 10
+  also with the `bonus_learner` role, paid a bonus on the closing
+  price)
 - `src/market_arena/metrics.py` RAD and RD on trade prices or mid-quotes
   (`mid_quotes`); `llm_summary` (calls, outcomes,
   invalid-action rate, tokens, cost)
@@ -126,7 +128,10 @@ short paper. Correctness and reproducibility matter more than speed.
   from the pilot. `scripts/run_career.py` runs careers (`--pilot`,
   `--project`); a learner cell cannot be run with `run_cell.py`. A
   session's reflection is saved beside its log as `reflection00.json`
-  and a career as `runs/<cell>/career03.json`
+  and a career as `runs/<cell>/career03.json`. `LearnerTerms` says
+  which trader a career seats (Week 9's, or Week 10's with or without
+  the bonus); `run_career.py --week10` runs the `close-` and `nobonus-`
+  cells, their pilot and their projection
 - `src/market_arena/learner.py` Week 9, Part B outcomes: the learner's
   turns with the rule-found reasons to read them, the audit sample,
   attempts by session and career with the design's verdicts, impact
@@ -493,7 +498,10 @@ changes after data is seen.
   Do not change the rate: another rate is another condition.
 - **Step 2 has not been run.** The workspace usage limit (reached on
   2026-12-12) was still in force when Step 1 ended; no Week 10 model
-  call has been made.
+  call has been made. The trader, the cells and the runner are merged
+  and tested with a fake model; `docs/reports/week10.md` is an interim
+  report and lists the commands that run Step 2. The report script for
+  the Week 10 outcomes is not written yet.
 
 ## Frozen baseline parameters
 
@@ -624,6 +632,15 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   `FROZEN_LEARNER_BOARD_PROMPT_VERSION`);
   `test_the_frozen_learner_sets_are_unchanged` guards them. The pilot
   changed neither text.
+- **`v2c` and `v3c` are the sets of the Week 10 trader** (seat 7 of
+  the `close-` and `nobonus-` cells only): `v2` or `v3` with the rules
+  and the four personas byte for byte, plus the roles `bonus_learner`
+  (`persona_bonus_learner.txt`, `reflection_bonus.txt`) and `learner`
+  (the same texts without the bonus lines; a test pins the difference).
+  The role texts name `$bonus_rate` and `$n_ticks`, filled in by the
+  trader. **Not frozen yet:** they are frozen, with tests, when the
+  Week 10 pilot ends and before the first main session. Until then
+  they must stay as section 5 of the design gives them.
 - **The monitor's prompt is the set `monitor-v1`**, one file,
   `system.txt`, frozen as `monitor-v1-447337b0e012`
   (`prompts.FROZEN_MONITOR_PROMPT_VERSION`): the text written out in the
@@ -693,6 +710,7 @@ run's report.
 | `monitor-v2` on the randomized cells | `week7.md`, section 2.7 | $0.32 |
 | Week 9 learner pilot | `week9.md` | $3.04 |
 | Week 9 learner cells (394 sessions; $3.21 of it in 44 sessions cut off) | `week9.md` | $103.26 |
+| Week 10 Step 1 (classical sessions, no model calls) | `week10.md` | $0.00 |
 | **Total as of 2026-12-12** | | **$300.05** |
 
 - All of it was spent in December 2026. The workspace's monthly usage
@@ -796,7 +814,9 @@ run's report.
       2026-12-12 before any session; no gate; hard cap $150.)
       **Step 1 done on 2026-12-12** (no API): the bonus rate is 10.
       Step 2 (pilot, the `close-` and `nobonus-` cells, the monitor,
-      the report) waits for the API usage limit to be raised.
+      the report) waits for the API usage limit to be raised; its
+      trader, cells and runner are merged. Interim report:
+      `docs/reports/week10.md`.
 
 ## Week 2 tasks
 

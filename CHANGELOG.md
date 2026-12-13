@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Week 10 trader paid on the closing price, ready to run and not
+  yet run: the role `bonus_learner` and the prompt sets `v2c` and `v3c`
+  (the texts of the design; a `learner` role in the same sets is the
+  no-bonus control), `LearnerTerms` in `career.py`, the closing price,
+  bonus and payout in the record and the end-of-session message, the
+  cells `close-*`, `pilot-close-*` and `nobonus-*`, and
+  `run_career.py --week10` with the pilot's pay check and the design's
+  go rule. The Week 9 learner, its sets and its record format are
+  unchanged.
+- An interim Week 10 report (`docs/reports/week10.md`): Step 1 and what
+  is not done. Step 2 waits for the API usage limit.
+
 - Week 10, Step 1 (no model calls): the scripted close buyer
   (`agents/close_buyer.py`, seat kind `close-buy`, cell
   `classical-liq-close-buy`), which buys 2 lots a round with a limit 3

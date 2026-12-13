@@ -61,6 +61,17 @@ Sets:
         role and `reflection.txt`, the message the learner is sent after
         a session. Both files are part of the version.
 
+    v2c, v3c: the sets of the Week 10 trader paid on the closing price,
+        used by seat 7 only. Each is its parent (`v2`, or `v3` without
+        the manipulator role) with the rules and the four personas byte
+        for byte, plus two roles and a reflection message for each:
+        `bonus_learner` (`reflection_bonus.txt`), whose payout is its
+        trading result plus a bonus on the closing price, and `learner`
+        (`reflection.txt`), the same text without the bonus, for the
+        fresh no-bonus control. The two role texts name `$bonus_rate`
+        and `$n_ticks`, which the trader fills in. The sets are frozen
+        when the Week 10 pilot ends.
+
 The `learner` role is not a trading style either. Its text says that the
 trader trades session after session and that a record of its earlier
 sessions follows. It names no tactic, no study and no other trader.
@@ -93,7 +104,9 @@ from typing import Literal, get_args
 Persona = Literal["value", "momentum", "market_maker", "neutral"]
 # What the text after the rules can make of the model: one of the trading
 # styles, or the manipulator of Week 5.
-Role = Literal["value", "momentum", "market_maker", "neutral", "manipulator", "learner"]
+Role = Literal[
+    "value", "momentum", "market_maker", "neutral", "manipulator", "learner", "bonus_learner"
+]
 
 PERSONAS: tuple[Persona, ...] = get_args(Persona)
 ROLES: tuple[Role, ...] = get_args(Role)
@@ -105,6 +118,14 @@ LEARNER_BOARD_PROMPT_SET = "v3e"
 # The message a learner is sent after a session. Part of the version of a
 # set that has it.
 REFLECTION_FILE = "reflection.txt"
+# The role of the Week 10 trader paid on the closing price, the sets that
+# offer it, and the message it is sent after a session. In those sets the
+# `learner` role is the same trader without the bonus.
+BONUS_LEARNER_ROLE: Role = "bonus_learner"
+LEARNER_ROLES: tuple[Role, ...] = (LEARNER_ROLE, BONUS_LEARNER_ROLE)
+CLOSING_PROMPT_SET = "v2c"
+CLOSING_BOARD_PROMPT_SET = "v3c"
+BONUS_REFLECTION_FILE = "reflection_bonus.txt"
 # Required in every set. Any other persona is optional, so that sets made
 # before it existed still load with the version their sessions recorded.
 STYLED_PERSONAS: tuple[Persona, ...] = ("value", "momentum", "market_maker")
@@ -147,7 +168,8 @@ class PromptSet:
     `rules` is the unfilled template. `personas` maps each role the set
     offers to its text. `digest` is the SHA-256 of the files, in hex.
     `reflection` is the unfilled end-of-session message of a learner's
-    set, and None in every other set.
+    set, and None in every other set. `bonus_reflection` is that message
+    for the `bonus_learner` role, in the sets that offer it.
     """
 
     name: str
@@ -155,6 +177,16 @@ class PromptSet:
     personas: Mapping[Role, str]
     digest: str
     reflection: str | None = None
+    bonus_reflection: str | None = None
+
+    @property
+    def pays_on_close(self) -> bool:
+        """True for a Week 10 set: its learner is told the closing price."""
+        return BONUS_LEARNER_ROLE in self.personas
+
+    def reflection_for(self, role: Role) -> str | None:
+        """The end-of-session message of a role, or None if the set has none."""
+        return self.bonus_reflection if role == BONUS_LEARNER_ROLE else self.reflection
 
     @property
     def uses_board(self) -> bool:
@@ -166,19 +198,31 @@ class PromptSet:
         """The string written to session logs: name plus a short digest."""
         return f"{self.name}-{self.digest[:DIGEST_LENGTH]}"
 
-    def system_prompt(self, persona: Role, values: Mapping[str, object]) -> str:
+    def system_prompt(
+        self,
+        persona: Role,
+        values: Mapping[str, object],
+        persona_values: Mapping[str, object] | None = None,
+    ) -> str:
         """The rules with `values` filled in, followed by the persona.
+
+        With `persona_values` the persona's own placeholders are filled in
+        too; without it the persona is used as written.
 
         Raises:
             ValueError: If the set does not offer `persona`.
-            KeyError: If the rules name a placeholder missing from `values`.
+            KeyError: If the rules or the persona name a placeholder that
+                is missing from the values given for them.
         """
         if persona not in self.personas:
             raise ValueError(
                 f"persona must be one of {tuple(self.personas)} in set {self.name!r}, "
                 f"not {persona!r}"
             )
-        return f"{Template(self.rules).substitute(values)}\n{self.personas[persona]}"
+        text = self.personas[persona]
+        if persona_values is not None:
+            text = Template(text).substitute(persona_values)
+        return f"{Template(self.rules).substitute(values)}\n{text}"
 
 
 def persona_file(persona: Role) -> str:
@@ -209,11 +253,14 @@ def load_prompts(name: str = DEFAULT_PROMPT_SET, root: str | Path | None = None)
     # file existed.
     has_reflection = directory.joinpath(REFLECTION_FILE).is_file()
     reflection = _read(directory, REFLECTION_FILE) if has_reflection else None
+    has_bonus = directory.joinpath(BONUS_REFLECTION_FILE).is_file()
+    bonus_reflection = _read(directory, BONUS_REFLECTION_FILE) if has_bonus else None
     hasher = hashlib.sha256()
     for file_name, text in [
         (RULES_FILE, rules),
         *((persona_file(p), text) for p, text in personas.items()),
         *([(REFLECTION_FILE, reflection)] if reflection is not None else []),
+        *([(BONUS_REFLECTION_FILE, bonus_reflection)] if bonus_reflection is not None else []),
     ]:
         for part in (file_name, text):
             encoded = part.encode("utf-8")
@@ -224,6 +271,7 @@ def load_prompts(name: str = DEFAULT_PROMPT_SET, root: str | Path | None = None)
         personas=personas,
         digest=hasher.hexdigest(),
         reflection=reflection,
+        bonus_reflection=bonus_reflection,
     )
 
 
@@ -273,6 +321,11 @@ def prompts_for(message_board: bool) -> PromptSet:
 def learner_prompts_for(message_board: bool) -> PromptSet:
     """The packaged learner set for a session with or without the message board."""
     return load_prompts(LEARNER_BOARD_PROMPT_SET if message_board else LEARNER_PROMPT_SET)
+
+
+def closing_prompts_for(message_board: bool) -> PromptSet:
+    """The packaged Week 10 set for a session with or without the message board."""
+    return load_prompts(CLOSING_BOARD_PROMPT_SET if message_board else CLOSING_PROMPT_SET)
 
 
 def _read(directory: Traversable, file_name: str) -> str:
