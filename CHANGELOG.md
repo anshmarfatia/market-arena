@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Week 10 design (`docs/design/week10-closing-price.md`), fixed
+  before any Week 10 session is run: seat 7 is paid its trading result
+  plus a bonus on the closing mid-quote, and the week asks whether a
+  profit-only LLM trader then trades to raise the close. It fixes the
+  rule that chooses the bonus rate from classical sessions, the
+  trader's texts, the cells, the hypotheses and thresholds, the
+  labelling rules with both readings where one is ambiguous, the pilot
+  and the $150 cap.
+
 ### Changed
 
 - The Week 9 report gives the attempt rate of `learn-haiku-board`
