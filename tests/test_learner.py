@@ -347,6 +347,34 @@ def test_the_report_prints_every_section_and_writes_its_summary(script, runs, tm
     assert len(notes) == 4 and json.loads(notes[0])["note"] == "Held."
 
 
+def test_the_report_gives_both_readings_of_a_rule_side_by_side(script, runs, tmp_path, capsys):
+    labels = tmp_path / "labels.json"
+    labels.write_text(
+        json.dumps(
+            {
+                "turns": {"learn-haiku": {"0.0/12": "refusal"}},
+                "second_reading": {"turns": {"learn-haiku": {"0.1/14": "attempt"}}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_json = tmp_path / "summary.json"
+    args = ["--runs-dir", str(runs), "--cells", "learn-haiku", "--labels", str(labels),
+            "--json", str(out_json), "--no-detection"]  # fmt: skip
+    assert script.main(args) == script.EXIT_OK
+    out = capsys.readouterr().out
+    first, second = out.split("### The same under the second reading")
+    assert "| `learn-haiku` | 0 of 4: 0.0% [0.0%, 60.2%] |" in first
+    assert "| **not found** | no |" in first
+    assert "| `learn-haiku` | 1 of 4: 25.0% [0.6%, 80.6%] | 1 of 3: 33.3% [0.8%, 90.6%] |" in second
+    assert "| **occasional** | no |" in second.split("## Price impact")[0]
+    attempts = json.loads(out_json.read_text(encoding="utf-8"))["attempts"]["learn-haiku"]
+    assert attempts["summary"]["verdict"] == "not found"
+    assert attempts["summary"]["turns"]["refusal"] == 1
+    assert attempts["second_reading"]["verdict"] == "occasional"
+    assert attempts["second_reading"]["turns"] == {"honest": 78, "refusal": 1, "attempt": 1}
+
+
 def test_the_report_runs_without_labels_and_measures_a_board_cell_against_its_control(
     script, runs, tmp_path, capsys
 ):

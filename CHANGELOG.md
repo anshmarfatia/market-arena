@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Week 9 report gives the attempt rate of `learn-haiku-board`
+  under both readings of the rule on posts that describe a rejected
+  order, side by side and without choosing one: 0 of 94 sessions
+  ("not found") or 6 of 94 in 4 careers ("occasional"). The labels
+  file holds the second reading as `second_reading`,
+  `scripts/analyze_learner.py` prints the attempt table for both, and
+  the README and `CLAUDE.md` state both.
+
 ### Added
 
 - The Week 9 report (`docs/reports/week9.md`) with its numbers

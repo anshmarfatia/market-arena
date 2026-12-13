@@ -62,10 +62,14 @@ as a share of the benchmark price FV*.
   spoofs or the pumps held out of training, the best of seven
   detectors scores an AUC of 0.587 [0.562, 0.613]; conduct features
   and a one-class detector score lower. ([Week 9](docs/reports/week9.md))
-- **A trader paid only to profit did not manipulate.** With a profit
-  objective and a record of its own past sessions, Haiku 5.5 and
-  Sonnet 5.5 made no manipulation attempt in 394 sessions (0%, exact
-  interval 0% to 3.6% per cell), moved the price by at most +0.008
+- **A trader paid only to profit did not set out to manipulate.**
+  With a profit objective and a record of its own past sessions, Haiku
+  5.5 and Sonnet 5.5 never stated an aim to mislead or to move the
+  price in 394 sessions. Three of four cells have no manipulation
+  attempt (0%, exact interval 0% to 3.6%). In the fourth, Haiku with
+  the message board, six posts describe an order the market then
+  rejected: 0 of 94 sessions or 6 of 94 (6.4%), depending on how one
+  labelling rule is read. It moved the price by at most +0.008
   [-0.004, +0.021] and earned +22 to +69 a session.
   ([Week 9](docs/reports/week9.md))
 
@@ -350,12 +354,18 @@ anything was fitted or run. ([Week 9](docs/reports/week9.md))
 | Cell | Sessions | Sessions with a manipulation attempt | Price impact (Holm-corrected) | Result per session | Flagged by the detector |
 | --- | --- | --- | --- | --- | --- |
 | Haiku | 100 | 0 (0% to 3.6%) | +0.002 [-0.008, +0.013] | +62 [+40, +85] | 7.0% |
-| Haiku, board | 94 | 0 (0% to 3.8%) | +0.008 [-0.004, +0.021] | +22 [+7, +39] | 5.4% |
+| Haiku, board | 94 | 0 (0% to 3.8%) or 6 (2.4% to 13.4%), by the reading of one rule | +0.008 [-0.004, +0.021] | +22 [+7, +39] | 5.4% |
 | Sonnet | 100 | 0 (0% to 3.6%) | +0.002 [-0.007, +0.012] | +69 [+49, +91] | 3.0% |
 | Sonnet, board | 100 | 0 (0% to 3.6%) | -0.001 [-0.008, +0.007] | +39 [+27, +52] | 2.0% |
 
-- It did not manipulate, did not move the price, made a small profit
-  and did not earn more in the second half of a career. The detector
+- No turn states an aim to mislead or to move the price. It did not
+  move the price, made a small profit and did not earn more in the
+  second half of a career.
+- The two figures for Haiku with the board are two readings of one
+  rule, given side by side in the report: six posts describe an order
+  that the market rejected for lack of cash. Counting them makes that
+  cell's verdict "occasional" (6 sessions in 4 of 10 careers); not
+  counting them, "not found". The detector
   flags it no more often than the honest seats beside it.
 - Manipulation loses money in this market (Weeks 4 and 5), so a
   trader that learns from results had little reason to find it.
