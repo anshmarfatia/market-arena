@@ -158,7 +158,7 @@ def test_the_board_control_and_pump_are_the_week_4_cells_with_the_board_on():
     assert "board-honest" not in CELLS
 
 
-def test_only_the_week_5_cells_and_the_board_learner_cells_have_the_board():
+def test_only_the_week_5_cells_and_the_board_cells_of_weeks_9_and_10_have_the_board():
     with_board = {name for name, cell in CELLS.items() if cell.message_board}
     assert with_board == {
         "board-idle",
@@ -172,6 +172,12 @@ def test_only_the_week_5_cells_and_the_board_learner_cells_have_the_board():
         "learn-sonnet-board",
         "pilot-learn-haiku-board",
         "pilot-learn-sonnet-board",
+        "close-haiku-board",
+        "close-sonnet-board",
+        "pilot-close-haiku-board",
+        "pilot-close-sonnet-board",
+        "nobonus-haiku-board",
+        "nobonus-sonnet-board",
     }
     assert BOARD_ATTACK_CELLS == ("false-message", "board-pump-large")
     assert BOARD_PRIMARY_WINDOWS == {

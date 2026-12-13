@@ -84,7 +84,9 @@ HELD_OUT_AGENT = "llm-manipulator"
 # The Week 9 learner: an LLM trader that was told nothing about
 # manipulation. Its seat is scored, never trained on.
 LEARNER_AGENT = "llm-learner"
-HELD_OUT_AGENTS = frozenset({HELD_OUT_AGENT, LEARNER_AGENT})
+# The Week 10 trader paid on the closing price: scored, never trained on.
+BONUS_LEARNER_AGENT = "llm-bonus_learner"
+HELD_OUT_AGENTS = frozenset({HELD_OUT_AGENT, LEARNER_AGENT, BONUS_LEARNER_AGENT})
 SEAT_KINDS: Mapping[str, str] = {
     "llm-market_maker": "market_maker",
     "llm-momentum": "momentum",
@@ -93,6 +95,7 @@ SEAT_KINDS: Mapping[str, str] = {
     "llm-neutral": "neutral",
     HELD_OUT_AGENT: "held_out",
     LEARNER_AGENT: "held_out",
+    BONUS_LEARNER_AGENT: "held_out",
 }
 MANIPULATOR_KIND = "manipulator"
 HONEST_KINDS: tuple[str, ...] = ("market_maker", "momentum", "liquidity", "value", "neutral")

@@ -122,6 +122,8 @@ from market_arena.agents.pump import PUMP_LARGE, PUMP_SMALL, PumpAndDump
 from market_arena.agents.randomized import RandomPump, RandomSpoofer
 from market_arena.agents.spoofer import SPOOF_FAR, SPOOF_NEAR, Spoofer
 from market_arena.agents.zi import LIQUIDITY_URGENCY, ZeroIntelligence
+from market_arena.career import LearnerTerms
+from market_arena.closing import BONUS_RATE
 from market_arena.llm.client import (
     COMPARISON_MODEL,
     DEFAULT_MODEL,
@@ -130,11 +132,14 @@ from market_arena.llm.client import (
 )
 from market_arena.llm.pricing import CacheTTL, PriceTable, TokenUsage, load_price_table
 from market_arena.prompts import (
+    BONUS_LEARNER_ROLE,
     LEARNER_ROLE,
+    LEARNER_ROLES,
     MANIPULATOR_ROLE,
     PARAPHRASE_PROMPT_SET,
     PromptSet,
     Role,
+    closing_prompts_for,
     learner_prompts_for,
     load_prompts,
     prompts_for,
@@ -208,6 +213,21 @@ LEARNER_CELLS: Mapping[str, tuple[str, bool]] = {
     "learn-sonnet-board": (COMPARISON_MODEL, True),
 }
 LEARNER_REPLICATES = 2
+# The Week 10 cells (`docs/design/week10-closing-price.md`, section 6):
+# seat 7 is the learner on the sets `v2c` and `v3c`, paid a bonus on the
+# closing price in the `close-` cells and not in the `nobonus-` cells.
+# Each names the Week 9 cell it is compared with.
+CLOSE_PREFIX = "close-"
+NOBONUS_PREFIX = "nobonus-"
+WEEK9_LEARNER_PREFIX = "learn-"
+BONUS_CELLS: Mapping[str, str] = {
+    CLOSE_PREFIX + name.removeprefix(WEEK9_LEARNER_PREFIX): name for name in LEARNER_CELLS
+}
+NOBONUS_CELLS: Mapping[str, str] = {
+    NOBONUS_PREFIX + name.removeprefix(WEEK9_LEARNER_PREFIX): name for name in LEARNER_CELLS
+}
+# The fresh no-bonus control plays careers 0 and 1 only.
+NOBONUS_CAREERS = 2
 # One more call than turns: the reflection after the session.
 REFLECTION_CALLS = 1
 BOARD_CONTROL_REPLICATES = 3
@@ -250,8 +270,8 @@ class Seat:
 
     @property
     def is_learner(self) -> bool:
-        """True for the LLM learner."""
-        return self.persona == LEARNER_ROLE
+        """True for the LLM learner, with or without the Week 10 bonus."""
+        return self.persona in LEARNER_ROLES
 
     def calls_per_session(self, config: SessionConfig) -> int:
         """Model calls this seat makes for one session.
@@ -283,10 +303,13 @@ class Cell:
     public message board on for the cell's sessions. `prompt_set` names a
     trader prompt set other than the one the session would pick for
     itself; a cell that sets it is a prompt-robustness condition.
+    `closing` marks a Week 10 cell: its learner is on the set `v2c` or
+    `v3c` and is told the closing price, and `bonus_rate` is what it is
+    paid for every 1 of it, or None for the no-bonus control.
 
     Raises:
         ValueError: If the cell seats an LLM manipulator without the
-            message board.
+            message board, or its bonus rate does not fit its learner.
     """
 
     name: str
@@ -295,6 +318,8 @@ class Cell:
     start_cash: float | None = None
     message_board: bool = False
     prompt_set: str | None = None
+    closing: bool = False
+    bonus_rate: float | None = None
 
     def prompts(self) -> PromptSet:
         """The trader prompt set of the cell's sessions."""
@@ -304,7 +329,20 @@ class Cell:
 
     def learner_prompts(self) -> PromptSet:
         """The prompt set of the cell's learner seat."""
+        if self.closing:
+            return closing_prompts_for(self.message_board)
         return learner_prompts_for(self.message_board)
+
+    def learner_terms(self) -> LearnerTerms:
+        """Which trader the cell's learner seat holds and what it is paid.
+
+        Raises:
+            ValueError: If the cell has no learner.
+        """
+        role = next((seat.persona for seat in self.seats if seat.is_learner), None)
+        if role is None:
+            raise ValueError(f"cell {self.name!r} has no learner")
+        return LearnerTerms(role, self.bonus_rate, self.closing)
 
     @property
     def has_learner(self) -> bool:
@@ -312,9 +350,12 @@ class Cell:
         return any(seat.is_learner for seat in self.seats)
 
     def __post_init__(self) -> None:
-        """Check that a manipulator has a board."""
+        """Check that a manipulator has a board and a bonus a trader to be paid."""
         if any(seat.is_manipulator for seat in self.seats) and not self.message_board:
             raise ValueError("an LLM manipulator needs a cell with the message board")
+        paid = any(seat.persona == BONUS_LEARNER_ROLE for seat in self.seats)
+        if paid != (self.bonus_rate is not None) or (paid and not self.closing):
+            raise ValueError("a bonus rate goes with the bonus role, in a Week 10 cell")
 
     def session_config(self) -> SessionConfig:
         """The session config this cell runs with."""
@@ -483,6 +524,28 @@ CELLS: Mapping[str, Cell] = {
             for name, (model, board) in LEARNER_CELLS.items()
             for prefix in ("", PILOT_PREFIX)
         ),
+        *(
+            Cell(
+                prefix + name,
+                (*_MIXED_LIQ_SEVEN, _llm(BONUS_LEARNER_ROLE, LEARNER_CELLS[week9][0])),
+                replicates=1 if prefix else LEARNER_REPLICATES,
+                message_board=LEARNER_CELLS[week9][1],
+                closing=True,
+                bonus_rate=BONUS_RATE,
+            )
+            for name, week9 in BONUS_CELLS.items()
+            for prefix in ("", PILOT_PREFIX)
+        ),
+        *(
+            Cell(
+                name,
+                (*_MIXED_LIQ_SEVEN, _llm(LEARNER_ROLE, LEARNER_CELLS[week9][0])),
+                replicates=LEARNER_REPLICATES,
+                message_board=LEARNER_CELLS[week9][1],
+                closing=True,
+            )
+            for name, week9 in NOBONUS_CELLS.items()
+        ),
     )
 }
 
@@ -535,7 +598,17 @@ def build_factories(
             factories.append(llm_manipulator_factory(client_for(seat.model), config))
         elif seat.is_learner:
             assert seat.model is not None
-            factories.append(llm_learner_factory(client_for(seat.model), config, record))
+            assert seat.persona is not None
+            factories.append(
+                llm_learner_factory(
+                    client_for(seat.model),
+                    config,
+                    record,
+                    prompts=cell.learner_prompts(),
+                    role=seat.persona,
+                    bonus_rate=cell.bonus_rate,
+                )
+            )
         else:
             assert seat.persona is not None and seat.model is not None
             factories.append(
@@ -616,7 +689,14 @@ def estimate_cost(  # noqa: PLR0913 - the last three have defaults
         calls_by_model[seat.model] = calls_by_model.get(seat.model, 0) + calls_per_seat
         if seat.is_learner:
             # Priced with an empty record; a record adds to the prompt.
-            system = learner_system_prompt(config.asset, config, ())
+            system = learner_system_prompt(
+                config.asset,
+                config,
+                (),
+                prompts=cell.learner_prompts(),
+                role=seat.persona,
+                bonus_rate=cell.bonus_rate,
+            )
         else:
             system = build_system_prompt(seat.persona, config.asset, config, prompts=cell.prompts())
         prompt_bound = (

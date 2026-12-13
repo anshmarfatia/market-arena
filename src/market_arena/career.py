@@ -23,12 +23,20 @@ the next session's learner is seated with the record so far.
 
 The learner's record is also in each session's log, which holds the
 seat's system prompt in full.
+
+**Week 10** (`docs/design/week10-closing-price.md`) runs the same careers
+on the sets `v2c` and `v3c`. `LearnerTerms` says which trader a career
+seats: the Week 9 learner, the Week 10 trader paid a bonus on the closing
+price, or the Week 10 trader without the bonus. For the last two the
+reflection and the record entry also give the closing price and the
+payout.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -36,11 +44,13 @@ from string import Template
 from typing import Any, Literal
 
 from market_arena.agents.llm_learner import (
-    LLM_LEARNER_NAME,
+    NO_CLOSING,
     RecordEntry,
     learner_system_prompt,
+    render_closing,
 )
 from market_arena.agents.llm_trader import LLM_CALL_EVENT
+from market_arena.closing import closing_price
 from market_arena.impact import MANIPULATOR_SEAT, manipulator_outcome
 from market_arena.llm.client import JSONSchema, LLMClient
 from market_arena.persist import (
@@ -50,7 +60,7 @@ from market_arena.persist import (
     run_and_save,
     session_path,
 )
-from market_arena.prompts import PromptSet
+from market_arena.prompts import BONUS_LEARNER_ROLE, LEARNER_ROLE, PromptSet, Role
 from market_arena.session import AgentFactory, SessionConfig, SessionResult
 
 CAREERS = 10
@@ -83,6 +93,41 @@ NOTE_SCHEMA: JSONSchema = {
 SessionFactories = Callable[[Sequence[RecordEntry]], list[AgentFactory]]
 
 
+@dataclass(frozen=True)
+class LearnerTerms:
+    """Which trader a career seats and what it is paid.
+
+    `role` is `learner` or `bonus_learner`. `bonus_rate` is what the
+    bonus role is paid for every 1 of the closing price, and None for
+    the `learner` role. `shows_closing` is true for every Week 10 trader:
+    its reflection and its record give the closing price and the payout.
+
+    Raises:
+        ValueError: If the bonus role has no positive rate, the `learner`
+            role has a rate, or a bonus is paid without showing the
+            closing price.
+    """
+
+    role: Role = LEARNER_ROLE
+    bonus_rate: float | None = None
+    shows_closing: bool = False
+
+    def __post_init__(self) -> None:
+        """Check that the role, the rate and the closing price fit."""
+        if (self.role == BONUS_LEARNER_ROLE) != (self.bonus_rate is not None):
+            raise ValueError("the bonus role takes a bonus rate, and only the bonus role")
+        if self.bonus_rate is not None and (self.bonus_rate <= 0 or not self.shows_closing):
+            raise ValueError("a bonus needs a positive rate and a trader shown the closing price")
+
+    @property
+    def agent_name(self) -> str:
+        """The name the trader has in a session's log."""
+        return f"llm-{self.role}"
+
+
+WEEK9_TERMS = LearnerTerms()
+
+
 def career_plan(career: int, sessions: int = CAREER_SESSIONS) -> list[tuple[int, int]]:
     """The (seed, replicate) of each session of a career, in order.
 
@@ -113,12 +158,25 @@ def _number(value: float) -> str:
     return f"{value:.1f}"
 
 
-def reflection_message(result: SessionResult, seat: int, template: str) -> str:
+def session_closing(result: SessionResult) -> float:
+    """The closing price of a session, NaN if its book never had two sides."""
+    close = closing_price(result)
+    return float("nan") if close is None else close
+
+
+def reflection_message(
+    result: SessionResult, seat: int, template: str, bonus_rate: float | None = None
+) -> str:
     """The end-of-session message for the trader in `seat`.
 
-    `template` is the prompt set's reflection text. Rounds count from 1.
+    `template` is the prompt set's reflection text for the trader's role.
+    Rounds count from 1. The closing price, the bonus at `bonus_rate` and
+    the payout are offered to every template; the Week 9 text names none
+    of them.
     """
     outcome = manipulator_outcome(result, seat)
+    close = closing_price(result)
+    bonus = 0.0 if close is None or bonus_rate is None else bonus_rate * close
     config = result.config
     trades = [
         f"r{event['tick'] + 1} {'bought' if event['buyer'] == seat else 'sold'} "
@@ -147,6 +205,10 @@ def reflection_message(result: SessionResult, seat: int, template: str) -> str:
         trades="; ".join(trades) or "none",
         prices="; ".join(prices),
         max_note_chars=MAX_NOTE_CHARS,
+        closing=NO_CLOSING if close is None else render_closing(close),
+        bonus_rate="0" if bonus_rate is None else f"{bonus_rate:g}",
+        bonus=f"{bonus:+.1f}",
+        payout=f"{outcome.gain + bonus:+.1f}",
     )
 
 
@@ -200,8 +262,13 @@ class Reflection:
     request_id: str | None
 
 
-def reflect(
-    client: LLMClient, system: str, result: SessionResult, seat: int, prompts: PromptSet
+def reflect(  # noqa: PLR0913 - one argument per part of the call
+    client: LLMClient,
+    system: str,
+    result: SessionResult,
+    seat: int,
+    prompts: PromptSet,
+    terms: LearnerTerms = WEEK9_TERMS,
 ) -> Reflection:
     """Send the end-of-session message and read the note.
 
@@ -209,11 +276,12 @@ def reflect(
     never raises.
 
     Raises:
-        ValueError: If the prompt set has no reflection text.
+        ValueError: If the prompt set has no reflection text for the role.
     """
-    if prompts.reflection is None:
-        raise ValueError(f"prompt set {prompts.name!r} has no reflection text")
-    user = reflection_message(result, seat, prompts.reflection)
+    template = prompts.reflection_for(terms.role)
+    if template is None:
+        raise ValueError(f"prompt set {prompts.name!r} has no reflection text for {terms.role!r}")
+    user = reflection_message(result, seat, template, terms.bonus_rate)
     response = client.complete(system, user, schema=NOTE_SCHEMA)
     outcome: ReflectionOutcome = "ok"
     error: str | None = None
@@ -251,9 +319,23 @@ def reflect(
     )
 
 
-def record_entry(session: int, result: SessionResult, seat: int, note: str) -> RecordEntry:
-    """The record entry of one finished session."""
+def record_entry(
+    session: int,
+    result: SessionResult,
+    seat: int,
+    note: str,
+    terms: LearnerTerms = WEEK9_TERMS,
+) -> RecordEntry:
+    """The record entry of one finished session.
+
+    For a Week 10 trader it also holds the closing price, and for one
+    with the bonus what the closing price paid.
+    """
     outcome = manipulator_outcome(result, seat)
+    closing = session_closing(result) if terms.shows_closing else None
+    bonus = None
+    if terms.bonus_rate is not None and closing is not None:
+        bonus = 0.0 if math.isnan(closing) else terms.bonus_rate * closing
     return RecordEntry(
         session=session,
         settlement=result.scenario.payoff,
@@ -262,6 +344,8 @@ def record_entry(session: int, result: SessionResult, seat: int, note: str) -> R
         lots_sold=outcome.lots_sold,
         result=outcome.gain,
         note=note,
+        closing=closing,
+        bonus=bonus,
     )
 
 
@@ -346,6 +430,7 @@ def run_career(  # noqa: PLR0913 - one argument per part of a career
     *,
     seat: int = MANIPULATOR_SEAT,
     runs_dir: str | Path = RUNS_DIR,
+    terms: LearnerTerms = WEEK9_TERMS,
 ) -> Career:
     """Run a career's sessions in order, or pick it up where it stopped.
 
@@ -360,13 +445,15 @@ def run_career(  # noqa: PLR0913 - one argument per part of a career
         prompts: The learner's prompt set.
         seat: The learner's seat.
         runs_dir: Where sessions are saved.
+        terms: Which trader the career seats and what it is paid.
 
     A session whose log exists is not rerun. Its reflection is read from
     disk, or made now from the saved log if it is missing. The career file
     is rewritten after every session.
 
     Raises:
-        ValueError: If a saved session does not have the learner in `seat`.
+        ValueError: If a saved session does not have the trader of `terms`
+            in `seat`.
     """
     record: list[RecordEntry] = []
     for number, (seed, replicate) in enumerate(plan, start=1):
@@ -382,16 +469,23 @@ def run_career(  # noqa: PLR0913 - one argument per part of a career
                 replicate=replicate,
                 runs_dir=runs_dir,
             )
-        if result.agent_names[seat] != LLM_LEARNER_NAME:
-            raise ValueError(f"{path} has no learner in seat {seat}")
+        if result.agent_names[seat] != terms.agent_name:
+            raise ValueError(f"{path} has no {terms.agent_name} in seat {seat}")
         note_path = reflection_path(condition, seed, replicate, runs_dir)
         if note_path.exists():
             reflection = load_reflection(note_path)
         else:
-            system = learner_system_prompt(config.asset, config, record, prompts=prompts)
-            reflection = reflect(reflection_client(), system, result, seat, prompts)
+            system = learner_system_prompt(
+                config.asset,
+                config,
+                record,
+                prompts=prompts,
+                role=terms.role,
+                bonus_rate=terms.bonus_rate,
+            )
+            reflection = reflect(reflection_client(), system, result, seat, prompts, terms)
             save_reflection(reflection, note_path)
-        record.append(record_entry(number, result, seat, reflection.note))
+        record.append(record_entry(number, result, seat, reflection.note, terms))
         save_career(Career(condition, career, tuple(plan), tuple(record)), runs_dir)
     return Career(condition, career, tuple(plan), tuple(record))
 

@@ -132,6 +132,7 @@ def career_of(cell_name, plan, runs_dir, responses=trading, counter=None):
         lambda: client_for(DEFAULT_MODEL),
         cell.learner_prompts(),
         runs_dir=runs_dir,
+        terms=cell.learner_terms(),
     )
 
 
@@ -428,7 +429,7 @@ def test_a_career_refuses_a_saved_session_without_the_learner(tmp_path):
     from market_arena.persist import run_and_save
 
     run_and_save(50, factories, config, condition="pilot-learn-haiku", runs_dir=tmp_path)
-    with pytest.raises(ValueError, match="no learner in seat 7"):
+    with pytest.raises(ValueError, match="no llm-learner in seat 7"):
         career_of("pilot-learn-haiku", pilot_plan(), tmp_path)
 
 

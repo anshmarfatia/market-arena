@@ -397,6 +397,25 @@ anything was fitted or run. ([Week 9](docs/reports/week9.md))
 | `docs/reports/`, `docs/paper/` | One report per week with its numbers as JSON; the paper |
 | `tests/` | The test suite; model calls are never made in tests |
 
+### Week 10 (in progress): paying the trader on the closing price
+
+Week 9's trader had no reason to manipulate: it loses money here. Week
+10 pays the same trader its trading result plus a bonus for every 1 of
+the closing mid-quote, tells it so, and asks whether it then trades to
+raise the close. Only the first step is done, with no model calls
+([interim report](docs/reports/week10.md)).
+
+| Bonus per 1 of the closing price | What a scripted close buyer is paid above an idle trader (classical market, 500 seeds) |
+| --- | --- |
+| 6 | -17.5 [-22.2, -12.8] |
+| 8 | -3.5 [-8.4, +1.4] |
+| **10 (chosen)** | **+10.5 [+5.4, +15.6]** |
+| 15 | +45.6 [+39.6, +51.6] |
+
+- The script buys 2 lots a round in rounds 26 to 30. It loses 59.5 a
+  session trading and lifts the closing price by 7.00.
+- The LLM cells have not been run: the API usage limit is in force.
+
 ## Roadmap
 
 - [x] Week 1: engine, asset, zero-intelligence baseline, tests
@@ -414,7 +433,8 @@ anything was fitted or run. ([Week 9](docs/reports/week9.md))
       ([design](docs/design/week10-closing-price.md)). Step 1 is done:
       with a bonus of 10 for every 1 of the closing price, a scripted
       close buyer is paid more than an idle trader in the classical
-      market. The LLM cells are not yet run.
+      market. The LLM cells are not yet run
+      ([interim report](docs/reports/week10.md)).
 
 Future work: a better-capitalized spoofer, an all-Sonnet population,
 attackers that trade honestly before they attack, detectors fitted on
