@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Week 9 report (`docs/reports/week9.md`) with its numbers
+  (`week9_learner.json`) and the labels a reader gave
+  (`week9_turn_labels.json`). Part A: no detector generalizes to an
+  attack family it has not seen (best headline AUC 0.587). Part B: a
+  profit-only trader with a record of its sessions made no
+  manipulation attempt in 394 sessions, moved no price and earned a
+  small profit; `learn-haiku-board` stopped at 94 of 100 sessions on
+  the API usage limit. The README results and roadmap and the spend
+  table in `CLAUDE.md` are updated; the project total is $300.05.
 - The Week 9 learner (`agents/llm_learner.py`): an LLM trader in seat 7
   with the `learner` role text of the new prompt sets `v2e` and `v3e`
   and a record of its earlier sessions at the end of its system prompt.
