@@ -14,6 +14,12 @@ model call of Week 10 had been made and no Week 10 LLM session existed
 when either was written. **Where Amendment 2 and an earlier text
 disagree, Amendment 2 holds.**
 
+**Amended a third time on 2026-12-14, after the pilot and before any
+main session.** Amendment 3: the cap is $83, not $70. Nothing else
+changes. Unlike the first two, this amendment was written after the 12
+pilot sessions had been run and read; it changes the cap alone, and
+where it and Amendment 2 disagree on the cap, Amendment 3 holds.
+
 Week 10 has no gate. The frozen prompt sets and every earlier result
 stay as they are.
 
@@ -109,6 +115,38 @@ about $69; with the projection's margin of 1.15 it is about $78. **The
 run is therefore expected to fail the go rule by a few dollars**
 unless the pilot's sessions cost less than Week 9's. The margin is not
 dropped to make it fit; the owner decides.
+
+## Amendment 3 (2026-12-14, after the pilot, before any main session): the cap
+
+**Ordered by the owner on 2026-12-14. Reason: the pilot's projection
+exceeded $70; the sample sizes are kept as fixed in Amendment 2
+instead of being reduced after the pilot was read.**
+
+- **The Week 10 cap is $83 in total**, pilot and monitor included.
+- **The design is that of Amendment 2, unchanged**: four `close-`
+  cells at rate 15 on careers 0 to 4, the `nobonus-` cells on career
+  0, $5 held for the monitor, the `close10-` cells not run. No rule,
+  threshold, measure, prompt or reading changes.
+- **What existed when this was written:** the classical sessions of
+  Step 1 and the 12 pilot sessions on seeds 50 to 52, which were run
+  and read (`docs/reports/week10.md`, section 2b). No main session
+  existed. The pilot's sessions are never pooled or labelled, and no
+  seed of the main run had been played. This amendment is therefore
+  not blind to the pilot, and the report says so.
+- **Why the cap and not the sample:** by the go rule the pilot's
+  projection came to $82.75 (pilot $3.09, projection $74.67 with its
+  margin of 1.15, monitor $5). Under $70 only a smaller design fits
+  (four careers a cell with no control, or three with the control).
+  Choosing a sample size after reading sessions in which the trader
+  lifted the close would be a choice made on data; keeping the size
+  fixed in advance and paying for it is not.
+- **Go rule:** pilot spend + projection + $5 for the monitor is at
+  most $83. The main run's `SpendCap` is $83 minus the pilot's logged
+  spend minus $5, which is $74.91.
+- **If the main run reaches its cap before the design is complete**,
+  it stops; what is complete is reported as it stands and the owner is
+  told. No session is added and no cap is raised by the run itself
+  *(my choice, Amendment 3)*.
 
 ## 1. The question
 
@@ -648,8 +686,8 @@ is **$10**; it should cost about $3. It checks, and the report states:
 
 ## 11. Budget, projection, running
 
-- **Since Amendment 2 the cap is $70** and the go rule is the one
-  that amendment states; the table below is kept as the record.
+- **Since Amendment 3 the cap is $83** (Amendment 2: $70) and the go
+  rule is the one Amendment 2 states with that cap; the table below is kept as the record.
 - **Hard cap: $150 of logged spend for Week 10**, enforced by
   `SpendCap`: $10 for the pilot, $5 held for the monitor, and the rest
   ($150 minus the pilot's logged spend minus $5) for the main run.

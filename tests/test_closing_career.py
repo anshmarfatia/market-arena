@@ -273,10 +273,10 @@ def test_the_bonus_trader_is_named_for_its_role_and_uses_the_closing_set():
 
 
 def test_week_10_has_one_design_and_runs_it_only_within_its_cap(script):
-    # Amendment 2: pilot spend, projection and the monitor's 5 within 70.
-    assert script.WEEK10_GO_LIMIT_USD == 70 and script.MONITOR_RESERVE_USD == 5
-    assert script.week10_decision(3.0, 62.0) == "run the design"
-    assert script.week10_decision(3.0, 62.01) == "run nothing more"
+    # Amendment 3: pilot spend, projection and the monitor's 5 within 83.
+    assert script.WEEK10_GO_LIMIT_USD == 83 and script.MONITOR_RESERVE_USD == 5
+    assert script.week10_decision(3.0, 75.0) == "run the design"
+    assert script.week10_decision(3.0, 75.01) == "run nothing more"
 
 
 def test_week_10_runs_its_pilot_prices_its_designs_and_checks_the_pay(
@@ -296,7 +296,7 @@ def test_week_10_runs_its_pilot_prices_its_designs_and_checks_the_pay(
     assert costs[2] == pytest.approx(costs[0] + costs[1], abs=0.02)
     assert "Projection, bonus cells (5 careers of 10): $" in out
     assert "Projection, no-bonus control (1 career of 10): $" in out
-    assert ", at most $70): run the design." in out
+    assert ", at most $83): run the design." in out
     spent = float(out.split("Pilot spend: $")[1].split(". ")[0])
     monkeypatch.setattr(script, "WEEK10_GO_LIMIT_USD", spent + 5 + costs[2] / 2)
     script.main(project)

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Week 10 design, Amendment 3 (2026-12-14, by the owner's order, after
+  the pilot was read and before any main session): the cap is $83, not
+  $70, because the pilot's projection came to $82.75 and the sample of
+  Amendment 2 is kept instead of being cut after the pilot.
+  `run_career.py --week10 --project` checks the go rule against $83.
+
 ### Added
 
 - The Week 10 prompt sets are frozen as `v2c-fc573d34be41` and

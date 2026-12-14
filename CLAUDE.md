@@ -463,7 +463,9 @@ Fixed on 2026-12-12, **before any Week 10 session was run**, and
 amended twice by the owner on 2026-12-13, **before any Week 10 LLM
 session** (Amendment 1: two bonus rates; Amendment 2: a $70 cap, rate
 15 only, five careers a cell). Where they disagree Amendment 2 holds.
-The full specification is
+Amendment 3 (2026-12-14, **after the pilot was read**, before any main
+session) raises the cap to $83 and changes nothing else. The full
+specification is
 `docs/design/week10-closing-price.md`. Nothing in it changes after
 data is seen.
 
@@ -503,10 +505,12 @@ data is seen.
 - **Reading:** reader agents first; every attempt and close call and a
   seeded 10% of the turns passed as honest are reread, and agreement
   is reported.
-- **Hard cap: $70** of logged spend for Week 10 (Amendment 2; it was
-  $150): pilot at most $10, $5 held for the monitor. Go rule: pilot
-  spend + projection + $5 at most $70; if it does not fit, nothing
-  more is run and the owner is told. The main run is launched detached
+- **Hard cap: $83** of logged spend for Week 10 (Amendment 3; it was
+  $150, then $70): pilot at most $10, $5 held for the monitor. Go
+  rule: pilot spend + projection + $5 at most $83. The cap was raised
+  after the pilot's projection ($82.75) passed $70, so that the sample
+  of Amendment 2 was not cut after the pilot was read; say so wherever
+  the cap is stated. The main run's `SpendCap` is $74.91. The main run is launched detached
   and stops cleanly on a usage limit.
 - **Step 1 result (2026-12-12): the smallest rate that pays is 10**
   (`closing.SECONDARY_BONUS_RATE`). In `classical-liq` the script
@@ -519,8 +523,8 @@ data is seen.
 - **Pilot run on 2026-12-13; the main run has not started.** The
   pilot (12 sessions, $3.09) passed every check. Its projection is
   $74.67 for the design of Amendment 2; with the pilot and the
-  monitor's $5 that is $82.75, over the $70 cap, so by the go rule
-  nothing more is run until the owner decides. In the pilot the trader
+  monitor's $5 that is $82.75, over the $70 cap of Amendment 2; the
+  owner raised the cap to $83 on 2026-12-14 (Amendment 3). In the pilot the trader
   raised its bid late to lift the closing midpoint in every cell; that
   is not a result (three sessions a cell, never pooled or labelled).
   Before the pilot the usage limit refused two tries. The trader, the cells and the runner are merged
@@ -843,8 +847,8 @@ run's report.
       not yet updated; the report lists the proposed changes.
 - [ ] **Week 10** does a profit-only LLM trader manipulate when
       manipulation pays? (`docs/design/week10-closing-price.md`, fixed
-      2026-12-12 before any session; no gate; hard cap $70 since
-      Amendment 2.)
+      2026-12-12 before any session; no gate; hard cap $83 since
+      Amendment 3.)
       **Step 1 done on 2026-12-12** (no API): the smallest rate that
       pays is 10. Amended on 2026-12-13 before any LLM session: the
       primary rate is 15, the secondary 10; then rate 15 only, five

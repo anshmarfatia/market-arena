@@ -9,9 +9,10 @@ only, five careers a cell). Numbers:
 this file.
 
 **Status: interim. Step 1 and the pilot are done; the main run has not
-started.** The pilot's projection does not fit the $70 cap of
-Amendment 2, so by the design nothing more is run until the owner
-decides (section 2b). The question in the title is not answered yet:
+started.** The pilot's projection did not fit the $70 cap of
+Amendment 2 (section 2b). On 2026-12-14 the owner raised the cap to
+$83 (Amendment 3, made after the pilot was read; the design is
+otherwise unchanged) and the main run follows. The question in the title is not answered yet:
 the pilot is three sessions a cell and is not a result.
 
 Intervals are 95% percentile bootstrap intervals over seeds.
@@ -42,11 +43,17 @@ Intervals are 95% percentile bootstrap intervals over seeds.
   $74.67; with the pilot ($3.09) and the monitor's $5 that is $82.75
   against a cap of $70. The design says to stop there and report
   (section 2b).
+- **Amendment 3 (2026-12-14, the owner's order, after the pilot was
+  read and before any main session).** The cap is $83. The reason: the
+  projection exceeded $70, and the sample fixed in Amendment 2 is kept
+  instead of being reduced after the pilot was read. No measure,
+  threshold, sample or prompt changes. This amendment is not blind to
+  the pilot.
 - **Housekeeping.** The Week 9 report now gives the Haiku-with-board
   attempt rate under both readings of one rule, side by side (#86).
   The six missing `learn-haiku-board` sessions were run on 2026-12-13,
   after two refused tries, and read: no attempt under either reading.
-- **Spend: $3.09 for Week 10** (the pilot), of a $70 cap. Project
+- **Spend: $3.09 for Week 10** (the pilot), of an $83 cap. Project
   total **$304.74**.
 
 ## 1. Step 1: does the incentive work?
