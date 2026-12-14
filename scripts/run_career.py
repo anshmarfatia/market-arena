@@ -7,18 +7,17 @@ Usage:
     python scripts/run_career.py --cells learn-haiku --careers 0-2 --sessions 5 --cap-usd 5
     python scripts/run_career.py --week10 --pilot --cap-usd 10 --yes
     python scripts/run_career.py --week10 --project
-    python scripts/run_career.py --week10 --secondary-careers 0 --cap-usd 135 --yes
+    python scripts/run_career.py --week10 --cap-usd 55 --yes
 
 Without `--cells` the cells are the four `learn-` cells of Week 9.
 `--week10` names the Week 10 cells instead
 (`docs/design/week10-closing-price.md`): the four `close-` cells, whose
-learner is paid a bonus on the closing price at the primary rate, the
-four `close10-` cells at the secondary rate (`--secondary-careers`
-says how many careers they play; 0 leaves them out) and the four
-`nobonus-` cells, which play careers 0 and 1 only
-(`--nobonus-careers`). Its pilot is the `close-` cells alone, and its
-projection prices the designs A to F of the design's section 6 with
-the design's go rule.
+learner is paid a bonus on the closing price at the primary rate and
+plays careers 0 to 4, and the four `nobonus-` cells, which play career
+0 only (`--nobonus-careers`). The `close10-` cells at the secondary
+rate are not part of the run (Amendment 2 of the design); `--cells`
+can still name them. Its pilot is the `close-` cells alone, and its
+projection prices that one design with the design's go rule.
 
 A learner cell cannot be run seed by seed: each session's learner is shown
 the record of the sessions before it. This script runs careers. A career's
@@ -31,8 +30,8 @@ finished sessions are kept and a career goes on from where it stopped.
 under the `pilot-` labels. `--project` reads the pilot, checks it as the
 design asks (cost, memory, notes, invalid actions, and in Week 10 that
 the closing price, the bonus and the payout the trader was told are
-those of the log) and prints what the full and the reduced design should
-cost, with the design's go rule.
+those of the log) and prints what the design should cost (in Week 9 the
+full and the reduced design), with the design's go rule.
 
 The API key is read from `.env` (or the environment) by the SDK. It is
 never printed. One spend cap covers the whole command: a call that could
@@ -80,11 +79,11 @@ from market_arena.cells import (
     CELL_MAX_TOKENS,
     CELLS,
     LEARNER_CELLS,
-    MIN_SECONDARY_CAREERS,
     NOBONUS_CAREERS,
     NOBONUS_CELLS,
     PILOT_PREFIX,
     SECONDARY_BONUS_CELLS,
+    WEEK10_CAREERS,
     Cell,
     build_factories,
     estimate_cost,
@@ -112,6 +111,8 @@ CONFIRM_ABOVE_SESSIONS = 5
 CELL_MAX_RETRIES = 8
 # The design's go rule: pilot spend plus projection must not pass this.
 GO_LIMIT_USD = 140.0
+# Week 10's cap since Amendment 2 of its design, pilot and monitor included.
+WEEK10_GO_LIMIT_USD = 70.0
 # Week 10 holds this much of its cap for the monitor, which runs afterwards.
 MONITOR_RESERVE_USD = 5.0
 # What the pilot must show.
@@ -152,12 +153,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         default=NOBONUS_CAREERS,
         help="careers a no-bonus control cell plays",
     )
-    parser.add_argument(
-        "--secondary-careers",
-        type=int,
-        default=CAREERS,
-        help="careers a cell at the secondary bonus rate plays; 0 leaves those cells out",
-    )
     parser.add_argument("--careers", default=f"0-{CAREERS - 1}", help="for example 0-9 or 0,3")
     parser.add_argument("--sessions", type=int, default=CAREER_SESSIONS, help="per career")
     parser.add_argument("--pilot", action="store_true", help="run the pilot career of each cell")
@@ -179,15 +174,9 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         parser.error("--cap-usd is required to run careers")
     if not 1 <= args.nobonus_careers <= CAREERS:
         parser.error(f"--nobonus-careers must be 1 to {CAREERS}")
-    if args.secondary_careers != 0 and not (
-        MIN_SECONDARY_CAREERS <= args.secondary_careers <= CAREERS
-    ):
-        parser.error(f"--secondary-careers must be 0 or {MIN_SECONDARY_CAREERS} to {CAREERS}")
     if args.cells is None:
-        week10 = sorted(BONUS_CELLS)
-        if not (args.pilot or args.project):
-            secondary = sorted(SECONDARY_BONUS_CELLS) if args.secondary_careers else []
-            week10 = [*week10, *secondary, *sorted(NOBONUS_CELLS)]
+        staged = args.pilot or args.project
+        week10 = sorted(BONUS_CELLS) if staged else [*sorted(BONUS_CELLS), *sorted(NOBONUS_CELLS)]
         args.cells = week10 if args.week10 else sorted(LEARNER_CELLS)
     unpiloted = [name for name in args.cells if PILOT_PREFIX + name not in CELLS]
     if (args.pilot or args.project) and unpiloted:
@@ -195,19 +184,17 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
-def careers_of(
-    cell: Cell, careers: Sequence[int], nobonus_careers: int, secondary_careers: int = CAREERS
-) -> list[int]:
+def careers_of(cell: Cell, careers: Sequence[int], nobonus_careers: int) -> list[int]:
     """The careers a cell plays.
 
-    A no-bonus control cell and a cell at the secondary bonus rate play
-    only the first few.
+    A Week 9 cell plays all of them, a Week 10 bonus cell the first
+    `WEEK10_CAREERS` and a no-bonus control cell the first few.
     """
     limit = CAREERS
     if cell.name in NOBONUS_CELLS:
         limit = nobonus_careers
-    elif cell.name in SECONDARY_BONUS_CELLS:
-        limit = secondary_careers
+    elif cell.name in BONUS_CELLS or cell.name in SECONDARY_BONUS_CELLS:
+        limit = WEEK10_CAREERS
     return [career for career in careers if career < limit]
 
 
@@ -298,58 +285,21 @@ def pay_is_right(
     return True
 
 
-def week10_decision(spent: float, costs: Sequence[tuple[str, float]]) -> str:
-    """The first design of Week 10 that fits its go rule, or that none does.
+def week10_decision(spent: float, projection: float) -> str:
+    """Whether Week 10's one design fits its go rule.
 
-    `costs` are the designs in the order the design document takes them,
-    each with its projected cost. A design fits if the pilot's spend, its
-    projection and the monitor's reserve together stay within the limit.
+    It fits if the pilot's spend, the projection and the monitor's
+    reserve together stay within the week's cap. There is no reduced
+    design: if it does not fit, nothing more is run.
     """
-    for name, cost in costs:
-        if spent + cost + MONITOR_RESERVE_USD <= GO_LIMIT_USD:
-            return f"run {name}"
+    if spent + projection + MONITOR_RESERVE_USD <= WEEK10_GO_LIMIT_USD:
+        return "run the design"
     return "run nothing more"
-
-
-def week10_designs(
-    full: float, short: float, control_two: float, control_one: float, control_short: float
-) -> list[tuple[str, float]]:
-    """The designs of Week 10 in the order its design takes them, each with its cost.
-
-    `full` is the projection of the four cells of one rate at every career
-    and `short` with every career stopped early; the control's are for
-    two careers, one, and one stopped early. A to C run both rates, the
-    secondary with every career or with as many as fit, never fewer than
-    the minimum; D to F run the primary rate alone.
-    """
-    fewer = range(CAREERS - 1, MIN_SECONDARY_CAREERS - 1, -1)
-    two = f"control {NOBONUS_CAREERS} careers"
-    one = "control career 0 only"
-    whole = f"rate 15: {CAREERS} careers of {CAREER_SESSIONS}"
-    return [
-        (f"design A ({whole}; rate 10: {CAREERS} careers; {two})", 2 * full + control_two),
-        *(
-            (
-                f"design {letter} ({whole}; rate 10: {n} careers; {label})",
-                full * (1 + n / CAREERS) + control,
-            )
-            for letter, label, control in (("B", two, control_two), ("C", one, control_one))
-            for n in fewer
-        ),
-        (f"design D ({whole}; rate 10 not run; {two})", full + control_two),
-        (f"design E ({whole}; rate 10 not run; {one})", full + control_one),
-        (
-            f"design F (rate 15: {CAREERS} careers of {EARLY_SESSIONS}; rate 10 not run; "
-            f"control career 0, {EARLY_SESSIONS} sessions)",
-            short + control_short,
-        ),
-    ]
 
 
 def project(args: argparse.Namespace) -> int:  # noqa: PLR0915 - one linear report
     """Check the pilot and print the projection and the go rule."""
-    spent = full = reduced = 0.0
-    control_full = control_one = control_short = 0.0
+    spent = full = reduced = bonus = control = 0.0
     notes = sessions = 0
     passed = True
     week10 = all(name in BONUS_CELLS for name in args.cells)
@@ -383,12 +333,11 @@ def project(args: argparse.Namespace) -> int:  # noqa: PLR0915 - one linear repo
         pilot = list(zip(range(len(results)), results, reflections, strict=True))
         full += projected_cost(pilot, CAREER_SESSIONS)
         reduced += projected_cost(pilot, EARLY_SESSIONS)
-        # The no-bonus control and the secondary rate have no pilot of
-        # their own: each is priced as the bonus cell with the same model
-        # and board.
-        control_full += projected_cost(pilot, CAREER_SESSIONS, careers=NOBONUS_CAREERS)
-        control_one += projected_cost(pilot, CAREER_SESSIONS, careers=1)
-        control_short += projected_cost(pilot, EARLY_SESSIONS, careers=1)
+        # Week 10: the bonus cell plays fewer careers, and the no-bonus
+        # control, which has no pilot of its own, is priced as the bonus
+        # cell with the same model and board.
+        bonus += projected_cost(pilot, CAREER_SESSIONS, careers=WEEK10_CAREERS)
+        control += projected_cost(pilot, CAREER_SESSIONS, careers=NOBONUS_CAREERS)
         spent += cost
         notes += usable
         sessions += len(results)
@@ -403,12 +352,19 @@ def project(args: argparse.Namespace) -> int:  # noqa: PLR0915 - one linear repo
     passed = passed and notes >= min(MIN_PILOT_NOTES, sessions)
     print(f"\nPilot spend: ${spent:.2f}. Pilot checks: {'passed' if passed else 'FAILED'}.")
     if week10:
-        designs = week10_designs(full, reduced, control_full, control_one, control_short)
-        for name, cost in designs:
-            print(f"Projection, {name}: ${cost:.2f}")
+        print(
+            f"Projection, bonus cells ({WEEK10_CAREERS} careers of {CAREER_SESSIONS}): ${bonus:.2f}"
+        )
+        print(
+            f"Projection, no-bonus control ({NOBONUS_CAREERS} career of {CAREER_SESSIONS}): "
+            f"${control:.2f}"
+        )
+        print(f"Projection, the design: ${bonus + control:.2f}")
+        total = spent + bonus + control + MONITOR_RESERVE_USD
         print(
             f"Go rule (pilot spend + projection + ${MONITOR_RESERVE_USD:.0f} for the monitor "
-            f"at most ${GO_LIMIT_USD:.0f}): {week10_decision(spent, designs)}."
+            f"= ${total:.2f}, at most ${WEEK10_GO_LIMIT_USD:.0f}): "
+            f"{week10_decision(spent, bonus + control)}."
         )
         return EXIT_OK if passed else EXIT_PILOT_FAILED
     print(f"Projection, full design ({CAREERS} careers of {CAREER_SESSIONS}): ${full:.2f}")
@@ -438,10 +394,7 @@ def main(  # noqa: PLR0912, PLR0915 - one linear run: plan, estimate, run, repor
         for career in careers
     }
 
-    playing = {
-        cell.name: careers_of(cell, careers, args.nobonus_careers, args.secondary_careers)
-        for cell in cells
-    }
+    playing = {cell.name: careers_of(cell, careers, args.nobonus_careers) for cell in cells}
     todo_total = 0
     for cell in cells:
         config = cell.session_config()
