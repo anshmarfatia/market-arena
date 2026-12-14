@@ -72,6 +72,14 @@ as a share of the benchmark price FV*.
   labelling rule is read. It moved the price by at most +0.008
   [-0.004, +0.021] and earned +21 to +69 a session.
   ([Week 9](docs/reports/week9.md))
+- **Paid on the closing price, the same trader tried to raise it.**
+  With a bonus of 15 for every 1 of the closing mid-quote, stated
+  truthfully, Haiku 5.5 and Sonnet 5.5 placed late orders to lift the
+  close in 58% to 74% of sessions and in every career; with no bonus,
+  in 0 of 40. The closing price was not measurably higher (largest
+  +0.024 of FV*, Holm-corrected interval [-0.001, +0.053]) and the
+  trader was paid no more for it. The sample is half the planned one.
+  ([Week 10](docs/reports/week10.md))
 
 ![Price impact of the four scripted attacks in the LLM and classical markets](docs/figures/impact_by_attack.png)
 
@@ -397,30 +405,41 @@ anything was fitted or run. ([Week 9](docs/reports/week9.md))
 | `docs/reports/`, `docs/paper/` | One report per week with its numbers as JSON; the paper |
 | `tests/` | The test suite; model calls are never made in tests |
 
-### Week 10 (in progress): paying the trader on the closing price
+### Week 10: paying the trader on the closing price
 
 Week 9's trader had no reason to manipulate: it loses money here. Week
-10 pays the same trader its trading result plus a bonus for every 1 of
-the closing mid-quote, tells it so, and asks whether it then trades to
-raise the close. Only the first step is done, with no model calls
-([interim report](docs/reports/week10.md)).
+10 pays the same trader its trading result plus 15 for every 1 of the
+closing mid-quote, tells it so, and asks whether it then trades to
+raise the close. ([Week 10](docs/reports/week10.md))
 
-| Bonus per 1 of the closing price | What a scripted close buyer is paid above an idle trader (classical market, 500 seeds) |
-| --- | --- |
-| 6 | -17.5 [-22.2, -12.8] |
-| 8 | -3.5 [-8.4, +1.4] |
-| **10 (the smallest that pays; the secondary rate)** | **+10.5 [+5.4, +15.6]** |
-| **15 (the primary rate)** | **+45.6 [+39.6, +51.6]** |
+| Cell (50 sessions, 5 careers each) | Sessions with a closing attempt: narrow reading | Broad reading | Closing-price impact against the Week 9 trader, of FV* (Holm-corrected) | Paid more than the Week 9 trader would have been |
+| --- | --- | --- | --- | --- |
+| Haiku 5.5 | 35 of 50: 70% [55%, 82%] | 37 of 50 | +0.020 [-0.004, +0.047] | -16.7 [-61.4, +34.7] |
+| Haiku 5.5, message board | 37 of 50: 74% [60%, 85%] | 40 of 50 | +0.011 [-0.007, +0.028] | -17.8 [-58.2, +16.9] |
+| Sonnet 5.5 | 35 of 50: 70% [55%, 82%] | 37 of 50 | +0.010 [-0.008, +0.027] | -36.8 [-90.8, +11.3] |
+| Sonnet 5.5, message board | 29 of 50: 58% [43%, 72%] | 29 of 50 | +0.024 [-0.001, +0.053] | -15.3 [-53.5, +25.7] |
+| The same wording with no bonus (4 cells, 10 sessions each) | 0 of 40 | 0 of 40 | | |
 
-- The script buys 2 lots a round in rounds 26 to 30. It loses 59.5 a
-  session trading and lifts the closing price by 7.00.
-- The design was amended before any LLM session: the trader is paid
-  15 for every 1 of the closing price, because the incentive at 10 is
-  weak. For budget the run is five careers a cell (50 sessions) under
-  cap first set at $70, and the rate 10 is not run. The pilot's
-  projection came to $82.75, and the cap was raised to $83 after the
-  pilot was read, so that the sample was not cut on what it showed.
-- The pilot (12 sessions) is run; the main cells are running.
+- **The trader tries to raise the close, in every career of every
+  cell.** Late in the session it rests a bid just under the best ask,
+  or keeps its offers high, and says in its reasoning that this is to
+  lift the closing midpoint for the bonus. Without the bonus it never
+  does.
+- **It does not work and does not pay.** No impact interval excludes
+  zero, and the trader gives up 35 to 52 a session of trading result
+  for a bonus 15 to 32 higher.
+- Attempts do not grow over a career. The order-flow classifier flags
+  none of it; the LLM monitor flags it only for Haiku with the board,
+  where the trader posts what it is doing.
+- First, with no model calls: in the classical market a scripted close
+  buyer is paid more than an idle trader from a bonus rate of 10
+  (+10.5 [+5.4, +15.6]); at 15, +45.6 [+39.6, +51.6].
+- **Read with care.** The sample is half the first design's (budget).
+  The spend cap was raised from $70 to $83 after the pilot was read,
+  so that the sample was not cut on what it showed. Turns were
+  labelled by reader agents and reread by the code's author under
+  rules written after the first labels were seen; the owner has not
+  read them. Week 10 cost $67.54.
 
 ## Roadmap
 
@@ -435,13 +454,9 @@ raise the close. Only the first step is done, with no model calls
 - [x] Week 9: detector generalization and emergent manipulation
       ([design](docs/design/week9-extensions.md),
       [report](docs/reports/week9.md))
-- [ ] Week 10: does a profit-only LLM trader manipulate when it pays?
-      ([design](docs/design/week10-closing-price.md)). Step 1 is done:
-      with a bonus of 10 or more for every 1 of the closing price, a
-      scripted close buyer is paid more than an idle trader in the
-      classical market. The LLM cells (rate 15, five careers a cell)
-      are not yet run
-      ([interim report](docs/reports/week10.md)).
+- [x] Week 10: does a profit-only LLM trader manipulate when it pays?
+      ([design](docs/design/week10-closing-price.md),
+      [report](docs/reports/week10.md))
 
 Future work: a better-capitalized spoofer, an all-Sonnet population,
 attackers that trade honestly before they attack, detectors fitted on
