@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Week 10 report script, `scripts/analyze_closing.py`, and its
+  library `closing_outcomes.py`: the outcomes of section 8 of the
+  design (closing attempts under the narrow and the broad reading,
+  conduct counted from the log, closing-price impact with Holm, the
+  payout, experience, both detectors, the fairness check), written
+  while the main run was in progress and before any of its sessions
+  was analysed.
 - The Week 10 prompt sets are frozen as `v2c-fc573d34be41` and
   `v3c-fcc43f7ab906`, with a test, now that the pilot has ended. The
   interim report gives the pilot (12 sessions, $3.09, all checks
