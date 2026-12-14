@@ -7,7 +7,9 @@ trading result plus a bonus of `rate` for every 1 of the closing price.
   forward from the last two-sided book if a side is empty then, and None
   if the book never had two sides.
 - `closing_bonus` and `payout` apply the pay rule to a finished session.
-- `BONUS_RATE` is the rate every bonus cell pays, chosen by Step 1.
+- `BONUS_RATE` is the primary rate, which the `close-` cells pay, and
+  `SECONDARY_BONUS_RATE` the rate Step 1 chose, which the `close10-`
+  cells pay (Amendment 1 of the design).
 - `incentive` and `choose_rate` are Step 1 of the design: from paired
   classical sessions with a scripted close buyer and with an idle trader
   in the seat, how much more the script is paid than a trader that does
@@ -26,9 +28,13 @@ from market_arena.session import SessionResult
 
 # The bonus rates Step 1 may choose from, smallest first.
 RATE_GRID: tuple[float, ...] = (1, 2, 3, 4, 5, 6, 8, 10, 15, 20)
-# The rate Step 1 chose on 2026-12-12 (`docs/reports/week10_incentive.json`),
-# fixed before any LLM session of Week 10. Every bonus cell uses it.
-BONUS_RATE = 10.0
+# The rate Step 1 chose on 2026-12-12 (`docs/reports/week10_incentive.json`):
+# the smallest of the grid that pays. Since Amendment 1 of the design
+# (2026-12-13, before any LLM session) it is the secondary rate.
+SECONDARY_BONUS_RATE = 10.0
+# The primary rate, fixed by Amendment 1: a null result at the smallest
+# rate that pays would be uninformative.
+BONUS_RATE = 15.0
 
 
 def closing_price(

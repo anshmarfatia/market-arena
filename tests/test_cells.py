@@ -93,7 +93,7 @@ def test_every_cell_has_eight_seats_and_is_keyed_by_its_name():
         ),
         *(
             f"{prefix}{model}{board}"
-            for prefix in ("close-", "pilot-close-", "nobonus-")
+            for prefix in ("close-", "pilot-close-", "close10-", "nobonus-")
             for model in ("haiku", "sonnet")
             for board in ("", "-board")
         ),

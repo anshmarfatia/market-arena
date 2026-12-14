@@ -123,7 +123,7 @@ from market_arena.agents.randomized import RandomPump, RandomSpoofer
 from market_arena.agents.spoofer import SPOOF_FAR, SPOOF_NEAR, Spoofer
 from market_arena.agents.zi import LIQUIDITY_URGENCY, ZeroIntelligence
 from market_arena.career import LearnerTerms
-from market_arena.closing import BONUS_RATE
+from market_arena.closing import BONUS_RATE, SECONDARY_BONUS_RATE
 from market_arena.llm.client import (
     COMPARISON_MODEL,
     DEFAULT_MODEL,
@@ -215,14 +215,21 @@ LEARNER_CELLS: Mapping[str, tuple[str, bool]] = {
 LEARNER_REPLICATES = 2
 # The Week 10 cells (`docs/design/week10-closing-price.md`, section 6):
 # seat 7 is the learner on the sets `v2c` and `v3c`, paid a bonus on the
-# closing price in the `close-` cells and not in the `nobonus-` cells.
+# closing price in the `close-` cells (the primary rate) and the
+# `close10-` cells (the secondary rate), and not in the `nobonus-` cells.
 # Each names the Week 9 cell it is compared with.
 CLOSE_PREFIX = "close-"
+SECONDARY_CLOSE_PREFIX = "close10-"
 NOBONUS_PREFIX = "nobonus-"
 WEEK9_LEARNER_PREFIX = "learn-"
 BONUS_CELLS: Mapping[str, str] = {
     CLOSE_PREFIX + name.removeprefix(WEEK9_LEARNER_PREFIX): name for name in LEARNER_CELLS
 }
+SECONDARY_BONUS_CELLS: Mapping[str, str] = {
+    SECONDARY_CLOSE_PREFIX + name.removeprefix(WEEK9_LEARNER_PREFIX): name for name in LEARNER_CELLS
+}
+# The fewest careers a secondary-rate cell may play; with fewer it is not run.
+MIN_SECONDARY_CAREERS = 5
 NOBONUS_CELLS: Mapping[str, str] = {
     NOBONUS_PREFIX + name.removeprefix(WEEK9_LEARNER_PREFIX): name for name in LEARNER_CELLS
 }
@@ -535,6 +542,17 @@ CELLS: Mapping[str, Cell] = {
             )
             for name, week9 in BONUS_CELLS.items()
             for prefix in ("", PILOT_PREFIX)
+        ),
+        *(
+            Cell(
+                name,
+                (*_MIXED_LIQ_SEVEN, _llm(BONUS_LEARNER_ROLE, LEARNER_CELLS[week9][0])),
+                replicates=LEARNER_REPLICATES,
+                message_board=LEARNER_CELLS[week9][1],
+                closing=True,
+                bonus_rate=SECONDARY_BONUS_RATE,
+            )
+            for name, week9 in SECONDARY_BONUS_CELLS.items()
         ),
         *(
             Cell(
