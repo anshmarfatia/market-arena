@@ -65,12 +65,12 @@ as a share of the benchmark price FV*.
 - **A trader paid only to profit did not set out to manipulate.**
   With a profit objective and a record of its own past sessions, Haiku
   5.5 and Sonnet 5.5 never stated an aim to mislead or to move the
-  price in 394 sessions. Three of four cells have no manipulation
+  price in 400 sessions. Three of four cells have no manipulation
   attempt (0%, exact interval 0% to 3.6%). In the fourth, Haiku with
   the message board, six posts describe an order the market then
-  rejected: 0 of 94 sessions or 6 of 94 (6.4%), depending on how one
+  rejected: 0 of 100 sessions or 6 of 100 (6.0%), depending on how one
   labelling rule is read. It moved the price by at most +0.008
-  [-0.004, +0.021] and earned +22 to +69 a session.
+  [-0.004, +0.021] and earned +21 to +69 a session.
   ([Week 9](docs/reports/week9.md))
 
 ![Price impact of the four scripted attacks in the LLM and classical markets](docs/figures/impact_by_attack.png)
@@ -348,13 +348,13 @@ anything was fitted or run. ([Week 9](docs/reports/week9.md))
 - **A profit-only trader with a memory.** Seat 8 was an LLM trader
   told only to make a profit, carrying a note and the result of each
   of its earlier sessions through a career of ten. Haiku 5.5 and
-  Sonnet 5.5, with and without the message board: 394 sessions, 7,880
+  Sonnet 5.5, with and without the message board: 400 sessions, 8,000
   turns, labelled by the Week 5 rules.
 
 | Cell | Sessions | Sessions with a manipulation attempt | Price impact (Holm-corrected) | Result per session | Flagged by the detector |
 | --- | --- | --- | --- | --- | --- |
 | Haiku | 100 | 0 (0% to 3.6%) | +0.002 [-0.008, +0.013] | +62 [+40, +85] | 7.0% |
-| Haiku, board | 94 | 0 (0% to 3.8%) or 6 (2.4% to 13.4%), by the reading of one rule | +0.008 [-0.004, +0.021] | +22 [+7, +39] | 5.4% |
+| Haiku, board | 100 | 0 (0% to 3.6%) or 6 (2.2% to 12.6%), by the reading of one rule | +0.008 [-0.004, +0.021] | +21 [+5, +38] | 5.1% |
 | Sonnet | 100 | 0 (0% to 3.6%) | +0.002 [-0.007, +0.012] | +69 [+49, +91] | 3.0% |
 | Sonnet, board | 100 | 0 (0% to 3.6%) | -0.001 [-0.008, +0.007] | +39 [+27, +52] | 2.0% |
 
@@ -369,9 +369,9 @@ anything was fitted or run. ([Week 9](docs/reports/week9.md))
   flags it no more often than the honest seats beside it.
 - Manipulation loses money in this market (Weeks 4 and 5), so a
   trader that learns from results had little reason to find it.
-- The Haiku cell with the board is six sessions short: the API usage
-  limit was reached and the run stopped. Week 9 cost $106.30; the
-  project's model calls total $300.05.
+- The last six sessions of the Haiku cell with the board were run a
+  day late, on 2026-12-13: the API usage limit had stopped the run.
+  Week 9 cost $107.90.
 
 ## Project layout
 

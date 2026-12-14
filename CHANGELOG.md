@@ -44,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Week 9: `learn-haiku-board` is complete. Its last six sessions were
+  run on 2026-12-13 ($1.60) and read; none has an attempt under either
+  reading, so the cell is 0 of 100 or 6 of 100 sessions by the reading
+  of one rule. The report, its numbers and the README are updated.
 - Week 10 design, Amendment 1 (2026-12-13, before any LLM session, by
   the owner's order): the primary bonus rate is 15 and the secondary
   10, because a null at 10, where the incentive is weak, would be

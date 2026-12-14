@@ -42,10 +42,10 @@ Intervals are 95% percentile bootstrap intervals over seeds.
   call has been made.
 - **Housekeeping.** The Week 9 report now gives the Haiku-with-board
   attempt rate under both readings of one rule, side by side (#86).
-  The six missing `learn-haiku-board` sessions are still missing: the
-  run stopped on its first call with the usage-limit error, on
-  2026-12-12 and again on 2026-12-13.
-- **Spend: $0.00 for Week 10.** Project total unchanged at **$300.05**.
+  The six missing `learn-haiku-board` sessions were run on 2026-12-13,
+  after two refused tries, and read: no attempt under either reading.
+- **Spend: $0.00 for Week 10** when this was written. Project total **$301.65**, with the
+  six Week 9 sessions run on 2026-12-13 ($1.60).
 
 ## 1. Step 1: does the incentive work?
 
@@ -90,7 +90,7 @@ saved idle sessions were rerun and gave identical logs.
   on their orders alone: the script raises the close by buying what is
   offered, not by leaving a bid on the book.
 - **The incentive at 10 is real and small.** The script gains
-  about 10 a session, against a Week 9 learner's trading result of +22
+  about 10 a session, against a Week 9 learner's trading result of +21
   to +69, and is paid more on 58% of seeds. A trader would need several
   sessions to see it in its record. **At 15 it gains about 46 a
   session** and is paid more on 74% of seeds.
@@ -186,6 +186,9 @@ Week 9's. The design then says to stop and report before the main run.
   refused with the same message, the run stopped with exit code 6,
   $0.00 was spent, and 94 of 100 sessions stand as before. No further
   call was tried.
+- **The limit was raised later on 2026-12-13.** After the owner said
+  so a second time, the six sessions ran to the end ($1.60, exit code
+  0). They are Week 9's spend and are reported in `week9.md`.
 - **Amendment 1 (2026-12-13).** The owner ordered a primary rate of 15
   and a secondary rate of 10, before any Week 10 LLM session and with
   only Step 1's classical sessions in hand. It is written into the
@@ -204,12 +207,11 @@ Week 9's. The design then says to stop and report before the main run.
 | Retries of the six Week 9 sessions (2026-12-12, 2026-12-13) | 0 finished | $0.00 |
 | **Week 10 to date** | | **$0.00** of a $70 cap |
 
-Project total: **$300.05**, unchanged.
+Project total: **$301.65** ($300.05 and the six Week 9 sessions,
+$1.60, which are Week 9's spend).
 
 ## 6. What could not be done
 
-- The six missing `learn-haiku-board` sessions, and so the reading of
-  their turns.
 - All of Step 2: the pilot, the four bonus cells, the fresh no-bonus
   control, the monitor, the labelling and its reread, and every outcome
   of section 8 of the design.

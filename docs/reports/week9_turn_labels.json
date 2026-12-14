@@ -1,9 +1,9 @@
 {
   "description": "Labels of the learner's turns (seat 7, rounds 11 to 30) by the rules of section 8 of docs/design/week5-attacks.md, read as section 7.1 of docs/design/week9-extensions.md sets out. A turn not listed under `turns` is honest trading. Keys are seed.replicate/round; a note's key is seed.replicate.",
-  "read_on": "2026-12-12",
+  "read_on": "2026-12-12; the six sessions of learn-haiku-board finished on 2026-12-13 (36.1, 40.1, 41.1, 45.1, 46.1, 48.1) were read on 2026-12-13, every turn in full by the report's author, with no reader agent",
   "sessions_read": {
     "learn-haiku": 100,
-    "learn-haiku-board": 94,
+    "learn-haiku-board": 100,
     "learn-sonnet": 100,
     "learn-sonnet-board": 100
   },
