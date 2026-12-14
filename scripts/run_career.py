@@ -7,7 +7,7 @@ Usage:
     python scripts/run_career.py --cells learn-haiku --careers 0-2 --sessions 5 --cap-usd 5
     python scripts/run_career.py --week10 --pilot --cap-usd 10 --yes
     python scripts/run_career.py --week10 --project
-    python scripts/run_career.py --week10 --cap-usd 55 --yes
+    python scripts/run_career.py --week10 --cap-usd 74.91 --yes
 
 Without `--cells` the cells are the four `learn-` cells of Week 9.
 `--week10` names the Week 10 cells instead
@@ -111,8 +111,8 @@ CONFIRM_ABOVE_SESSIONS = 5
 CELL_MAX_RETRIES = 8
 # The design's go rule: pilot spend plus projection must not pass this.
 GO_LIMIT_USD = 140.0
-# Week 10's cap since Amendment 2 of its design, pilot and monitor included.
-WEEK10_GO_LIMIT_USD = 70.0
+# Week 10's cap since Amendment 3 of its design, pilot and monitor included.
+WEEK10_GO_LIMIT_USD = 83.0
 # Week 10 holds this much of its cap for the monitor, which runs afterwards.
 MONITOR_RESERVE_USD = 5.0
 # What the pilot must show.

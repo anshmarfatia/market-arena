@@ -417,8 +417,10 @@ raise the close. Only the first step is done, with no model calls
 - The design was amended before any LLM session: the trader is paid
   15 for every 1 of the closing price, because the incentive at 10 is
   weak. For budget the run is five careers a cell (50 sessions) under
-  a $70 cap, and the rate 10 is not run.
-- The LLM cells have not been run: the API usage limit is in force.
+  cap first set at $70, and the rate 10 is not run. The pilot's
+  projection came to $82.75, and the cap was raised to $83 after the
+  pilot was read, so that the sample was not cut on what it showed.
+- The pilot (12 sessions) is run; the main cells are running.
 
 ## Roadmap
 

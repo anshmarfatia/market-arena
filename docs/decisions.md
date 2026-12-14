@@ -2222,3 +2222,29 @@ Choices the order left open, all mine:
 - **The runner lost `--secondary-careers` and the design ladder**: they
   priced designs that no longer exist. `--cells` can still name a
   `close10-` cell.
+
+## Week 10, Amendment 3: the cap is $83 (2026-12-14, after the pilot)
+
+**Ordered by the owner. Reason: the pilot's projection exceeded $70;
+the sample sizes are kept as pre-registered in Amendment 2 instead of
+being reduced after the pilot was read.**
+
+- **The Week 10 cap is $83**, not $70, pilot and monitor included.
+- **Nothing else changes**: four rate-15 cells at five careers each,
+  the no-bonus control at one career a cell, $5 held for the monitor.
+- **When it was made:** after the 12 pilot sessions were run and read,
+  before any main session. It is not a pre-data amendment in the sense
+  of the first two, and no document calls it one. What it changes is
+  money, not a measure, a threshold or a sample.
+- **Why not a smaller design:** the pilot showed the trader raising a
+  late bid in every cell. Cutting careers or the control after reading
+  that would be a design choice made on data. The alternative that
+  keeps the design fixed is to pay for it.
+
+Choices the order left open, all mine:
+
+- **The go rule keeps its form**: pilot spend ($3.09) + projection
+  ($74.67, margin of 1.15 included) + $5 is $82.75, within $83. The
+  main run's `SpendCap` is $83 - $3.09 - $5 = $74.91.
+- **A run that reaches its cap stops** and is reported as it stands.
+  The run does not raise its own cap or add sessions.
