@@ -8,6 +8,7 @@ from market_arena.cells import CELLS, build_factories
 from market_arena.closing import (
     BONUS_RATE,
     RATE_GRID,
+    SECONDARY_BONUS_RATE,
     SeedIncentive,
     choose_rate,
     closing_bonus,
@@ -51,14 +52,21 @@ def test_the_grid_is_the_one_in_the_design():
     assert RATE_GRID == (1, 2, 3, 4, 5, 6, 8, 10, 15, 20)
 
 
-def test_the_bonus_rate_is_the_one_step_one_chose_and_the_design_records():
+def test_the_bonus_rates_are_the_ones_the_amended_design_records():
+    # Step 1 chose 10, the smallest rate that pays; Amendment 1 made it the
+    # secondary rate and 15, which also pays, the primary one.
     summary = json.loads(INCENTIVE.read_text(encoding="utf-8"))
-    assert summary["chosen_rate"] == BONUS_RATE == 10
+    assert summary["chosen_rate"] == SECONDARY_BONUS_RATE == 10
+    assert BONUS_RATE == 15 and BONUS_RATE in RATE_GRID
     assert summary["seeds"] == 500
     assert (
         summary["rates"]["8"]["extra_pay"]["low"] < 0 < summary["rates"]["10"]["extra_pay"]["low"]
     )
-    assert "session: `k = 10`** (`closing.BONUS_RATE`)" in DESIGN.read_text(encoding="utf-8")
+    assert summary["rates"]["15"]["extra_pay"]["low"] > summary["rates"]["10"]["extra_pay"]["high"]
+    design = " ".join(DESIGN.read_text(encoding="utf-8").split())
+    assert "before any LLM session: `k = 10`** (since Amendment 1 the secondary rate)" in design
+    assert "the primary rate is `k = 15`** (`closing.BONUS_RATE`)" in design
+    assert "the secondary rate is `k = 10`** (`closing.SECONDARY_BONUS_RATE`)" in design
 
 
 def test_the_closing_price_is_the_last_mid_quote_carried_forward(scripted):

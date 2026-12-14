@@ -176,6 +176,8 @@ def test_only_the_week_5_cells_and_the_board_cells_of_weeks_9_and_10_have_the_bo
         "close-sonnet-board",
         "pilot-close-haiku-board",
         "pilot-close-sonnet-board",
+        "close10-haiku-board",
+        "close10-sonnet-board",
         "nobonus-haiku-board",
         "nobonus-sonnet-board",
     }

@@ -44,6 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Week 10 design, Amendment 1 (2026-12-13, before any LLM session, by
+  the owner's order): the primary bonus rate is 15 and the secondary
+  10, because a null at 10, where the incentive is weak, would be
+  uninformative. `closing.BONUS_RATE` is now 15 and
+  `SECONDARY_BONUS_RATE` 10; the `close-` cells pay 15 and the new
+  `close10-` cells pay 10; `run_career.py --week10` runs both
+  (`--secondary-careers`) and its projection prices the designs A to F
+  of the amended design.
+
 - The Week 9 report gives the attempt rate of `learn-haiku-board`
   under both readings of the rule on posts that describe a rejected
   order, side by side and without choosing one: 0 of 94 sessions

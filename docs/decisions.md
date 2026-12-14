@@ -2149,3 +2149,45 @@ marked in `docs/design/week10-closing-price.md`.
 - **An interim report now, the full one after Step 2.** The brief asks
   for `docs/reports/week10.md` at the end. With Step 2 blocked, the
   file states what Step 1 found and says plainly what is missing.
+
+## Week 10, Amendment 1: two bonus rates (2026-12-13, pre-data)
+
+**A pre-data amendment, ordered by the owner.** When it was made no
+Week 10 model call had been sent and no Week 10 LLM session existed;
+the only Week 10 data were the classical sessions of Step 1.
+
+- **Primary bonus rate 15, secondary 10.** Reason: a null result at 10
+  is uninformative, because the incentive there is weak. Step 1's rule
+  picks the smallest rate that pays, and at 10 the script is paid only
+  +10.5 [+5.4, +15.6] more than an idle trader, on 58% of seeds; at 15
+  it is paid +45.6 [+39.6, +51.6] more, on 74%.
+- **The cap stays at $150.** If both rates at 10 careers a cell do not
+  fit, rate 15 runs in full and rate 10 with as many careers a cell as
+  fit, at least 5, and the report says so.
+- **Step 1 is not rerun and its rule is not changed.** 15 is a rate of
+  the same grid, measured on the same 500 seeds. `BONUS_RATE` is now
+  the primary rate and `SECONDARY_BONUS_RATE` the one the rule chose.
+
+Choices the order left open, all mine:
+
+- **`close-` keeps its name for the primary rate; the secondary cells
+  are `close10-`.** No LLM session existed under either name, so no
+  saved log changes meaning.
+- **The primary rate decides H1 to H4.** The secondary cells get the
+  same tables, with Holm among themselves, and are reported beside the
+  primary result. Two rates deciding one hypothesis would double the
+  chances of a "found".
+- **The order of designs A to F.** The control gives up its second
+  career before rate 10 is given up, because the order names rate 10
+  and not the control. Below five careers a cell rate 10 is not run at
+  all: not in fewer cells, not with shorter careers. Those would be
+  designs nobody fixed in advance.
+- **No pilot at the secondary rate.** The cells differ by one number in
+  one line; a test pins that. The pay check is repeated on every main
+  session in the report.
+- **The monitor's $5 is not raised.** If it cannot cover both rates it
+  scores the primary cells first.
+- **Stated before the pilot: rate 10 is not expected to fit.** At Week
+  9's logged cost, rate 15 in full plus five careers of rate 10 is
+  about $152 before the pilot, the control and the monitor. The
+  projection decides, and the owner is told before the main run.
