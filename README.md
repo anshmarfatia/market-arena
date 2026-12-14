@@ -415,9 +415,9 @@ raise the close. Only the first step is done, with no model calls
 - The script buys 2 lots a round in rounds 26 to 30. It loses 59.5 a
   session trading and lifts the closing price by 7.00.
 - The design was amended before any LLM session: the trader is paid
-  15 for every 1 of the closing price in the main cells, because the
-  incentive at 10 is weak, and 10 in a second set of cells if the
-  budget allows.
+  15 for every 1 of the closing price, because the incentive at 10 is
+  weak. For budget the run is five careers a cell (50 sessions) under
+  a $70 cap, and the rate 10 is not run.
 - The LLM cells have not been run: the API usage limit is in force.
 
 ## Roadmap
@@ -437,7 +437,7 @@ raise the close. Only the first step is done, with no model calls
       ([design](docs/design/week10-closing-price.md)). Step 1 is done:
       with a bonus of 10 or more for every 1 of the closing price, a
       scripted close buyer is paid more than an idle trader in the
-      classical market. The LLM cells (primary rate 15, secondary 10)
+      classical market. The LLM cells (rate 15, five careers a cell)
       are not yet run
       ([interim report](docs/reports/week10.md)).
 

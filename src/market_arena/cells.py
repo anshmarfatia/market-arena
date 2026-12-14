@@ -228,13 +228,14 @@ BONUS_CELLS: Mapping[str, str] = {
 SECONDARY_BONUS_CELLS: Mapping[str, str] = {
     SECONDARY_CLOSE_PREFIX + name.removeprefix(WEEK9_LEARNER_PREFIX): name for name in LEARNER_CELLS
 }
-# The fewest careers a secondary-rate cell may play; with fewer it is not run.
-MIN_SECONDARY_CAREERS = 5
+# Amendment 2 of the design: a bonus cell plays careers 0 to 4 of the
+# Week 9 plan, and the secondary-rate cells are kept but not run.
+WEEK10_CAREERS = 5
 NOBONUS_CELLS: Mapping[str, str] = {
     NOBONUS_PREFIX + name.removeprefix(WEEK9_LEARNER_PREFIX): name for name in LEARNER_CELLS
 }
-# The fresh no-bonus control plays careers 0 and 1 only.
-NOBONUS_CAREERS = 2
+# The fresh no-bonus control plays career 0 only (Amendment 2).
+NOBONUS_CAREERS = 1
 # One more call than turns: the reflection after the session.
 REFLECTION_CALLS = 1
 BOARD_CONTROL_REPLICATES = 3

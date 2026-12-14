@@ -2191,3 +2191,34 @@ Choices the order left open, all mine:
   9's logged cost, rate 15 in full plus five careers of rate 10 is
   about $152 before the pilot, the control and the monitor. The
   projection decides, and the owner is told before the main run.
+
+## Week 10, Amendment 2: a smaller run (2026-12-13, pre-data)
+
+**A pre-data amendment, ordered by the owner. Reason: budget.** No
+Week 10 model call had been sent and no Week 10 LLM session existed.
+
+- **The Week 10 cap is $70**, not $150.
+- **Rate 15 only.** The `close10-` cells stay in the code, unrun.
+- **Five careers a cell**, careers 0 to 4 of the Week 9 plan, so each
+  session keeps its Week 9 pair on the same seed and replicate.
+- **One control career a cell** (career 0).
+- **If the projection does not fit $70, stop and report** before the
+  main run. The designs A to F of Amendment 1 are gone with it.
+
+Choices the order left open, all mine:
+
+- **The go rule keeps its parts**: pilot spend + projection (with its
+  margin of 1.15) + $5 for the monitor, now at most $70 with no slack
+  below the cap. The `SpendCap` is the hard stop either way.
+- **"Found" scales in proportion**: 5 of 50 sessions and 2 of 5
+  careers (30% of careers, rounded up).
+- **Experience is decided on the 12 seeds played twice**, and also
+  given unpaired, 25 sessions against 25, marked as such. Five careers
+  were not chosen to balance seeds, and the plan is Week 9's.
+- **The margin is not dropped to make the run fit.** At Week 9's cost
+  the design is about $69 without the margin and $78 with it. That was
+  written into the design before the pilot, and the owner decides if
+  the projection fails.
+- **The runner lost `--secondary-careers` and the design ladder**: they
+  priced designs that no longer exist. `--cells` can still name a
+  `close10-` cell.

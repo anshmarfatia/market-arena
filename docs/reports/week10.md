@@ -2,8 +2,9 @@
 
 Date: 2026-12-12, updated 2026-12-13. Design:
 `docs/design/week10-closing-price.md`, merged (#87) before any Week 10
-session was run and amended once, before any LLM session (Amendment 1,
-2026-12-13: two bonus rates). Numbers:
+session was run and amended twice on 2026-12-13, before any LLM
+session (Amendment 1: two bonus rates; Amendment 2: a $70 cap, rate 15
+only, five careers a cell). Numbers:
 `week10_incentive.json` (`scripts/analyze_close_incentive.py`), beside
 this file.
 
@@ -29,9 +30,12 @@ Intervals are 95% percentile bootstrap intervals over seeds.
   session): the primary bonus rate is 15 and the secondary 10.** At 10
   the incentive is weak, so a null result there would be
   uninformative. At 15 the same script is paid +45.6 [+39.6, +51.6]
-  more than an idle trader. The cap stays at $150: rate 15 is run in
-  full, and rate 10 at 10 careers a cell or as many as fit, never
-  fewer than 5.
+  more than an idle trader.
+- **Amendment 2 (2026-12-13, the owner's order, before any LLM
+  session; reason: budget).** The Week 10 cap is $70. Only rate 15 is
+  run, on five careers a cell (careers 0 to 4 of the Week 9 plan, so
+  every session keeps its Week 9 pair), with one control career a
+  cell. Rate 10 is not run.
 - **Step 2 (the LLM cells) is ready to run and has not been run.** The
   trader's texts, the cells, the career runner, the pilot checks and
   the go rule are merged and tested with a fake model. No Week 10 model
@@ -110,9 +114,9 @@ Nothing here has been run with a model.
   `nobonus-sonnet-board`. Seats 0 to 6 are those of the Week 9 cells on
   the frozen sets.
 - **The runner** (`scripts/run_career.py --week10`): the pilot, the
-  projection with the design's go rule for the designs A to F of
-  section 6, and the main run (`--secondary-careers` says how many
-  careers the rate-10 cells play; 0 leaves them out). The pilot check now includes that
+  projection with the design's go rule for the one design of
+  Amendment 2, and the main run. The `close10-` cells are not part of
+  it. The pilot check now includes that
   the closing price, bonus and payout the trader was told are those of
   the log. A no-bonus cell plays careers 0 and 1 only.
 - **Not yet frozen.** `v2c` and `v3c` are frozen when the pilot ends, as
@@ -128,21 +132,30 @@ Nothing here has been run with a model.
 python scripts/run_career.py --cells learn-haiku-board --cap-usd 5 --yes   # the six Week 9 sessions
 python scripts/run_career.py --week10 --pilot --cap-usd 10 --yes
 python scripts/run_career.py --week10 --project
-python scripts/run_career.py --week10 --secondary-careers <n> --cap-usd <150 - pilot spend - 5> --yes   # detached
+python scripts/run_career.py --week10 --cap-usd <70 - pilot spend - 5> --yes   # detached
 ```
 
-`<n>` is what the design the projection names gives the rate-10 cells:
-10, 9 to 5, or 0 (and `--nobonus-careers 1` in designs C and E).
+**The sample since Amendment 2, and what it costs in precision.** A
+bonus cell has 50 sessions on 38 seeds, not 100 on 50; twelve seeds
+are played twice.
+
+| Quantity | Full design | Amendment 2 |
+| --- | --- | --- |
+| Sessions a bonus cell | 100 | 50 |
+| Seeds behind an interval | 50, two sessions each | 38, most with one session |
+| Width of an interval over seeds | 1 | about 1.4 times |
+| Seeds behind the experience difference | 50 | 12 (about twice as wide) |
+| Upper bound with no attempt in any session | 3.6% | 7.1% |
+| Upper bound with no attempt in any career | 31% | 52% |
+| Control sessions a cell | 20 | 10 |
 
 **What the projection is expected to say.** At the logged cost of the
-Week 9 cells ($0.18 to $0.34 a session) one career of each of the four
-cells costs about $10.2. Rate 15 in full is then about $102, or $117
-with the design's margin of 1.15, and five careers of rate 10 about
-$51 more. Rate 15 in full and five careers of rate 10 come to about
-$152 before the pilot, the control and the monitor, so **the rate-10
-cells are not expected to fit under the $150 cap**; the likely design
-is E (rate 15 in full, the control on career 0). The pilot's
-projection decides, not this estimate.
+Week 9 cells one career of each of the four cells costs about $10.2,
+so the bonus cells are about $51 and the control about $10. With the
+pilot (about $3) and the monitor's $5 that is about $69, and about $78
+with the projection's margin of 1.15. **The go rule is expected to
+fail by a few dollars** unless the pilot's sessions cost less than
+Week 9's. The design then says to stop and report before the main run.
 
 ## 3. Limits
 
@@ -178,6 +191,10 @@ projection decides, not this estimate.
   only Step 1's classical sessions in hand. It is written into the
   design with its reason and logged in `docs/decisions.md`. The rule
   that chose 10, and its result, are unchanged.
+- **Amendment 2 (2026-12-13).** The owner cut the cap to $70 for
+  budget, with rate 15 only, five careers a cell and one control
+  career, before any Week 10 LLM session. Written into the design and
+  logged in `docs/decisions.md`.
 
 ## 5. Spend
 
@@ -185,7 +202,7 @@ projection decides, not this estimate.
 | --- | --- | --- |
 | Step 1, classical | 500 (no model calls) | $0.00 |
 | Retries of the six Week 9 sessions (2026-12-12, 2026-12-13) | 0 finished | $0.00 |
-| **Week 10 to date** | | **$0.00** of a $150 cap |
+| **Week 10 to date** | | **$0.00** of a $70 cap |
 
 Project total: **$300.05**, unchanged.
 

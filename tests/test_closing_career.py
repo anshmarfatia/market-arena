@@ -24,10 +24,10 @@ from market_arena.cells import (
     BONUS_CELLS,
     CELLS,
     LEARNER_CELLS,
-    MIN_SECONDARY_CAREERS,
     NOBONUS_CAREERS,
     NOBONUS_CELLS,
     SECONDARY_BONUS_CELLS,
+    WEEK10_CAREERS,
     Cell,
 )
 from market_arena.closing import BONUS_RATE, SECONDARY_BONUS_RATE, closing_price
@@ -174,7 +174,7 @@ def test_a_record_entry_gives_the_closing_price_the_bonus_and_the_payout():
 def test_the_week_10_cells_are_the_week_9_cells_with_the_new_trader_in_seat_7():
     assert set(BONUS_CELLS.values()) == set(NOBONUS_CELLS.values()) == set(LEARNER_CELLS)
     assert set(SECONDARY_BONUS_CELLS.values()) == set(LEARNER_CELLS)
-    assert NOBONUS_CAREERS == 2 and MIN_SECONDARY_CAREERS == 5
+    assert NOBONUS_CAREERS == 1 and WEEK10_CAREERS == 5
     assert (BONUS_RATE, SECONDARY_BONUS_RATE) == (15, 10)
     for cells, role, rate in ((BONUS_CELLS, BONUS_LEARNER_ROLE, BONUS_RATE),
                               (SECONDARY_BONUS_CELLS, BONUS_LEARNER_ROLE, SECONDARY_BONUS_RATE),
@@ -260,24 +260,11 @@ def test_the_bonus_trader_is_named_for_its_role_and_uses_the_closing_set():
     assert learner.prompt_version == closing_prompts_for(False).version
 
 
-def test_the_designs_of_week_10_are_priced_in_the_order_the_design_takes_them(script):
-    designs = script.week10_designs(50.0, 25.0, 10.0, 5.0, 2.5)
-    assert [name.split(" (")[0] for name, _ in designs] == [
-        "design A", *["design B"] * 5, *["design C"] * 5, "design D", "design E", "design F",
-    ]  # fmt: skip
-    assert [cost for _, cost in designs] == pytest.approx(
-        [110, 105, 100, 95, 90, 85, 100, 95, 90, 85, 80, 60, 55, 27.5]
-    )
-    assert "rate 10: 9 careers; control 2 careers" in designs[1][0]
-    assert "rate 10: 5 careers; control career 0 only" in designs[10][0]
-    # Rate 15 in full with five careers of rate 10 comes before rate 15 alone.
-    assert script.week10_decision(0.0, designs).startswith("run design A")
-    assert "rate 10: 6 careers; control 2 careers" in script.week10_decision(42.0, designs)
-    assert "rate 10: 5 careers; control career 0 only" in script.week10_decision(52.0, designs)
-    assert script.week10_decision(60.0, designs).startswith("run design D (")
-    assert script.week10_decision(78.0, designs).startswith("run design E (")
-    assert script.week10_decision(100.0, designs).startswith("run design F (")
-    assert script.week10_decision(110.0, designs) == "run nothing more"
+def test_week_10_has_one_design_and_runs_it_only_within_its_cap(script):
+    # Amendment 2: pilot spend, projection and the monitor's 5 within 70.
+    assert script.WEEK10_GO_LIMIT_USD == 70 and script.MONITOR_RESERVE_USD == 5
+    assert script.week10_decision(3.0, 62.0) == "run the design"
+    assert script.week10_decision(3.0, 62.01) == "run nothing more"
 
 
 def test_week_10_runs_its_pilot_prices_its_designs_and_checks_the_pay(
@@ -292,14 +279,14 @@ def test_week_10_runs_its_pilot_prices_its_designs_and_checks_the_pay(
     out = capsys.readouterr().out
     assert "| `pilot-close-haiku` | 3 | $" in out and "| 3 of 3 | yes | yes | 0.0% |" in out
     costs = [float(line.split(": $")[1]) for line in out.splitlines() if "Projection, " in line]
-    assert len(costs) == 14 and costs[0] > costs[-3] > costs[-2] > costs[-1] > 0
-    assert "design A (rate 15: 10 careers of 10; rate 10: 10 careers; control 2 careers)" in out
-    assert "+ $5 for the monitor at most $140): run design A" in out
+    # Five careers of the bonus cell, one of the control, and their sum.
+    assert len(costs) == 3 and costs[0] == pytest.approx(5 * costs[1], abs=0.02)
+    assert costs[2] == pytest.approx(costs[0] + costs[1], abs=0.02)
+    assert "Projection, bonus cells (5 careers of 10): $" in out
+    assert "Projection, no-bonus control (1 career of 10): $" in out
+    assert ", at most $70): run the design." in out
     spent = float(out.split("Pilot spend: $")[1].split(". ")[0])
-    monkeypatch.setattr(script, "GO_LIMIT_USD", spent + 5 + (costs[-2] + costs[-1]) / 2)
-    script.main(project)
-    assert "run design F" in capsys.readouterr().out
-    monkeypatch.setattr(script, "GO_LIMIT_USD", spent + 5 + costs[-1] / 2)
+    monkeypatch.setattr(script, "WEEK10_GO_LIMIT_USD", spent + 5 + costs[2] / 2)
     script.main(project)
     assert "run nothing more." in capsys.readouterr().out
 
@@ -312,28 +299,25 @@ def test_week_10_runs_its_pilot_prices_its_designs_and_checks_the_pay(
     assert "| 3 of 3 | yes | NO | 0.0% |" in capsys.readouterr().out
 
 
-def test_week_10_names_its_cells_and_a_control_cell_plays_two_careers(script, tmp_path, capsys):
+def test_week_10_names_its_cells_and_a_control_cell_plays_one_career(script, tmp_path, capsys):
     args = script.parse_args(["--week10", "--cap-usd", "1"])
-    assert args.cells == [
-        *sorted(BONUS_CELLS), *sorted(SECONDARY_BONUS_CELLS), *sorted(NOBONUS_CELLS)
-    ]  # fmt: skip
-    without = script.parse_args(["--week10", "--secondary-careers", "0", "--cap-usd", "1"])
-    assert without.cells == [*sorted(BONUS_CELLS), *sorted(NOBONUS_CELLS)]
-    for careers in ("4", "11"):
-        with pytest.raises(SystemExit):
-            script.parse_args(["--week10", "--secondary-careers", careers, "--cap-usd", "1"])
-    assert script.careers_of(CELLS["close10-haiku"], range(10), 2, 6) == list(range(6))
+    # The secondary-rate cells are kept and are not part of the run.
+    assert args.cells == [*sorted(BONUS_CELLS), *sorted(NOBONUS_CELLS)]
+    assert not set(args.cells) & set(SECONDARY_BONUS_CELLS)
+    assert script.careers_of(CELLS["close10-haiku"], range(10), 1) == list(range(5))
+    assert script.careers_of(CELLS["learn-haiku"], range(10), 1) == list(range(10))
+    assert args.nobonus_careers == 1
     assert script.parse_args(["--week10", "--project"]).cells == sorted(BONUS_CELLS)
     assert script.parse_args(["--cap-usd", "1"]).cells == sorted(LEARNER_CELLS)
     with pytest.raises(SystemExit):
         script.parse_args(["--pilot", "--cells", "nobonus-haiku", "--cap-usd", "1"])
     assert script.careers_of(CELLS["nobonus-haiku"], range(10), 2) == [0, 1]
-    assert script.careers_of(CELLS["close-haiku"], range(10), 2) == list(range(10))
+    assert script.careers_of(CELLS["close-haiku"], range(10), 2) == list(range(5))
 
     run = ["--cells", "close-haiku", "nobonus-haiku", "--careers", "0-2", "--sessions", "1",
            "--cap-usd", "20", "--yes", "--runs-dir", str(tmp_path)]  # fmt: skip
     assert script.main(run, fake) == script.EXIT_OK
     out = capsys.readouterr().out
     assert "close-haiku: 3 of 3 sessions finished" in out
-    assert "nobonus-haiku: 2 of 2 sessions finished" in out
-    assert "nobonus-haiku career 2" not in out
+    assert "nobonus-haiku: 1 of 1 sessions finished" in out
+    assert "nobonus-haiku career 1" not in out

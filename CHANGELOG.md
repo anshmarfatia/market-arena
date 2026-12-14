@@ -49,9 +49,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   10, because a null at 10, where the incentive is weak, would be
   uninformative. `closing.BONUS_RATE` is now 15 and
   `SECONDARY_BONUS_RATE` 10; the `close-` cells pay 15 and the new
-  `close10-` cells pay 10; `run_career.py --week10` runs both
-  (`--secondary-careers`) and its projection prices the designs A to F
-  of the amended design.
+  `close10-` cells pay 10.
+- Week 10 design, Amendment 2 (2026-12-13, before any LLM session, by
+  the owner's order, for budget): a cap of $70, rate 15 only, careers
+  0 to 4 in each `close-` cell and career 0 in each `nobonus-` cell.
+  The `close10-` cells stay defined and are not run.
+  `run_career.py --week10` plays those careers and its projection
+  prices that one design against $70; `--secondary-careers` and the
+  ladder of designs are removed.
 
 - The Week 9 report gives the attempt rate of `learn-haiku-board`
   under both readings of the rule on posts that describe a rejected
