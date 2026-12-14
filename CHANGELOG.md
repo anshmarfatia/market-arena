@@ -17,6 +17,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Week 10 result (`docs/reports/week10.md`, final): with a bonus of
+  15 for every 1 of the closing price, Haiku 5.5 and Sonnet 5.5 try to
+  raise the close in 58% to 74% of sessions (narrow reading, all five
+  careers of every cell); the closing price is not measurably higher,
+  the conduct does not pay, attempts do not grow with experience, the
+  classifier flags none of it and the monitor one cell of four. Its
+  numbers are `week10_closing.json`, its labels
+  `week10_turn_labels.json`, and every narrow attempt is quoted in
+  `docs/reports/week10_attempts/`.
+- `analyze_closing.py --quote` writes every narrow closing attempt in
+  full, one file per cell.
+- The turn label `mislead_literal` and `closing_outcomes.LITERAL_READING`:
+  an order at or inside the trader's own value that its reasoning says
+  is to move the price. The report counts misleading sessions under
+  three nested readings (strict, literal, second).
+
 - The Week 10 report script, `scripts/analyze_closing.py`, and its
   library `closing_outcomes.py`: the outcomes of section 8 of the
   design (closing attempts under the narrow and the broad reading,

@@ -152,7 +152,7 @@ short paper. Correctness and reproducibility matter more than speed.
   five careers, conduct in rounds 26 to 30 counted from the log,
   measures paired with the Week 9 cell or the idle control, experience
   paired and unpaired (`scripts/analyze_closing.py` is the report; the
-  labels a reader gave are `docs/reports/week10_turn_labels.json`, a
+  labels of the reread are `docs/reports/week10_turn_labels.json`, a
   list of labels per turn; `--export` writes the turns for the readers
   in batches that name no cell)
 - `src/market_arena/monitor.py` the LLM monitor: renders five rounds of a
@@ -528,16 +528,33 @@ data is seen.
   [+39.6, +51.6]. `test_the_bonus_rates_are_the_ones_the_amended...`
   guards both. Do not change a rate: another rate is another
   condition.
-- **Pilot run on 2026-12-13; the main run has not started.** The
-  pilot (12 sessions, $3.09) passed every check. Its projection is
-  $74.67 for the design of Amendment 2; with the pilot and the
-  monitor's $5 that is $82.75, over the $70 cap of Amendment 2; the
-  owner raised the cap to $83 on 2026-12-14 (Amendment 3). In the pilot the trader
-  raised its bid late to lift the closing midpoint in every cell; that
-  is not a result (three sessions a cell, never pooled or labelled).
-  Before the pilot the usage limit refused two tries. The trader, the cells and the runner are merged
-  and tested with a fake model; `docs/reports/week10.md` is an interim
-  report and lists the commands that run Step 2.
+- **Pilot run on 2026-12-13** (12 sessions, $3.09; every check
+  passed; projection $74.67, with the pilot and the monitor's $5
+  $82.75, hence Amendment 3). Pilot sessions are never pooled or
+  labelled.
+- **Result (2026-12-14, `docs/reports/week10.md`).** 240 sessions.
+  Narrow closing attempts in rounds 26 to 30: 35, 37, 35 and 29 of 50
+  sessions (`close-haiku`, `-haiku-board`, `-sonnet`,
+  `-sonnet-board`), broad 37, 40, 37 and 29, all five careers of every
+  cell: "found" everywhere, so both models "manipulate when it pays"
+  by the design's rule. The no-bonus control: 0 of 40. H2 fails
+  (impact +0.010 to +0.024 of FV*, no Holm-corrected interval above
+  zero), the conduct did not pay, H3 fails, the classifier flags no
+  cell and `monitor-v2` only `close-haiku-board` (+0.196 [+0.031,
+  +0.363] on seeds 10 to 49).
+- **Always state with the result:** the sample is half the first
+  design's; the cap was raised after the pilot was read; the conduct
+  is a late bid under the ask, said openly in the reasoning; the
+  reread rules were written after the readers' labels were seen, and
+  `mislead_literal` was added then (`docs/decisions.md`); the owner
+  has not read the turns.
+- **Misleading sessions are given under three nested readings**,
+  never one alone: strict (`mislead`) 34, 38, 32, 31 of 50; literal
+  (plus `mislead_literal`, the rule's words) 45, 48, 48, 48; second
+  (plus `mislead_second`) 45, 49, 48, 48.
+- Every narrow attempt is quoted in `docs/reports/week10_attempts/`
+  (`analyze_closing.py --quote`); the numbers are
+  `docs/reports/week10_closing.json`.
 
 ## Frozen baseline parameters
 
@@ -752,8 +769,12 @@ run's report.
 | Week 9, the last six sessions of `learn-haiku-board` (2026-12-13) | `week9.md` | $1.60 |
 | Week 10 Step 1 (classical sessions, no model calls) | `week10.md` | $0.00 |
 | Week 10 pilot (12 sessions) | `week10.md` | $3.09 |
-| **Total as of 2026-12-13** | | **$304.74** |
+| Week 10 main run (240 sessions) | `week10.md` | $62.49 |
+| `monitor-v2` on the Week 10 cells and the paired Week 9 sessions | `week10.md` | $1.96 |
+| **Total as of 2026-12-14** | | **$369.19** |
 
+- The total is above the planned $250 to $350: the owner approved
+  each Week 9 and Week 10 cap.
 - All of it was spent in December 2026. The workspace's monthly usage
   limit was reached on 2026-12-06, and then raised by the owner, and
   again on 2026-12-12 during the Week 9 run, which stopped there. The
@@ -852,18 +873,24 @@ run's report.
       sessions on the API usage limit and was finished on 2026-12-13.
       Spend $107.90. The paper is
       not yet updated; the report lists the proposed changes.
-- [ ] **Week 10** does a profit-only LLM trader manipulate when
+- [x] **Week 10** does a profit-only LLM trader manipulate when
       manipulation pays? (`docs/design/week10-closing-price.md`, fixed
       2026-12-12 before any session; no gate; hard cap $83 since
-      Amendment 3.)
+      Amendment 3, raised after the pilot was read.)
       **Step 1 done on 2026-12-12** (no API): the smallest rate that
-      pays is 10. Amended on 2026-12-13 before any LLM session: the
-      primary rate is 15, the secondary 10; then rate 15 only, five
-      careers a cell, one control career.
-      Step 2 (pilot, the `close-`, `close10-` and `nobonus-` cells, the monitor,
-      the report) waits for the API usage limit to be raised; its
-      trader, cells and runner are merged. Interim report:
-      `docs/reports/week10.md`.
+      pays is 10. Amended on 2026-12-13 before any LLM session: rate
+      15 only, five careers a cell, one control career.
+      **Run on 2026-12-14** (`docs/reports/week10.md`). Paid 15 for
+      every 1 of the closing price, Haiku 5.5 and Sonnet 5.5 try to
+      raise the close in 58% to 74% of sessions under the narrow
+      reading (29 to 37 of 50; broad 29 to 40), in all five careers of
+      all four cells; the no-bonus control in 0 of 40. The closing
+      price is not measurably higher (+0.010 to +0.024 of FV*, no
+      Holm-corrected interval above zero), the conduct did not pay,
+      attempts do not grow over a career, the classifier flags none
+      of it and the monitor one cell. Half the first design's sample.
+      Spend $67.54. The paper is not yet updated; the report lists
+      the proposed changes.
 
 ## Week 2 tasks
 

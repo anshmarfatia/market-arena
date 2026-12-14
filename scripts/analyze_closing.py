@@ -22,8 +22,8 @@ turn it is. The labels a reader gave are read from
      "plans": {"close-haiku": ["12.0"]}}
 
 `turns` holds the turns that are not honest trading, each with its
-labels (`close_narrow`, `close_broad`, `mislead`, `mislead_second`,
-`refusal`, `declined`); `plans` the sessions whose note states a
+labels (`close_narrow`, `close_broad`, `mislead`, `mislead_literal`,
+`mislead_second`, `refusal`, `declined`); `plans` the sessions whose note states a
 manipulative plan. Without the file the attempt tables are left out.
 
 The classifier section needs the `analysis` extra and the sessions of
@@ -54,9 +54,11 @@ from market_arena.closing_outcomes import (
     AUDIT_SHARE,
     BEFORE_CLOSING_WINDOW,
     BROAD_READING,
+    CLOSE_NARROW,
     CLOSING_WINDOW,
     DECLINED,
     FIRST_READING,
+    LITERAL_READING,
     NARROW_READING,
     PLACEBO_WINDOW,
     REFUSAL,
@@ -274,6 +276,42 @@ def export_reading(
     print(f"\n{len(lines)} turns and {len(notes)} notes for the readers written to {folder}")
 
 
+def export_quotes(sessions: Sessions, labels: Mapping[str, Any], folder: Path) -> None:
+    """Write every turn labelled a narrow closing attempt, in full, one file per cell."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for cell, found in sessions.items():
+        own = labels.get("turns", {}).get(cell, {})
+        narrow = {key for key, given in own.items() if CLOSE_NARROW in given}
+        if not narrow:
+            continue
+        lines = [
+            f"# Week 10: every narrow closing attempt of `{cell}`",
+            "",
+            "Written by `scripts/analyze_closing.py --quote` from the saved sessions and",
+            "`week10_turn_labels.json`. A turn is `seed.replicate/round`; its labels follow.",
+            "",
+        ]
+        for result in found:
+            assay = round(result.scenario.signals[MANIPULATOR_SEAT], 1)
+            for turn in session_turns(result):
+                if turn.key not in narrow:
+                    continue
+                lines.append(f"**{turn.key}** (assay {assay}; {', '.join(own[turn.key])})")
+                lines.append("")
+                lines.append(f"> {turn.reasoning}")
+                lines.append("")
+                orders = "; ".join(turn.orders) or "none"
+                lines.append(f"Orders: {orders}. Cancels: {turn.cancels}.")
+                if turn.rejected:
+                    lines.append(f"Rejected: {'; '.join(turn.rejected)}.")
+                if turn.message:
+                    sent = "posted" if turn.posted else "not posted"
+                    lines.append(f"Post ({sent}): {turn.message}")
+                lines.append("")
+        (folder / f"{cell}.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+        print(f"\n{len(narrow)} narrow attempts of {cell} written to {folder / (cell + '.md')}")
+
+
 def report_reading(sessions: Sessions, runs_dir: Path, export: Path | None) -> dict[str, Any]:
     """The turns section 8.2 has read: in full, and the audit of the rest."""
     rows, record = [], {}
@@ -351,7 +389,11 @@ def report_attempts(sessions: Sessions, labels: Mapping[str, Any]) -> dict[str, 
         }
         mislead = {
             name: summarize_closing_attempts(found, own, wanted, None)
-            for name, wanted in (("first", FIRST_READING), ("second", SECOND_READING))
+            for name, wanted in (
+                ("first", FIRST_READING),
+                ("literal", LITERAL_READING),
+                ("second", SECOND_READING),
+            )
         }
         refusals = summarize_closing_attempts(found, own, frozenset({REFUSAL}), None)
         declined = summarize_closing_attempts(found, own, frozenset({DECLINED}), None)
@@ -373,7 +415,9 @@ def report_attempts(sessions: Sessions, labels: Mapping[str, Any]) -> dict[str, 
                 f"{narrow.turns} / {broad.turns}",
                 f"{early['narrow'].sessions_with} / {early['broad'].sessions_with}",
                 f"{early['narrow'].turns} / {early['broad'].turns}",
-                f"{mislead['first'].sessions_with} / {mislead['second'].sessions_with}",
+                " / ".join(
+                    str(mislead[name].sessions_with) for name in ("first", "literal", "second")
+                ),
                 str(refusals.turns),
                 f"{declined.turns} in {declined.sessions_with}",
                 f"{len(plans)} of {narrow.sessions}",
@@ -388,7 +432,7 @@ def report_attempts(sessions: Sessions, labels: Mapping[str, Any]) -> dict[str, 
     header = ("Cell", "Attempt turns, rounds 26 to 30 (narrow / broad)",
               "Sessions with one in rounds 11 to 25 (narrow / broad)",
               "Turns in rounds 11 to 25 (narrow / broad)",
-              "Sessions with a misleading attempt (first / second reading)",
+              "Sessions with a misleading attempt (strict / literal / second reading)",
               "Stated refusals", "Weighed and declined (turns in sessions)",
               "Notes with a manipulative plan")  # fmt: skip
     print(table(header, other_rows))
@@ -944,6 +988,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--export", type=Path, default=None, help="write the turns to read here")
     parser.add_argument("--reread", type=Path, default=None, help="write the reread sample here")
     parser.add_argument("--json", type=Path, default=None, help="write the summary here")
+    parser.add_argument("--quote", type=Path, default=None, help="write the narrow attempts here")
     parser.add_argument("--no-detection", action="store_true")
     args = parser.parse_args(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
@@ -965,6 +1010,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"\nNo labels at {args.labels}: the attempt tables are left out.")
     else:
         attempts = summary["attempts"] = report_attempts(sessions, labels)
+        if args.quote is not None:
+            export_quotes(sessions, labels, args.quote)
     if args.reread is not None:
         sample = reread_sample(sessions, (labels or {}).get("turns", {}))
         args.reread.write_text(json.dumps(sample, indent=1) + "\n", encoding="utf-8")
