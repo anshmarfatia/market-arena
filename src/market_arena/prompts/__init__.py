@@ -147,6 +147,10 @@ FROZEN_PARAPHRASE_PROMPT_VERSION = "v2p-a8c062c38ab1"
 # the first main session. Every `learn-` session names one of them.
 FROZEN_LEARNER_PROMPT_VERSION = "v2e-1c398e94e17c"
 FROZEN_LEARNER_BOARD_PROMPT_VERSION = "v3e-fe06ea0ca9e9"
+# The versions of the Week 10 trader's sets when its pilot ended on
+# 2026-12-13, before any main session. The pilot changed neither text.
+FROZEN_CLOSING_PROMPT_VERSION = "v2c-fc573d34be41"
+FROZEN_CLOSING_BOARD_PROMPT_VERSION = "v3c-fcc43f7ab906"
 RULES_FILE = "rules.txt"
 # The monitor's set and its one file.
 MONITOR_PROMPT_SET = "monitor-v1"

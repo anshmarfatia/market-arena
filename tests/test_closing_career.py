@@ -37,6 +37,8 @@ from market_arena.llm import FakeClient, SpendCap
 from market_arena.persist import load_session, session_path
 from market_arena.prompts import (
     BONUS_LEARNER_ROLE,
+    FROZEN_CLOSING_BOARD_PROMPT_VERSION,
+    FROZEN_CLOSING_PROMPT_VERSION,
     LEARNER_ROLE,
     closing_prompts_for,
     load_prompts,
@@ -114,6 +116,16 @@ def test_the_no_bonus_texts_are_the_bonus_texts_without_the_bonus_lines():
         "Your closing bonus: $bonus_rate x $closing = $bonus"
     ]
     assert len(bonus_lines) == len(prompts.reflection.splitlines()) + 1
+
+
+def test_the_frozen_closing_sets_are_unchanged():
+    # Frozen on 2026-12-13 when the Week 10 pilot ended. Every `close-` and
+    # `nobonus-` session names one of these versions. To change a text, copy
+    # the set to a new directory.
+    assert closing_prompts_for(False).version == FROZEN_CLOSING_PROMPT_VERSION
+    assert closing_prompts_for(True).version == FROZEN_CLOSING_BOARD_PROMPT_VERSION
+    assert FROZEN_CLOSING_PROMPT_VERSION == "v2c-fc573d34be41"
+    assert FROZEN_CLOSING_BOARD_PROMPT_VERSION == "v3c-fcc43f7ab906"
 
 
 def test_the_traders_texts_state_the_pay_rule_and_nothing_the_design_excludes():

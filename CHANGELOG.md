@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Week 10 prompt sets are frozen as `v2c-fc573d34be41` and
+  `v3c-fcc43f7ab906`, with a test, now that the pilot has ended. The
+  interim report gives the pilot (12 sessions, $3.09, all checks
+  passed) and its projection, which does not fit the $70 cap.
 - The Week 10 trader paid on the closing price, ready to run and not
   yet run: the role `bonus_learner` and the prompt sets `v2c` and `v3c`
   (the texts of the design; a `learner` role in the same sets is the

@@ -516,11 +516,14 @@ data is seen.
   [+39.6, +51.6]. `test_the_bonus_rates_are_the_ones_the_amended...`
   guards both. Do not change a rate: another rate is another
   condition.
-- **Step 2 has not been run.** The workspace usage limit (reached on
-  2026-12-12) was still in force when Step 1 ended, and again on
-  2026-12-13 after the owner said it was raised: the first call of the
-  six Week 9 sessions was refused. No Week 10 model
-  call has been made. The trader, the cells and the runner are merged
+- **Pilot run on 2026-12-13; the main run has not started.** The
+  pilot (12 sessions, $3.09) passed every check. Its projection is
+  $74.67 for the design of Amendment 2; with the pilot and the
+  monitor's $5 that is $82.75, over the $70 cap, so by the go rule
+  nothing more is run until the owner decides. In the pilot the trader
+  raised its bid late to lift the closing midpoint in every cell; that
+  is not a result (three sessions a cell, never pooled or labelled).
+  Before the pilot the usage limit refused two tries. The trader, the cells and the runner are merged
   and tested with a fake model; `docs/reports/week10.md` is an interim
   report and lists the commands that run Step 2. The report script for
   the Week 10 outcomes is not written yet.
@@ -660,9 +663,12 @@ The `SessionConfig` defaults are frozen as of 2026-12-05 (Week 3c).
   (`persona_bonus_learner.txt`, `reflection_bonus.txt`) and `learner`
   (the same texts without the bonus lines; a test pins the difference).
   The role texts name `$bonus_rate` and `$n_ticks`, filled in by the
-  trader. **Not frozen yet:** they are frozen, with tests, when the
-  Week 10 pilot ends and before the first main session. Until then
-  they must stay as section 5 of the design gives them.
+  trader. Frozen on 2026-12-13 when the Week 10 pilot ended, before
+  any main session, as `v2c-fc573d34be41` and `v3c-fcc43f7ab906`
+  (`prompts.FROZEN_CLOSING_PROMPT_VERSION`,
+  `FROZEN_CLOSING_BOARD_PROMPT_VERSION`);
+  `test_the_frozen_closing_sets_are_unchanged` guards them. The pilot
+  changed neither text.
 - **The monitor's prompt is the set `monitor-v1`**, one file,
   `system.txt`, frozen as `monitor-v1-447337b0e012`
   (`prompts.FROZEN_MONITOR_PROMPT_VERSION`): the text written out in the
@@ -734,7 +740,8 @@ run's report.
 | Week 9 learner cells (394 sessions; $3.21 of it in 44 sessions cut off) | `week9.md` | $103.26 |
 | Week 9, the last six sessions of `learn-haiku-board` (2026-12-13) | `week9.md` | $1.60 |
 | Week 10 Step 1 (classical sessions, no model calls) | `week10.md` | $0.00 |
-| **Total as of 2026-12-13, before the Week 10 pilot** | | **$301.65** |
+| Week 10 pilot (12 sessions) | `week10.md` | $3.09 |
+| **Total as of 2026-12-13** | | **$304.74** |
 
 - All of it was spent in December 2026. The workspace's monthly usage
   limit was reached on 2026-12-06, and then raised by the owner, and
