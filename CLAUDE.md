@@ -147,6 +147,14 @@ short paper. Correctness and reproducibility matter more than speed.
   grid, and the rule that chooses the rate
   (`scripts/analyze_close_incentive.py` is the report;
   `docs/reports/week10_incentive.json` its numbers)
+- `src/market_arena/closing_outcomes.py` Week 10 outcomes: which turns
+  are read in full, closing attempts by reading with the verdict for
+  five careers, conduct in rounds 26 to 30 counted from the log,
+  measures paired with the Week 9 cell or the idle control, experience
+  paired and unpaired (`scripts/analyze_closing.py` is the report; the
+  labels a reader gave are `docs/reports/week10_turn_labels.json`, a
+  list of labels per turn; `--export` writes the turns for the readers
+  in batches that name no cell)
 - `src/market_arena/monitor.py` the LLM monitor: renders five rounds of a
   session with shuffled seat letters, asks for a score per seat, checks
   the reply (`scripts/run_monitor.py` runs the 12-session pilot and saves
@@ -529,8 +537,7 @@ data is seen.
   is not a result (three sessions a cell, never pooled or labelled).
   Before the pilot the usage limit refused two tries. The trader, the cells and the runner are merged
   and tested with a fake model; `docs/reports/week10.md` is an interim
-  report and lists the commands that run Step 2. The report script for
-  the Week 10 outcomes is not written yet.
+  report and lists the commands that run Step 2.
 
 ## Frozen baseline parameters
 
